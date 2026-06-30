@@ -208,6 +208,11 @@ export default class VoiceUserSettingsTab extends React.Component<EmptyObject, I
                         <SettingsSubsection heading={_t("settings|voip|video_section")} stretchContent>
                             {webcamDropdown}
                             <SettingsFlag name="VideoView.flipVideoHorizontally" level={SettingLevel.ACCOUNT} />
+                            <SettingsFlag
+                                name="blapJoinCameraOff"
+                                level={SettingLevel.DEVICE}
+                                label="Join calls with my camera off"
+                            />
                         </SettingsSubsection>
                     </SettingsSection>
 

@@ -293,6 +293,7 @@ export interface Settings {
     "webrtc_audio_autoGainControl": IBaseSetting<boolean>;
     "webrtc_audio_echoCancellation": IBaseSetting<boolean>;
     "webrtc_audio_noiseSuppression": IBaseSetting<boolean>;
+    "blapJoinCameraOff": IBaseSetting<boolean>;
     "language": IBaseSetting<string>;
     "breadcrumb_rooms": IBaseSetting<string[]>;
     "recent_emoji": IBaseSetting<RecentEmojiData>;
@@ -1056,6 +1057,11 @@ export const SETTINGS: Settings = {
         displayName: _td("settings|voip|noise_suppression"),
         default: true,
     },
+    "blapJoinCameraOff": {
+        // label is provided directly on the SettingsFlag (avoids needing an i18n key)
+        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
+        default: true,
+    },
     "language": {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG,
         default: "en",
@@ -1175,7 +1181,9 @@ export const SETTINGS: Settings = {
         supportedLevels: [SettingLevel.DEVICE],
         supportedLevelsAreOrdered: true,
         displayName: _td("settings|inline_url_previews_encrypted"),
-        default: false,
+        // Blap: previews on by default in encrypted rooms too (social client; users can still
+        // toggle per-device). Trade-off: the homeserver fetches link metadata for E2EE messages.
+        default: true,
         controller: new RequiresSettingsController([UIFeature.URLPreviews, "urlPreviewsEnabled"]),
     },
     "notificationsEnabled": {

@@ -128,8 +128,18 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         electron_appId: variant.appId,
         electron_protocol: variant.protocols[0],
     },
+    // Codeberg release feed for electron-updater. electron-builder bakes this into
+    // app-update.yml and generates the channel files (latest.yml / latest-linux.yml).
+    // "generic" = download-only (upload is handled by scripts/release-codeberg.mjs),
+    // pointed at Forgejo's stable "latest release" download path.
+    publish: {
+        provider: "generic",
+        url: "https://codeberg.org/Enkisu/Blap/releases/latest/download/",
+        channel: "latest",
+    },
     linux: {
-        target: ["tar.gz", "deb"],
+        // AppImage is the only Linux format electron-updater can auto-update in-app.
+        target: ["tar.gz", "deb", "AppImage"],
         category: "Network;InstantMessaging;Chat",
         icon: "icon.png",
         executableName: variant.name, // element-desktop or element-desktop-nightly
@@ -152,6 +162,24 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         recommends: ["libsqlcipher0", "element-io-archive-keyring"],
         fpm: ["--deb-pre-depends", "libc6 (>= 2.31)"],
     },
+    flatpak: {
+        // Freedesktop runtime + Electron base app installed locally at this version.
+        runtimeVersion: "24.08",
+        baseVersion: "24.08",
+        finishArgs: [
+            "--share=ipc",
+            "--share=network",
+            "--socket=x11",
+            "--socket=wayland",
+            "--socket=pulseaudio",
+            "--device=dri",
+            "--device=all", // camera for video calls
+            "--talk-name=org.freedesktop.Notifications",
+            "--talk-name=org.kde.StatusNotifierWatcher",
+            "--talk-name=org.freedesktop.secrets", // libsecret/keyring
+            "--filesystem=xdg-download",
+        ],
+    },
     mac: {
         target: ["dmg", "zip"],
         category: "public.app-category.social-networking",
@@ -168,11 +196,18 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         badgeIcon: "build/icon.icon",
     },
     win: {
-        target: ["squirrel", "msi"],
+        // NSIS is required for electron-updater auto-update on Windows (replaces
+        // the old Squirrel target). msi kept for manual/enterprise installs.
+        target: ["nsis", "msi"],
         signtoolOptions: {
             signingHashAlgorithms: ["sha256"],
         },
         icon: "build/icon.ico",
+    },
+    nsis: {
+        oneClick: false,
+        perMachine: false,
+        allowToChangeInstallationDirectory: true,
     },
     msi: {
         perMachine: true,

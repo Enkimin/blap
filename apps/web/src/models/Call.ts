@@ -984,6 +984,14 @@ export class ElementCall extends Call {
         ev.preventDefault();
         this.widgetApi!.transport.reply(ev.detail, {}); // ack
         this.setConnected();
+        // Blap: optionally join with the camera muted. EC accepts a toWidget
+        // device_mute request ({ audio_enabled?, video_enabled? }); undefined
+        // fields are left as-is, so this only forces video off.
+        if (SettingsStore.getValue("blapJoinCameraOff")) {
+            this.widgetApi!.transport.send(ElementWidgetActions.DeviceMute, { video_enabled: false }).catch((e) => {
+                console.warn("Blap: failed to mute camera on join", e);
+            });
+        }
     };
 
     private readonly onHangup = async (ev: CustomEvent<IWidgetApiRequest>): Promise<void> => {

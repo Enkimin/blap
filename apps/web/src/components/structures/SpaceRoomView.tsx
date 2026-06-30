@@ -292,6 +292,12 @@ const SpaceLanding: React.FC<{ space: Room }> = ({ space }) => {
             </div>
             <RoomTopic room={space} className="mx_SpaceRoomView_landing_topic" />
 
+            <div className="mx_YapSpaceExplainer">
+                This is a <strong>space</strong>, not a server — joining it doesn't drop you into every room.
+                Browse below and join only the rooms you want; each one is its own separate, encrypted
+                conversation.
+            </div>
+
             <SpaceHierarchy space={space} showRoom={showRoom} additionalButtons={addRoomButton} />
         </div>
     );

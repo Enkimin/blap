@@ -29,6 +29,7 @@ import { DefaultTagID } from "../../../stores/room-list-v3/skip-list/tag";
 import { useEventEmitterState } from "../../../hooks/useEventEmitter";
 import RightPanelStore from "../../../stores/right-panel/RightPanelStore";
 import { RightPanelPhases } from "../../../stores/right-panel/RightPanelStorePhases";
+import BridgeSettingsTab from "../../views/settings/tabs/room/BridgeSettingsTab";
 import PosthogTrackers from "../../../PosthogTrackers";
 import { PollHistoryDialog } from "../../views/dialogs/PollHistoryDialog";
 import Modal from "../../../Modal";
@@ -93,6 +94,8 @@ export interface RoomSummaryCardState {
     onRoomFilesClick: () => void;
     onRoomExtensionsClick: () => void;
     onRoomPinsClick: () => void;
+    onRoomBridgesClick: () => void;
+    hasBridges: boolean;
     onRoomSettingsClick: (ev: Event) => void;
     onLeaveRoomClick: () => void;
     onShareRoomClick: () => void;
@@ -199,6 +202,12 @@ export function useRoomSummaryCardViewModel(
         RightPanelStore.instance.pushCard({ phase: RightPanelPhases.Extensions }, true);
     };
 
+    // Yap reskin: surface bridges (static info) when the room has any.
+    const hasBridges = BridgeSettingsTab.getBridgeStateEvents(cli, room.roomId).length > 0;
+    const onRoomBridgesClick = (): void => {
+        RightPanelStore.instance.pushCard({ phase: RightPanelPhases.Bridges }, true);
+    };
+
     const onRoomPinsClick = (): void => {
         PosthogTrackers.trackInteraction("PinnedMessageRoomInfoButton");
         RightPanelStore.instance.pushCard({ phase: RightPanelPhases.PinnedMessages }, true);
@@ -276,6 +285,8 @@ export function useRoomSummaryCardViewModel(
         onRoomFilesClick,
         onRoomExtensionsClick,
         onRoomPinsClick,
+        onRoomBridgesClick,
+        hasBridges,
         onRoomSettingsClick,
         onLeaveRoomClick,
         onShareRoomClick,

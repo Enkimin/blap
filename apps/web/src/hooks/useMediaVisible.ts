@@ -42,15 +42,33 @@ export function useMediaVisible(mxEvent?: MatrixEvent): [boolean, (visible: bool
         [mxEvent],
     );
 
-    return [
-        computeMediaVisibility(
-            mediaPreviewSetting,
-            eventVisibility,
-            client.getUserId() ?? undefined,
-            mxEvent?.getId(),
-            mxEvent?.getSender(),
-            joinRule ? [JoinRule.Invite, JoinRule.Knock, JoinRule.Restricted].includes(joinRule) : false,
-        ),
-        setMediaVisible,
-    ];
+    const baseVisible = computeMediaVisibility(
+        mediaPreviewSetting,
+        eventVisibility,
+        client.getUserId() ?? undefined,
+        mxEvent?.getId(),
+        mxEvent?.getSender(),
+        joinRule ? [JoinRule.Invite, JoinRule.Knock, JoinRule.Restricted].includes(joinRule) : false,
+    );
+
+    // Yap: image/media spoilers. A spoiler-flagged event is hidden (blurred behind the
+    // "Show image" reveal) by default — unless the user has explicitly revealed it, in
+    // which case the per-event override in showMediaEventIds takes over.
+    const eventId = mxEvent?.getId();
+    const isSpoiler = !!mxEvent && isSpoilerMedia(mxEvent);
+    const explicitlyToggled = eventId ? eventVisibility[eventId] : undefined;
+    const visible = isSpoiler && explicitlyToggled === undefined ? false : baseVisible;
+
+    return [visible, setMediaVisible];
+}
+
+/** Whether a media event is flagged as a spoiler / content warning. */
+export function isSpoilerMedia(mxEvent: MatrixEvent): boolean {
+    const content = mxEvent.getContent();
+    return (
+        content["m.yap.spoiler"] === true ||
+        // common content-warning conventions used by some bridges/clients
+        content["town.robin.msc3725.content_warning"] !== undefined ||
+        content["m.content_warning"] !== undefined
+    );
 }

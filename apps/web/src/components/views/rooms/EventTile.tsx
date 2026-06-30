@@ -1263,7 +1263,14 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                     },
                     <>
                         {ircTimestamp}
-                        {sender}
+                        {this.props.layout === Layout.Group && eventTileSnapshot.sender.profileMode !== "hidden" ? (
+                            <div className="mx_EventTile_senderRow">
+                                {sender}
+                                {groupTimestamp}
+                            </div>
+                        ) : (
+                            sender
+                        )}
                         {ircPadlock}
                         {avatar}
                         <div

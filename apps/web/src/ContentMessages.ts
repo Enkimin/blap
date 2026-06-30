@@ -490,6 +490,7 @@ export default class ContentMessages {
         for (let i = 0; i < okFiles.length; ++i) {
             const file = okFiles[i];
             const loopPromiseBefore = promBefore;
+            let spoiler = false;
 
             if (!uploadAll) {
                 const { finished } = Modal.createDialog(UploadConfirmDialog, {
@@ -497,8 +498,9 @@ export default class ContentMessages {
                     currentIndex: i,
                     totalFiles: okFiles.length,
                 });
-                const [shouldContinue, shouldUploadAll] = await finished;
+                const [shouldContinue, shouldUploadAll, wantSpoiler] = await finished;
                 if (!shouldContinue) break;
+                spoiler = !!wantSpoiler;
                 if (shouldUploadAll) {
                     uploadAll = true;
                 }
@@ -514,6 +516,7 @@ export default class ContentMessages {
                         matrixClient,
                         replyToEvent ?? undefined,
                         loopPromiseBefore,
+                        spoiler,
                     ),
                 matrixClient,
             );
@@ -560,6 +563,7 @@ export default class ContentMessages {
         matrixClient: MatrixClient,
         replyToEvent: MatrixEvent | undefined,
         promBefore?: Promise<any>,
+        spoiler?: boolean,
     ): Promise<void> {
         const fileName = file.name || _t("common|attachment");
         const content: Omit<MediaEventContent, "info"> & { info: Partial<MediaEventInfo> } = {
@@ -569,6 +573,10 @@ export default class ContentMessages {
             },
             msgtype: MsgType.File, // set more specifically later
         };
+        // Yap: mark this media as a spoiler so it renders blurred behind a reveal.
+        if (spoiler) {
+            (content as Record<string, unknown>)["m.yap.spoiler"] = true;
+        }
 
         // Attach mentions, which really only applies if there's a replyToEvent.
         attachMentions(matrixClient.getSafeUserId(), content, null, replyToEvent);

@@ -24,6 +24,7 @@ export enum RightPanelPhases {
     PinnedMessages = "PinnedMessages",
     Timeline = "Timeline",
     Extensions = "Extensions",
+    Bridges = "Bridges", // Yap reskin: static bridge info panel
 
     // Thread stuff
     ThreadView = "ThreadView",

@@ -41,6 +41,7 @@ import { RoomGeneralContextMenu } from "../context_menus/RoomGeneralContextMenu"
 import { CallStore, CallStoreEvent } from "../../../stores/CallStore";
 import { SdkContextClass } from "../../../contexts/SDKContext";
 import { RoomTileSubtitle } from "./RoomTileSubtitle";
+import { YapCallFacepile } from "./YapCallFacepile";
 import { shouldShowComponent } from "../../../customisations/helpers/UIComponents";
 import { UIComponent } from "../../../settings/UIFeature";
 import { isKnockDenied } from "../../../utils/membership";
@@ -469,6 +470,9 @@ class RoomTile extends React.PureComponent<Props, State> {
                                 tooltipProps={{ tabIndex: isActive ? 0 : -1 }}
                             />
                             {titleContainer}
+                            {this.state.call && !this.props.isMinimized && (
+                                <YapCallFacepile call={this.state.call} />
+                            )}
                             {badge}
                             {this.renderGeneralMenu()}
                             {this.renderNotificationsMenu(isActive)}

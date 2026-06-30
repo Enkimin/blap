@@ -535,55 +535,70 @@ export const HierarchyLevel: React.FC<IHierarchyLevelProps> = ({
     );
 
     const newParents = new Set(parents).add(root.room_id);
+
+    const allRooms = uniqBy(sortedChildren, "room_id");
+    const leafRooms = allRooms.filter((room) => room.room_type !== RoomType.Space);
+    const subspaces = allRooms.filter(
+        (room) => room.room_type === RoomType.Space && !newParents.has(room.room_id),
+    );
+    const isJoined = (room: HierarchyRoom): boolean =>
+        cli.getRoom(room.room_id)?.getMyMembership() === KnownMembership.Join;
+    const joinedRooms = leafRooms.filter(isJoined);
+    const unjoinedRooms = leafRooms.filter((room) => !isJoined(room));
+
+    const renderRoomTile = (room: HierarchyRoom): JSX.Element => (
+        <Tile
+            key={room.room_id}
+            room={room}
+            suggested={hierarchy.isSuggested(root.room_id, room.room_id)}
+            selected={selectedMap?.get(root.room_id)?.has(room.room_id)}
+            onViewRoomClick={() => onViewRoomClick(room.room_id, room.room_type as RoomType)}
+            onJoinRoomClick={() => onJoinRoomClick(room.room_id, newParents)}
+            hasPermissions={hasPermissions}
+            onToggleClick={onToggleClick ? () => onToggleClick(root.room_id, room.room_id) : undefined}
+        />
+    );
+
+    const renderSpaceTile = (room: HierarchyRoom): JSX.Element => (
+        <Tile
+            key={room.room_id}
+            room={room}
+            numChildRooms={
+                room.children_state.filter((ev) => {
+                    const child = hierarchy.roomMap.get(ev.state_key);
+                    return child && roomSet.has(child) && !child.room_type;
+                }).length
+            }
+            suggested={hierarchy.isSuggested(root.room_id, room.room_id)}
+            selected={selectedMap?.get(root.room_id)?.has(room.room_id)}
+            onViewRoomClick={() => onViewRoomClick(room.room_id, RoomType.Space)}
+            onJoinRoomClick={() => onJoinRoomClick(room.room_id, newParents)}
+            hasPermissions={hasPermissions}
+            onToggleClick={onToggleClick ? () => onToggleClick(root.room_id, room.room_id) : undefined}
+        >
+            <HierarchyLevel
+                root={room}
+                roomSet={roomSet}
+                hierarchy={hierarchy}
+                parents={newParents}
+                selectedMap={selectedMap}
+                onViewRoomClick={onViewRoomClick}
+                onJoinRoomClick={onJoinRoomClick}
+                onToggleClick={onToggleClick}
+            />
+        </Tile>
+    );
+
     return (
         <React.Fragment>
-            {uniqBy(sortedChildren, "room_id").map((room) => {
-                if (room.room_type !== RoomType.Space) {
-                    return (
-                        <Tile
-                            key={room.room_id}
-                            room={room}
-                            suggested={hierarchy.isSuggested(root.room_id, room.room_id)}
-                            selected={selectedMap?.get(root.room_id)?.has(room.room_id)}
-                            onViewRoomClick={() => onViewRoomClick(room.room_id, room.room_type as RoomType)}
-                            onJoinRoomClick={() => onJoinRoomClick(room.room_id, newParents)}
-                            hasPermissions={hasPermissions}
-                            onToggleClick={onToggleClick ? () => onToggleClick(root.room_id, room.room_id) : undefined}
-                        />
-                    );
-                } else {
-                    if (newParents.has(room.room_id)) return null; // prevent cycles
-                    return (
-                        <Tile
-                            key={room.room_id}
-                            room={room}
-                            numChildRooms={
-                                room.children_state.filter((ev) => {
-                                    const child = hierarchy.roomMap.get(ev.state_key);
-                                    return child && roomSet.has(child) && !child.room_type;
-                                }).length
-                            }
-                            suggested={hierarchy.isSuggested(root.room_id, room.room_id)}
-                            selected={selectedMap?.get(root.room_id)?.has(room.room_id)}
-                            onViewRoomClick={() => onViewRoomClick(room.room_id, RoomType.Space)}
-                            onJoinRoomClick={() => onJoinRoomClick(room.room_id, newParents)}
-                            hasPermissions={hasPermissions}
-                            onToggleClick={onToggleClick ? () => onToggleClick(root.room_id, room.room_id) : undefined}
-                        >
-                            <HierarchyLevel
-                                root={room}
-                                roomSet={roomSet}
-                                hierarchy={hierarchy}
-                                parents={newParents}
-                                selectedMap={selectedMap}
-                                onViewRoomClick={onViewRoomClick}
-                                onJoinRoomClick={onJoinRoomClick}
-                                onToggleClick={onToggleClick}
-                            />
-                        </Tile>
-                    );
-                }
-            })}
+            {unjoinedRooms.length > 0 && (
+                <h4 className="mx_YapHierarchy_sectionHeader">Rooms you haven't joined</h4>
+            )}
+            {unjoinedRooms.map(renderRoomTile)}
+            {joinedRooms.length > 0 && <h4 className="mx_YapHierarchy_sectionHeader">Your rooms</h4>}
+            {joinedRooms.map(renderRoomTile)}
+            {subspaces.length > 0 && <h4 className="mx_YapHierarchy_sectionHeader">Spaces</h4>}
+            {subspaces.map(renderSpaceTile)}
         </React.Fragment>
     );
 };

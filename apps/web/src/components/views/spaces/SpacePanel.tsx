@@ -31,7 +31,6 @@ import {
     VideoCallSolidIcon,
     UserProfileSolidIcon,
     PlusIcon,
-    ChevronRightIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { useCreateAutoDisposedViewModel, UserMenu } from "@element-hq/web-shared-components";
 
@@ -76,9 +75,7 @@ import { getKeyBindingsManager } from "../../../KeyBindingsManager";
 import { shouldShowComponent } from "../../../customisations/helpers/UIComponents";
 import { UIComponent } from "../../../settings/UIFeature";
 import { ThreadsActivityCentre } from "./threads-activity-centre/";
-import AccessibleButton from "../elements/AccessibleButton";
 import { Landmark, LandmarkNavigation } from "../../../accessibility/LandmarkNavigation";
-import { KeyboardShortcut } from "../settings/KeyboardShortcut";
 import { ModuleApi } from "../../../modules/Api.ts";
 import { useModuleSpacePanelItems } from "../../../modules/ExtrasApi.ts";
 import { UserMenuViewModel } from "../../../viewmodels/menus/UserMenuViewModel.ts";
@@ -391,7 +388,11 @@ const InnerSpacePanel = React.memo<IInnerSpacePanelProps>(
 const SpacePanel: React.FC = () => {
     const client = useMatrixClientContext();
     const [dragging, setDragging] = useState(false);
-    const [isPanelCollapsed, setPanelCollapsed] = useState(true);
+    // Blap: the spaces rail is permanently icon-only. Collapse/expand is disabled so
+    // the rail can never enter the broken "expanded" state (overlapping 3-dot menus,
+    // clipped labels). isPanelCollapsed is locked true and the setter is a no-op.
+    const isPanelCollapsed = true;
+    const setPanelCollapsed: Dispatch<SetStateAction<boolean>> = () => {};
     const ref = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         if (ref.current) UIStore.instance.trackElementDimensions("SpacePanel", ref.current);
@@ -466,21 +467,6 @@ const SpacePanel: React.FC = () => {
                         aria-label={_t("common|spaces")}
                     >
                         <UserMenu vm={userMenuVm} className="mx_UserMenu" />
-                        <AccessibleButton
-                            className={classNames("mx_SpacePanel_toggleCollapse", {
-                                expanded: !isPanelCollapsed,
-                            })}
-                            onClick={() => setPanelCollapsed(!isPanelCollapsed)}
-                            title={isPanelCollapsed ? _t("action|expand") : _t("action|collapse")}
-                            caption={
-                                <KeyboardShortcut
-                                    value={{ ctrlOrCmdKey: true, shiftKey: true, key: "d" }}
-                                    className="mx_SpacePanel_Tooltip_KeyboardShortcut"
-                                />
-                            }
-                        >
-                            <ChevronRightIcon />
-                        </AccessibleButton>
                         <Droppable droppableId="top-level-spaces">
                             {(provided, snapshot) => (
                                 <InnerSpacePanel

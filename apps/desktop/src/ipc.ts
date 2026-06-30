@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { app, autoUpdater, desktopCapturer, ipcMain, powerSaveBlocker, TouchBar, nativeImage } from "electron";
+import { app, desktopCapturer, ipcMain, powerSaveBlocker, TouchBar, nativeImage } from "electron";
 
 import IpcMainEvent = Electron.IpcMainEvent;
 import { randomArray } from "./utils.js";
@@ -54,7 +54,9 @@ ipcMain.on("ipcCall", async function (_ev: IpcMainEvent, payload) {
 
     switch (payload.name) {
         case "getUpdateFeedUrl":
-            ret = autoUpdater.getFeedURL();
+            // electron-updater has no runtime feed URL; report a truthy value when
+            // the app is packaged (and thus updatable) so canSelfUpdate() is true.
+            ret = app.isPackaged ? "electron-updater" : "";
             break;
         case "setLanguage":
             global.appLocalization.setAppLocale(args[0]);

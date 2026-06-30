@@ -1,0 +1,7 @@
+{
+    "appId": "lol.utn.blap",
+    "name": "blap",
+    "productName": "Blap",
+    "description": "Blap: a social messaging client",
+    "protocols": ["blap"]
+}

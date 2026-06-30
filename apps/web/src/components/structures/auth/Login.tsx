@@ -28,6 +28,7 @@ import SSOButtons from "../../views/elements/SSOButtons";
 import ServerPicker from "../../views/elements/ServerPicker";
 import AuthBody from "../../views/auth/AuthBody";
 import AuthHeader from "../../views/auth/AuthHeader";
+import SdkConfig from "../../../SdkConfig";
 import AccessibleButton, { type ButtonEvent } from "../../views/elements/AccessibleButton";
 import { type ValidatedServerConfig } from "../../../utils/ValidatedServerConfig";
 import { filterBoolean } from "../../../utils/arrays";
@@ -532,10 +533,23 @@ class LoginComponent extends React.PureComponent<IProps, IState> {
             <AuthPage>
                 <AuthHeader disableLanguageSelector={this.props.isSyncing || this.state.busyLoggingIn} />
                 <AuthBody>
-                    <h1>
-                        {_t("action|sign_in")}
-                        {loader}
-                    </h1>
+                    <div className="mx_AuthBody_blapWelcome">
+                        <img
+                            className="mx_AuthBody_blapWelcome_mark"
+                            src={
+                                SdkConfig.getObject("branding")?.get("auth_header_logo_url") ??
+                                "themes/element/img/logos/element-logo.svg"
+                            }
+                            alt=""
+                        />
+                        <h1 className="mx_AuthBody_blapWelcome_title">
+                            {`Welcome to ${SdkConfig.get("brand")}`}
+                            {loader}
+                        </h1>
+                        <div className="mx_AuthBody_blapWelcome_tagline">
+                            {"Cozy chat & calls for you and your people."}
+                        </div>
+                    </div>
                     {errorTextSection}
                     {serverDeadSection}
                     <ServerPicker

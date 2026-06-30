@@ -19,11 +19,12 @@ interface IProps {
     file: File;
     currentIndex: number;
     totalFiles: number;
-    onFinished: (uploadConfirmed: boolean, uploadAll?: boolean) => void;
+    onFinished: (uploadConfirmed: boolean, uploadAll?: boolean, spoiler?: boolean) => void;
 }
 
 interface IState {
     objectUrl?: string;
+    spoiler: boolean;
 }
 
 export default class UploadConfirmDialog extends React.Component<IProps, IState> {
@@ -35,7 +36,7 @@ export default class UploadConfirmDialog extends React.Component<IProps, IState>
     public constructor(props: IProps) {
         super(props);
 
-        this.state = {};
+        this.state = { spoiler: false };
     }
 
     public componentDidMount(): void {
@@ -58,11 +59,11 @@ export default class UploadConfirmDialog extends React.Component<IProps, IState>
     };
 
     private onUploadClick = (): void => {
-        this.props.onFinished(true);
+        this.props.onFinished(true, false, this.state.spoiler);
     };
 
     private onUploadAllClick = (): void => {
-        this.props.onFinished(true, true);
+        this.props.onFinished(true, true, this.state.spoiler);
     };
 
     public render(): React.ReactNode {
@@ -126,6 +127,17 @@ export default class UploadConfirmDialog extends React.Component<IProps, IState>
                         </div>
                     </div>
                 </div>
+
+                {(mimeType.startsWith("image/") || mimeType.startsWith("video/")) && (
+                    <label className="mx_UploadConfirmDialog_spoiler">
+                        <input
+                            type="checkbox"
+                            checked={this.state.spoiler}
+                            onChange={(ev) => this.setState({ spoiler: ev.target.checked })}
+                        />
+                        <span>Mark as spoiler (blur until clicked)</span>
+                    </label>
+                )}
 
                 <DialogButtons
                     primaryButton={_t("action|upload")}

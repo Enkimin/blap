@@ -21,6 +21,15 @@ import "@fontsource/fira-code/latin-400.css";
 import "@fontsource/fira-code/latin-ext-700.css";
 import "@fontsource/fira-code/latin-700.css";
 
+// Yap reskin fonts — bundled locally (no Google CDN dependency)
+import "@fontsource/hanken-grotesk/400.css";
+import "@fontsource/hanken-grotesk/500.css";
+import "@fontsource/hanken-grotesk/600.css";
+import "@fontsource/hanken-grotesk/700.css";
+import "@fontsource/hanken-grotesk/800.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
+
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { _t } from "./languageHandler";

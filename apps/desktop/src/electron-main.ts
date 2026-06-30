@@ -376,10 +376,10 @@ app.on("ready", async () => {
     // Minimist parses `--no-`-prefixed arguments as booleans with value `false` rather than verbatim.
     if (argv["update"] === false) {
         console.log("Auto update disabled via command line flag");
-    } else if (global.vectorConfig["update_base_url"]) {
-        void updater.start(global.vectorConfig["update_base_url"]);
     } else {
-        console.log("No update_base_url is defined: auto update is disabled");
+        // electron-updater reads its feed from app-update.yml (baked in from the
+        // electron-builder `publish` config), so no update_base_url is needed.
+        void updater.start();
     }
 
     // Set up i18n before loading storage as we need translations for dialogs

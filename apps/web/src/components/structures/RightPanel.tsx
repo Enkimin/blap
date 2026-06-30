@@ -34,6 +34,7 @@ import { Action } from "../../dispatcher/actions";
 import { type XOR } from "../../@types/common";
 import ExtensionsCard from "../views/right_panel/ExtensionsCard";
 import MemberListView from "../views/rooms/MemberList/MemberListView";
+import { YapBridgesView } from "../views/right_panel/YapBridgesView";
 
 interface BaseProps {
     overwriteCard?: IRightPanelCard; // used to display a custom card and ignoring the RightPanelStore (used for UserView)
@@ -154,6 +155,12 @@ export default class RightPanel extends React.Component<Props, IState> {
             case RightPanelPhases.MemberList:
                 if (!!roomId) {
                     card = <MemberListView roomId={roomId} onClose={this.onClose} />;
+                }
+                break;
+
+            case RightPanelPhases.Bridges:
+                if (this.props.room) {
+                    card = <YapBridgesView room={this.props.room} onClose={this.onClose} />;
                 }
                 break;
 

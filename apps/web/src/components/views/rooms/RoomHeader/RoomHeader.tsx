@@ -25,6 +25,7 @@ import { CallType } from "matrix-js-sdk/src/webrtc/call";
 import { HistoryIcon, UserProfileSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { useRoomName } from "../../../../hooks/useRoomName.ts";
+import { useTopic } from "../../../../hooks/room/useTopic.ts";
 import { RightPanelPhases } from "../../../../stores/right-panel/RightPanelStorePhases.ts";
 import { useMatrixClientContext } from "../../../../contexts/MatrixClientContext.tsx";
 import { useRoomMemberCount, useRoomMembers } from "../../../../hooks/useRoomMembers.ts";
@@ -444,6 +445,7 @@ export default function RoomHeader({
 }): JSX.Element {
     const client = useMatrixClientContext();
     const roomName = useRoomName(room);
+    const topic = useTopic(room);
     const joinRule = useRoomState(room, (state) => state.getJoinRule());
     const historyVisibility = useRoomState(room, (state) => state.getHistoryVisibility());
     const dmMember = useDmMember(room);
@@ -495,6 +497,11 @@ export default function RoomHeader({
                                 aria-level={1}
                                 className="mx_RoomHeader_heading"
                             >
+                                {!isDirectMessage && (
+                                    <span className="mx_YapHeader_hash" aria-hidden="true">
+                                        #
+                                    </span>
+                                )}
                                 <span className="mx_RoomHeader_truncated mx_lineClamp">{roomName}</span>
 
                                 {!isDirectMessage && joinRule === JoinRule.Public && (
@@ -533,6 +540,11 @@ export default function RoomHeader({
 
                                 {isRoomEncrypted && historyVisibilityIcon(historyVisibility)}
                             </Text>
+                            {!isDirectMessage && topic?.text && (
+                                <span className="mx_YapHeader_topic" dir="auto">
+                                    {topic.text}
+                                </span>
+                            )}
                         </Box>
                     </button>
                     {/* If the room is local-only then we don't want to show any additional buttons, as it won't work */}

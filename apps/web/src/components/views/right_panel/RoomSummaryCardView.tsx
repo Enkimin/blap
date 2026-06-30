@@ -253,6 +253,9 @@ const RoomSummaryCardView: React.FC<IProps> = ({
 
                 <MenuItem Icon={UserProfileIcon} label={_t("common|people")} onSelect={vm.onRoomMembersClick} />
                 <MenuItem Icon={ThreadsIcon} label={_t("common|threads")} onSelect={vm.onRoomThreadsClick} />
+                {vm.hasBridges && (
+                    <MenuItem Icon={ExtensionsIcon} label="Bridges" onSelect={vm.onRoomBridgesClick} />
+                )}
                 {!vm.isVideoRoom && (
                     <>
                         <MenuItem
