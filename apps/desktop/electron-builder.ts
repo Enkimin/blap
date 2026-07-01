@@ -138,8 +138,7 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         channel: "latest",
     },
     linux: {
-        // AppImage is the only Linux format electron-updater can auto-update in-app.
-        target: ["tar.gz", "deb", "AppImage"],
+        target: ["deb", "flatpak", "tar.gz", "pacman"],
         category: "Network;InstantMessaging;Chat",
         icon: "icon.png",
         executableName: variant.name, // element-desktop or element-desktop-nightly
@@ -196,9 +195,8 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         badgeIcon: "build/icon.icon",
     },
     win: {
-        // NSIS is required for electron-updater auto-update on Windows (replaces
-        // the old Squirrel target). msi kept for manual/enterprise installs.
-        target: ["nsis", "msi"],
+        // NSIS = the .exe installer (also what electron-updater uses on Windows).
+        target: ["nsis"],
         signtoolOptions: {
             signingHashAlgorithms: ["sha256"],
         },

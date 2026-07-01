@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { app, ipcMain } from "electron";
+import { app, ipcMain, Notification, shell } from "electron";
 // electron-updater is CommonJS; this is the documented ESM interop form.
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 
@@ -13,6 +13,11 @@ const { autoUpdater } = electronUpdater;
 
 const UPDATE_POLL_INTERVAL_MS = 60 * 60 * 1000;
 const INITIAL_UPDATE_DELAY_MS = 30 * 1000;
+
+// Blap update feed (same Codeberg release the electron-builder `publish` config points at).
+const CODEBERG_BASE = "https://codeberg.org/Enkisu/Blap";
+const LINUX_FEED_URL = `${CODEBERG_BASE}/releases/latest/download/latest-linux.yml`;
+const HOWTO_UPDATE_URL = `${CODEBERG_BASE}/src/branch/main/HOW-TO-UPDATE.md`;
 
 function ipcChannelSendUpdateStatus(status: boolean | string): void {
     global.mainWindow?.webContents.send("check_updates", status);
@@ -34,22 +39,67 @@ async function pollForUpdates(): Promise<void> {
     }
 }
 
+/** Compare dotted numeric versions; true if `latest` is strictly newer than `current`. */
+function isNewer(latest: string, current: string): boolean {
+    const l = latest.split(".").map((n) => parseInt(n, 10) || 0);
+    const c = current.split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(l.length, c.length); i++) {
+        const a = l[i] ?? 0;
+        const b = c[i] ?? 0;
+        if (a !== b) return a > b;
+    }
+    return false;
+}
+
+let lastLinuxNotifiedVersion: string | undefined;
+
+/**
+ * Linux notify-only update check.
+ *
+ * Linux builds can't self-install (deb/pacman are package-manager owned, flatpak
+ * is sandboxed), so instead of updating in place we read the same Codeberg feed
+ * the Windows updater uses and, if there's a newer version, show a desktop
+ * notification that opens HOW-TO-UPDATE.md (which has the per-format commands).
+ */
+async function checkLinuxUpdate(): Promise<void> {
+    try {
+        const res = await fetch(`${LINUX_FEED_URL}?t=${Date.now()}`);
+        if (!res.ok) return;
+        const text = await res.text();
+        const latest = /^version:\s*(.+)$/m.exec(text)?.[1]?.trim();
+        if (!latest || !isNewer(latest, app.getVersion())) return;
+        if (latest === lastLinuxNotifiedVersion) return; // don't nag every poll
+        lastLinuxNotifiedVersion = latest;
+        if (!Notification.isSupported()) return;
+        const notification = new Notification({
+            title: `Blap ${latest} is available`,
+            body: "Click to see how to update.",
+        });
+        notification.on("click", () => void shell.openExternal(HOWTO_UPDATE_URL));
+        notification.show();
+    } catch (e) {
+        console.log("Couldn't check for Linux update", e);
+    }
+}
+
 /**
  * Start the auto-updater.
  *
- * Uses electron-updater, which reads its feed from `app-update.yml` baked in at
- * package time from the electron-builder `publish` config (a Codeberg release
- * "latest/download" URL). No runtime feed URL is needed.
- *
- * Notes:
- *  - Only works for packaged builds (dev has no app-update.yml).
- *  - On Linux, electron-updater only supports AppImage; deb/flatpak update via
- *    their own channels, so this no-ops there.
- *  - macOS would need a signed build + zip target to update.
+ * Windows/macOS use electron-updater (reads its feed from `app-update.yml`, baked
+ * in at package time from the electron-builder Codeberg `publish` config), which
+ * downloads and installs in place. Linux uses a notify-only check (see above).
+ * Only runs for packaged builds (dev has no app-update.yml).
  */
 export async function start(): Promise<void> {
     if (!app.isPackaged) {
         console.log("Auto update disabled: app is not packaged");
+        return;
+    }
+
+    if (process.platform === "linux") {
+        console.log("Starting Linux update notifier (notify-only)");
+        setTimeout(checkLinuxUpdate, INITIAL_UPDATE_DELAY_MS);
+        setInterval(checkLinuxUpdate, UPDATE_POLL_INTERVAL_MS);
         return;
     }
 
@@ -89,4 +139,8 @@ export async function start(): Promise<void> {
 }
 
 ipcMain.on("install_update", installUpdate);
-ipcMain.on("check_updates", pollForUpdates);
+ipcMain.on("check_updates", () => {
+    // Manual "check for updates" from the renderer.
+    if (process.platform === "linux") void checkLinuxUpdate();
+    else void pollForUpdates();
+});
