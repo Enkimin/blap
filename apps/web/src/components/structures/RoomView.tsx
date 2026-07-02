@@ -87,6 +87,7 @@ import EffectsOverlay from "../views/elements/EffectsOverlay";
 import { containsEmoji } from "../../effects/utils";
 import { CHAT_EFFECTS } from "../../effects";
 import { CallView } from "../views/voip/CallView";
+import { BlapCallColumnHeader } from "../views/voip/BlapCallColumnHeader";
 import { UPDATE_EVENT } from "../../stores/AsyncStore";
 import Notifier from "../../Notifier";
 import { showToast as showNotificationsToast } from "../../toasts/DesktopNotificationsToast";
@@ -234,6 +235,9 @@ export interface IRoomState {
      */
     search?: SearchInfo;
     callState?: CallState;
+    // Blap: true when someone in this room's call is screen sharing (signalled from
+    // our Element Call fork via localStorage). Drives the call-takes-prominence layout.
+    callScreenSharing?: boolean;
     canPeek: boolean;
     canSelfRedact: boolean;
     showApps: boolean;
@@ -478,6 +482,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             membersLoaded: !llMembers,
             numUnreadMessages: 0,
             callState: undefined,
+            callScreenSharing: false,
             canPeek: false,
             canSelfRedact: false,
             showApps: false,
@@ -647,6 +652,9 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
 
         const newState: Partial<IRoomState> = {
             roomId: roomId ?? undefined,
+            // Blap: pick up any in-progress screenshare for the room we're switching to
+            // (storage events only fire on change, so read the current value directly).
+            callScreenSharing: this.readBlapScreenSharing(roomId),
             roomAlias: roomAlias,
             roomLoading: roomLoading,
             roomLoadError,
@@ -1032,7 +1040,30 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
 
         this.context.legacyCallHandler.on(LegacyCallHandlerEvent.CallState, this.onCallState);
         window.addEventListener("beforeunload", this.onPageUnload);
+        // Blap: listen for screenshare state broadcast from our Element Call fork.
+        window.addEventListener("storage", this.onBlapScreenShareStorage);
     }
+
+    // Blap: read whether someone is screen sharing in the given room's call.
+    private readBlapScreenSharing(roomId?: string | null): boolean {
+        if (!roomId) return false;
+        try {
+            return localStorage.getItem(`blap:screenshare:${roomId}`) === "1";
+        } catch {
+            return false;
+        }
+    }
+
+    private onBlapScreenShareStorage = (e: StorageEvent): void => {
+        const roomId = this.state.roomId;
+        if (!roomId) return;
+        // e.key is null when storage is cleared wholesale; otherwise filter to our key.
+        if (e.key !== null && e.key !== `blap:screenshare:${roomId}`) return;
+        const sharing = this.readBlapScreenSharing(roomId);
+        if (sharing !== Boolean(this.state.callScreenSharing)) {
+            this.setState({ callScreenSharing: sharing });
+        }
+    };
 
     public shouldComponentUpdate(nextProps: IRoomProps, nextState: IRoomState): boolean {
         const hasPropsDiff = objectHasDiff(this.props, nextProps);
@@ -1097,6 +1128,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         }
 
         window.removeEventListener("beforeunload", this.onPageUnload);
+        window.removeEventListener("storage", this.onBlapScreenShareStorage);
 
         this.roomViewStore.off(UPDATE_EVENT, this.onRoomViewStoreUpdate);
 
@@ -2648,29 +2680,39 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
 
         const showChatEffects = SettingsStore.getValue("showChatEffects");
 
+        // Blap: the chat timeline body, reused both for normal Timeline mode and for
+        // the call layout (where chat stays in the main pane and the call moves to a
+        // compact right-hand column).
+        const timelineBody = (
+            <RoomUploadContextProvider>
+                <Measured sensor={this.roomViewBody} onMeasurement={this.onMeasurement} />
+                {auxPanel}
+                {pinnedMessageBanner}
+                <main className={timelineClasses} data-testid="timeline">
+                    <FileDropTarget parent={this.roomView.current} />
+                    {topUnreadMessagesBar}
+                    {jumpToBottom}
+                    {messagePanel}
+                    {searchResultsPanel}
+                </main>
+                {statusBarArea}
+                {previewBar}
+                {messageComposer}
+            </RoomUploadContextProvider>
+        );
+
         let mainSplitBody: JSX.Element | undefined;
         let mainSplitContentClassName: string | undefined;
+        // Blap: the call and chat swap between the main pane and a right-hand column
+        // depending on screenshare prominence — but chat is never hidden, it just moves
+        // to the column. Exactly one of these is set in call mode.
+        let callColumn: JSX.Element | undefined;
+        let chatColumn: JSX.Element | undefined;
         // Decide what to show in the main split
         switch (mainSplitContentType) {
             case MainSplitContentType.Timeline:
                 mainSplitContentClassName = "mx_MainSplit_timeline";
-                mainSplitBody = (
-                    <RoomUploadContextProvider>
-                        <Measured sensor={this.roomViewBody} onMeasurement={this.onMeasurement} />
-                        {auxPanel}
-                        {pinnedMessageBanner}
-                        <main className={timelineClasses} data-testid="timeline">
-                            <FileDropTarget parent={this.roomView.current} />
-                            {topUnreadMessagesBar}
-                            {jumpToBottom}
-                            {messagePanel}
-                            {searchResultsPanel}
-                        </main>
-                        {statusBarArea}
-                        {previewBar}
-                        {messageComposer}
-                    </RoomUploadContextProvider>
-                );
+                mainSplitBody = timelineBody;
                 break;
             case MainSplitContentType.MaximisedWidget:
                 mainSplitContentClassName = "mx_MainSplit_maximisedWidget";
@@ -2687,18 +2729,45 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                 );
                 break;
             case MainSplitContentType.Call: {
-                mainSplitContentClassName = "mx_MainSplit_call";
-                mainSplitBody = (
-                    <>
+                // Blap: give the call the main pane while someone is sharing a screen;
+                // otherwise it stays a compact column so the chat keeps the main pane.
+                // (Our Element Call fork reliably clears the screenshare flag when the
+                // call is left, so no separate connection check is needed.)
+                if (this.state.callScreenSharing) {
+                    // Blap: someone is screen sharing → the call takes prominence in the
+                    // main pane, and the chat moves to the right-hand column (never hidden).
+                    mainSplitContentClassName = "mx_MainSplit_call";
+                    mainSplitBody = (
                         <CallView
                             room={this.state.room}
                             resizing={this.state.resizing}
                             role="main"
                             onClose={this.onCallClose}
                         />
-                        {previewBar}
-                    </>
-                );
+                    );
+                    // Reuse mx_RoomView_body so the timeline fills and the composer anchors
+                    // to the bottom exactly like the main pane; mx_RoomView_chatColumn just
+                    // adds the column framing.
+                    chatColumn = (
+                        <div className="mx_RoomView_body mx_RoomView_chatColumn">{timelineBody}</div>
+                    );
+                } else {
+                    // Blap (Discord-style): keep chat in the main pane, render the call as
+                    // a compact right-hand column instead of a full-pane takeover.
+                    mainSplitContentClassName = "mx_MainSplit_call mx_MainSplit_callColumn";
+                    mainSplitBody = timelineBody;
+                    callColumn = (
+                        <div className="mx_RoomView_callColumn">
+                            <BlapCallColumnHeader room={this.state.room} />
+                            <CallView
+                                room={this.state.room}
+                                resizing={this.state.resizing}
+                                role="complementary"
+                                onClose={this.onCallClose}
+                            />
+                        </div>
+                    );
+                }
             }
         }
         const mainSplitContentClasses = classNames("mx_RoomView_body", mainSplitContentClassName);
@@ -2712,6 +2781,26 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             defaultSize = 420;
             analyticsRoomType =
                 this.state.mainSplitContentType === MainSplitContentType.Call ? "video_room" : "maximised_widget";
+        }
+
+        // Blap: work out what actually goes in the resizable side panel.
+        //  - Normally the call column (or, during a screen share, the chat column).
+        //  - But if the user opens a right-panel card (e.g. Room info) while a call
+        //    column is showing, reveal that card instead — keeping the call mounted but
+        //    hidden so it doesn't disconnect. Without this the info panel never renders,
+        //    because the call column would otherwise always own the panel slot.
+        let panelNode: JSX.Element | undefined = callColumn ?? chatColumn ?? rightPanel;
+        let panelSizeKey = callColumn ? "blap-call" : chatColumn ? "blap-chat" : sizeKey;
+        let panelDefaultSize = callColumn ? 360 : chatColumn ? 400 : defaultSize;
+        if ((callColumn || chatColumn) && showRightPanel && rightPanel) {
+            panelNode = (
+                <>
+                    <div className="mx_RoomView_callColumn_hidden">{callColumn ?? chatColumn}</div>
+                    {rightPanel}
+                </>
+            );
+            panelSizeKey = undefined;
+            panelDefaultSize = undefined;
         }
 
         const extraButtons: JSX.Element[] = [];
@@ -2734,9 +2823,9 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                     )}
                     <ErrorBoundary>
                         <MainSplit
-                            panel={rightPanel}
-                            sizeKey={sizeKey}
-                            defaultSize={defaultSize}
+                            panel={panelNode}
+                            sizeKey={panelSizeKey}
+                            defaultSize={panelDefaultSize}
                             analyticsRoomType={analyticsRoomType}
                         >
                             <div

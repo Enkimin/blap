@@ -53,6 +53,11 @@ export default function shouldHideEvent(ev: MatrixEvent, ctx?: IRoomState): bool
     // Hide all poll end events
     if (M_POLL_END.matches(ev.getType())) return true;
 
+    // Blap: the call is always visible as a right-hand column, so the per-call
+    // "Video call" notification pings (MSC4075 rtc.notification) in the timeline are
+    // redundant noise — hide them.
+    if (ev.getType() === EventType.RTCNotification) return true;
+
     // Accessing the settings store directly can be expensive if done frequently,
     // so we should prefer using cached values if a RoomContext is available
     const isEnabled = ctx

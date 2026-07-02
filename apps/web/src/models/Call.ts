@@ -764,6 +764,15 @@ export class ElementCall extends Call {
         if (typeof opts.skipLobby === "boolean") {
             params.set("skipLobby", opts.skipLobby.toString());
         }
+        // Blap: drop Element Call's own header — element-web draws its own room header,
+        // so EC's is redundant chrome. Step toward the compact call-column layout.
+        params.set("header", "none");
+        // Blap: tell our Element Call fork to start with the camera off when the user
+        // has opted in (Settings -> Voice & Video). Read by calculateInitialMuteState
+        // in the EC build; the widget-action mute channel is unreliable across versions.
+        if (SettingsStore.getValue("blapJoinCameraOff")) {
+            params.set("blapVideoMuted", "true");
+        }
 
         const rageshakeSubmitUrl = SdkConfig.get("bug_report_endpoint_url");
         if (rageshakeSubmitUrl && rageshakeSubmitUrl !== BugReportEndpointURLLocal) {
@@ -894,6 +903,7 @@ export class ElementCall extends Call {
         // Some parameters may only be set once the user has chosen to interact with the call, regenerate the URL
         // at this point in case any of the parameters have changed.
         this.widgetGenerationParameters = { ...this.widgetGenerationParameters, ...widgetGenerationParameters };
+
         this.widget.url = ElementCall.generateWidgetUrl(
             this.client,
             this.roomId,
@@ -984,14 +994,8 @@ export class ElementCall extends Call {
         ev.preventDefault();
         this.widgetApi!.transport.reply(ev.detail, {}); // ack
         this.setConnected();
-        // Blap: optionally join with the camera muted. EC accepts a toWidget
-        // device_mute request ({ audio_enabled?, video_enabled? }); undefined
-        // fields are left as-is, so this only forces video off.
-        if (SettingsStore.getValue("blapJoinCameraOff")) {
-            this.widgetApi!.transport.send(ElementWidgetActions.DeviceMute, { video_enabled: false }).catch((e) => {
-                console.warn("Blap: failed to mute camera on join", e);
-            });
-        }
+        // Blap: joining with the camera off is handled inside our Element Call fork
+        // (calculateInitialMuteState, via the blapVideoMuted URL flag). Nothing to do here.
     };
 
     private readonly onHangup = async (ev: CustomEvent<IWidgetApiRequest>): Promise<void> => {

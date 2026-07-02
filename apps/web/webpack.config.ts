@@ -722,10 +722,16 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                     { from: "decoder-ring/**", context: path.resolve(__dirname, "res") },
                     { from: "media/**", context: path.resolve(__dirname, "res/") },
                     { from: "config.json", noErrorOnMissing: true },
-                    // Element Call embedded widget
+                    // Element Call embedded widget.
+                    // Blap: use our own Element Call fork build (sibling checkout) instead of the
+                    // stock @element-hq/element-call-embedded package, so we control the call UI
+                    // (reskin) and behaviour (e.g. join-with-camera-off). Falls back to the npm
+                    // package if the fork build isn't present.
                     {
                         from: "**",
-                        context: path.join(getPackageRoot("@element-hq/element-call-embedded"), "dist"),
+                        context: fs.existsSync(path.resolve(__dirname, "../../../element-call/dist"))
+                            ? path.resolve(__dirname, "../../../element-call/dist")
+                            : path.join(getPackageRoot("@element-hq/element-call-embedded"), "dist"),
                         to: path.join(__dirname, "webapp", "widgets", "element-call"),
                     },
                     // Mobile guide assets

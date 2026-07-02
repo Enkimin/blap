@@ -1362,4 +1362,68 @@
     .mx_AuthFooter a {
         color: var(--yap-accent);
     }
+
+    /* ============================================================
+       Blap call layout — call as a compact right-hand column
+       (chat stays in the main pane; see RoomView.tsx callColumn).
+       ============================================================ */
+    .mx_RoomView_callColumn {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        background: var(--yap-surface-roomlist);
+        overflow: hidden;
+    }
+    .mx_RoomView_callColumn .mx_CallView {
+        flex: 1;
+        min-height: 0;
+        background: transparent;
+    }
+    /* "IN THE CALL 5" header atop the call column. */
+    .mx_BlapCallColumnHeader {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yap-text-muted);
+    }
+    .mx_BlapCallColumnHeader_count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 9px;
+        background: var(--yap-accent-soft);
+        color: var(--yap-accent);
+        font-size: 11px;
+        letter-spacing: 0;
+    }
+    /* Keep the call mounted (so it doesn't disconnect) but out of view while a
+       right-panel card such as Room info is open over the call column. */
+    .mx_RoomView_callColumn_hidden {
+        display: none;
+    }
+    /* When a screen share takes the main pane, chat moves here (never hidden).
+       It carries mx_RoomView_body too, so the timeline/composer layout is inherited;
+       these rules just frame it as a full-height column. */
+    .mx_RoomView_chatColumn.mx_RoomView_body {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        background: var(--yap-surface-roomlist);
+        border-left: 1px solid var(--yap-hairline);
+    }
+    /* Give the call column a subtle divider from the chat pane. */
+    .mx_MainSplit_callColumn + .mx_RightPanel_ResizeWrapper,
+    .mx_RoomView_callColumn {
+        border-left: 1px solid var(--yap-hairline);
+    }
 }
