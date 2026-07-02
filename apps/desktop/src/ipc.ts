@@ -145,7 +145,15 @@ ipcMain.on("ipcCall", async function (_ev: IpcMainEvent, payload) {
             }));
             break;
         case "callDisplayMediaCallback":
-            await getDisplayMediaCallback()?.({ video: args[0] });
+            // Blap: capture system audio alongside the shared screen. Electron's
+            // "loopback" audio is supported on Windows and macOS only (not Linux), so we
+            // gate on platform — passing it on Linux would fail the whole share.
+            await getDisplayMediaCallback()?.({
+                video: args[0],
+                ...(process.platform === "win32" || process.platform === "darwin"
+                    ? { audio: "loopback" as const }
+                    : {}),
+            });
             setDisplayMediaCallback(null);
             ret = null;
             break;
