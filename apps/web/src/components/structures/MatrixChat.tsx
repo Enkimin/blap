@@ -113,6 +113,7 @@ import { leaveRoomBehaviour } from "../../utils/leave-behaviour";
 import { CallStore } from "../../stores/CallStore";
 import { type IRoomStateEventsActionPayload } from "../../actions/MatrixActionCreators";
 import { type ShowThreadPayload } from "../../dispatcher/payloads/ShowThreadPayload";
+import { getBlapCenteredRoomId } from "../../stores/BlapThreadFocus";
 import { RightPanelPhases } from "../../stores/right-panel/RightPanelStorePhases";
 import RightPanelStore from "../../stores/right-panel/RightPanelStore";
 import { TimelineRenderingType } from "../../contexts/RoomContext";
@@ -944,6 +945,14 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
                 break;
             case Action.ShowThread: {
                 const { rootEvent, initialEvent, highlighted, scrollIntoView, push } = payload as ShowThreadPayload;
+
+                // Blap: while thread focus mode is active in this room, threads keep
+                // opening centered — a sidebar copy next to the focused view is the
+                // confusing case, and the back bar still returns to the channel.
+                if (rootEvent.getRoomId() && rootEvent.getRoomId() === getBlapCenteredRoomId()) {
+                    dis.dispatch({ action: "blap_center_thread", event: rootEvent });
+                    break;
+                }
 
                 const threadViewCard = {
                     phase: RightPanelPhases.ThreadView,

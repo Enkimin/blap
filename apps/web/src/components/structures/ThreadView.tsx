@@ -44,7 +44,8 @@ import { getKeyBindingsManager } from "../../KeyBindingsManager";
 import { KeyBindingAction } from "../../accessibility/KeyboardShortcuts";
 import Measured from "../views/elements/Measured";
 import PosthogTrackers from "../../PosthogTrackers";
-import { type ButtonEvent } from "../views/elements/AccessibleButton";
+import AccessibleButton, { type ButtonEvent } from "../views/elements/AccessibleButton";
+import ExpandIcon from "@vector-im/compound-design-tokens/assets/web/icons/expand";
 import Spinner from "../views/elements/Spinner";
 import { type ComposerInsertPayload, ComposerType } from "../../dispatcher/payloads/ComposerInsertPayload";
 import Heading from "../views/typography/Heading";
@@ -63,6 +64,9 @@ interface IProps {
     initialEvent?: MatrixEvent;
     isInitialEventHighlighted?: boolean;
     initialEventScrollIntoView?: boolean;
+    // Blap: true when rendered as the focused main-pane view — hides the
+    // "Open as page" button (we're already there).
+    blapCentered?: boolean;
 }
 
 interface IState {
@@ -346,12 +350,27 @@ export default class ThreadView extends React.Component<IProps, IState> {
         return relation;
     }
 
+    // Blap: open this thread as a focused view in the main pane (Discord-style).
+    private onBlapCenter = (): void => {
+        dis.dispatch({ action: "blap_center_thread", event: this.props.mxEvent });
+        this.props.onClose();
+    };
+
     private renderThreadViewHeader = (): JSX.Element => {
         return (
             <div className="mx_BaseCard_header_title">
                 <Heading size="4" className="mx_BaseCard_header_title_heading">
                     {_t("common|thread")}
                 </Heading>
+                {!this.props.blapCentered && (
+                    <AccessibleButton
+                        className="mx_BlapThreadCenterButton"
+                        title="Open as page"
+                        onClick={this.onBlapCenter}
+                    >
+                        <ExpandIcon width="20" height="20" />
+                    </AccessibleButton>
+                )}
                 <ThreadListContextMenu mxEvent={this.props.mxEvent} permalinkCreator={this.props.permalinkCreator} />
             </div>
         );

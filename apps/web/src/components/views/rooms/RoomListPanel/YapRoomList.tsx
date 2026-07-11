@@ -6,7 +6,14 @@ falling back to RoomListStoreV3's default sort for any unplaced room.
 Call presence via CallStore (read-only).
 */
 import React, { useEffect, useRef, useState, type JSX } from "react";
-import { type Room, EventType, RoomStateEvent, KnownMembership } from "matrix-js-sdk/src/matrix";
+import {
+    type Room,
+    type Thread,
+    EventType,
+    RoomStateEvent,
+    KnownMembership,
+    NotificationCountType,
+} from "matrix-js-sdk/src/matrix";
 
 import RoomListStoreV3, { LISTS_UPDATE_EVENT } from "../../../../stores/room-list-v3/RoomListStoreV3";
 import defaultDispatcher from "../../../../dispatcher/dispatcher";
@@ -18,15 +25,30 @@ import MemberAvatar from "../../avatars/MemberAvatar";
 import AudioIcon from "@vector-im/compound-design-tokens/assets/web/icons/audio";
 import { SdkContextClass } from "../../../../contexts/SDKContext";
 import { RoomNotificationStateStore } from "../../../../stores/notifications/RoomNotificationStateStore";
+import { NotificationLevel } from "../../../../stores/notifications/NotificationLevel";
 import { UPDATE_EVENT } from "../../../../stores/AsyncStore";
 import { useCall, useParticipatingMembers } from "../../../../hooks/useCall";
 import SpaceStore from "../../../../stores/spaces/SpaceStore";
+import {
+    setPendingBlapThreadFocus,
+    getBlapCenteredThreadId,
+    onBlapCenteredThreadChange,
+} from "../../../../stores/BlapThreadFocus";
+import RightPanelStore from "../../../../stores/right-panel/RightPanelStore";
+import { RightPanelPhases } from "../../../../stores/right-panel/RightPanelStorePhases";
 import ExploreIcon from "@vector-im/compound-design-tokens/assets/web/icons/explore";
 
 function currentRooms(): Room[] {
+    // Filter by space membership LIVE (SpaceStore.isRoomInSpace) instead of using
+    // getSortedRoomsInActiveSpace(): the store caches an isInActiveSpace flag per room
+    // that is only recomputed on space *switch*. With lazy-loaded sync only ~6 space
+    // members (the sync "heroes" + self) are known at that moment, so DMs with
+    // everyone else were missing until the next space switch — the "DM section caps
+    // at 6 in random order" bug.
+    const spaceKey = SpaceStore.instance.activeSpace;
     return RoomListStoreV3.instance
-        .getSortedRoomsInActiveSpace()
-        .sections.flatMap((s) => s.rooms)
+        .getSortedRooms()
+        .filter((room) => SpaceStore.instance.isRoomInSpace(spaceKey, room.roomId))
         .filter((room) => {
             const m = room.getMyMembership();
             return m === KnownMembership.Join || m === KnownMembership.Invite;
@@ -89,6 +111,9 @@ function PlatformBadge({ room }: { room: Room }): JSX.Element | null {
 }
 
 function viewRoom(roomId: string): void {
+    // Blap: navigating via the room list always lands on the channel timeline —
+    // clicking the active channel while a thread is centered acts like "back".
+    defaultDispatcher.dispatch({ action: "blap_uncenter_thread" });
     defaultDispatcher.dispatch({ action: Action.ViewRoom, room_id: roomId, metricsTrigger: "RoomList" });
 }
 
@@ -130,6 +155,24 @@ function getRoomOrder(spaceId: string): string[] {
 function setRoomOrder(spaceId: string, ids: string[]): void {
     try {
         localStorage.setItem(orderKey(spaceId), JSON.stringify(ids));
+    } catch {
+        /* ignore */
+    }
+}
+
+// ---- collapsed section state (per space, device-local) ----
+type SectionId = "channels" | "voice" | "dms";
+const collapseKey = (spaceId: string): string => `yap_sections_collapsed_${spaceId}`;
+function getCollapsed(spaceId: string): Partial<Record<SectionId, boolean>> {
+    try {
+        return JSON.parse(localStorage.getItem(collapseKey(spaceId)) ?? "{}");
+    } catch {
+        return {};
+    }
+}
+function setCollapsed(spaceId: string, section: SectionId, collapsed: boolean): void {
+    try {
+        localStorage.setItem(collapseKey(spaceId), JSON.stringify({ ...getCollapsed(spaceId), [section]: collapsed }));
     } catch {
         /* ignore */
     }
@@ -253,6 +296,118 @@ function DmRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Element {
     );
 }
 
+/** Discord-style collapsible section header (chevron rotates when collapsed). */
+function SectionHeader({
+    label,
+    collapsed,
+    onToggle,
+}: {
+    label: string;
+    collapsed: boolean;
+    onToggle: () => void;
+}): JSX.Element {
+    return (
+        <div
+            className={"mx_YapRoomList_header mx_YapRoomList_header_toggle" + (collapsed ? " mx_YapRoomList_header_collapsed" : "")}
+            role="button"
+            tabIndex={0}
+            aria-expanded={!collapsed}
+            onClick={onToggle}
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") onToggle();
+            }}
+        >
+            <span className="mx_YapRoomList_header_chevron" aria-hidden="true">
+                ▾
+            </span>
+            {label}
+        </div>
+    );
+}
+
+/** When a section is collapsed, notifying + active rooms stay visible (Discord
+ *  behavior). Plain "activity" (grey dot) is NOT enough to pin a room, otherwise
+ *  collapsed sections would almost never shrink. */
+function visibleWhenCollapsed(rooms: Room[], activeRoomId: string | null): Room[] {
+    return rooms.filter(
+        (r) =>
+            r.roomId === activeRoomId ||
+            RoomNotificationStateStore.instance.getRoomState(r).level >= NotificationLevel.Notification,
+    );
+}
+
+// ---- Discord-style threads-under-channel rows ----
+const MAX_THREADS_PER_CHANNEL = 8;
+
+/** The thread the user has open in this room right now (centered or sidebar), if any. */
+function openThreadId(room: Room): string | undefined {
+    const centeredId = getBlapCenteredThreadId(room.roomId);
+    if (centeredId) return centeredId;
+    const card = RightPanelStore.instance.currentCardForRoom(room.roomId);
+    if (card.phase === RightPanelPhases.ThreadView) return card.state?.threadHeadEvent?.getId();
+    return undefined;
+}
+
+/** Threads worth showing under a channel: unread ones, plus the one currently open — no timers. */
+function activeThreads(room: Room): Thread[] {
+    const openId = openThreadId(room);
+    return room
+        .getThreads()
+        .filter(
+            (t) =>
+                t.id === openId ||
+                room.getThreadUnreadNotificationCount(t.id, NotificationCountType.Total) > 0,
+        )
+        .sort(
+            (a, b) =>
+                (b.replyToEvent?.getTs() ?? b.rootEvent?.getTs() ?? 0) -
+                (a.replyToEvent?.getTs() ?? a.rootEvent?.getTs() ?? 0),
+        )
+        .slice(0, MAX_THREADS_PER_CHANNEL);
+}
+
+/** Matrix threads have no titles, so label them with the root message. */
+function threadLabel(thread: Thread): string {
+    const body = thread.rootEvent?.getContent()?.body as string | undefined;
+    return body?.replace(/\s+/g, " ").trim() || "Thread";
+}
+
+function ThreadRow({ room, thread }: { room: Room; thread: Thread }): JSX.Element {
+    const count = room.getThreadUnreadNotificationCount(thread.id, NotificationCountType.Total);
+    const mention = room.getThreadUnreadNotificationCount(thread.id, NotificationCountType.Highlight) > 0;
+    const onClick = (): void => {
+        // Already viewing this channel: RoomView is mounted, center directly
+        // (viewRoom would uncenter, and a same-room ViewRoom may not re-emit).
+        if (thread.rootEvent && SdkContextClass.instance.roomViewStore.getRoomId() === room.roomId) {
+            defaultDispatcher.dispatch({ action: "blap_center_thread", event: thread.rootEvent });
+            return;
+        }
+        // park the focus request first — RoomView consumes it when the room loads
+        // (a dispatcher action would race RoomView mounting on room switch)
+        if (thread.rootEvent) setPendingBlapThreadFocus(thread.rootEvent);
+        viewRoom(room.roomId);
+    };
+    return (
+        <div
+            className="mx_YapRoomRow mx_YapThreadRow"
+            role="treeitem"
+            tabIndex={0}
+            title={threadLabel(thread)}
+            onClick={onClick}
+        >
+            <span className="mx_YapThreadRow_glyph" aria-hidden="true">
+                ⤷
+            </span>
+            <span className="mx_YapRoomRow_name">{threadLabel(thread)}</span>
+            {count > 0 && (
+                <span className={"mx_YapRoomRow_badge" + (mention ? " mx_YapRoomRow_badge_mention" : "")}>
+                    {count}
+                </span>
+            )}
+        </div>
+    );
+}
+
 function InviteRow({ room }: { room: Room }): JSX.Element {
     return (
         <div
@@ -296,6 +451,17 @@ export function YapRoomList(): JSX.Element {
         rvs.on(UPDATE_EVENT, onActive);
         return () => {
             rvs.off(UPDATE_EVENT, onActive);
+        };
+    }, []);
+
+    // The "open thread keeps its row" rule depends on focus mode and the right
+    // panel — neither goes through the room list store, so re-render on both.
+    useEffect(() => onBlapCenteredThreadChange(() => setTick((t) => t + 1)), []);
+    useEffect(() => {
+        const update = (): void => setTick((t) => t + 1);
+        RightPanelStore.instance.on(UPDATE_EVENT, update);
+        return () => {
+            RightPanelStore.instance.off(UPDATE_EVENT, update);
         };
     }, []);
 
@@ -358,6 +524,13 @@ export function YapRoomList(): JSX.Element {
             ? `Since you last looked, ${newRoomCount} new room${newRoomCount === 1 ? "" : "s"}`
             : undefined;
 
+    const collapsed = spaceId ? getCollapsed(spaceId) : {};
+    const toggleSection = (section: SectionId): void => {
+        if (!spaceId) return;
+        setCollapsed(spaceId, section, !collapsed[section]);
+        setTick((t) => t + 1);
+    };
+
     const onBrowse = (): void => {
         if (!activeSpaceRoom) return;
         markRoomsSeen(activeSpaceRoom.roomId, spaceChildRoomIds(activeSpaceRoom));
@@ -368,6 +541,9 @@ export function YapRoomList(): JSX.Element {
     useEffect(() => {
         const space = SpaceStore.instance.activeSpaceRoom;
         if (!space) return;
+        // Make sure the full (lazy-loaded) member list is fetched, so every DM
+        // partner counts as "in the space" — not just the sync heroes.
+        space.loadMembersIfNeeded().catch(() => {});
         if (localStorage.getItem(seenKey(space.roomId)) === null) {
             markRoomsSeen(space.roomId, spaceChildRoomIds(space));
         }
@@ -377,6 +553,22 @@ export function YapRoomList(): JSX.Element {
             space.currentState.off(RoomStateEvent.Update, onState);
         };
     }, [activeSpaceRoom?.roomId]);
+
+    // SpaceStore emits the space's roomId when its membership info changes (e.g. the
+    // full member list finishes loading). The room list store doesn't listen to this,
+    // so re-read the rooms ourselves or the DM section stays stuck on the few members
+    // known at space-switch time.
+    useEffect(() => {
+        if (!spaceId) return;
+        const update = (): void => {
+            setRooms(currentRooms());
+            setTick((t) => t + 1);
+        };
+        SpaceStore.instance.on(spaceId, update);
+        return () => {
+            SpaceStore.instance.off(spaceId, update);
+        };
+    }, [spaceId]);
 
     return (
         <div className="mx_YapRoomList" role="tree">
@@ -403,19 +595,34 @@ export function YapRoomList(): JSX.Element {
                 <InviteRow key={room.roomId} room={room} />
             ))}
 
-            {channels.length > 0 && <div className="mx_YapRoomList_header">Text Channels</div>}
-            {channels.map((room) => (
-                <ChannelRow
-                    key={room.roomId}
-                    room={room}
-                    activeRoomId={activeRoomId}
-                    drag={makeDrag(room.roomId)}
-                    dropPos={dragOver?.id === room.roomId ? (dragOver.after ? "after" : "before") : null}
+            {channels.length > 0 && (
+                <SectionHeader
+                    label="Text Channels"
+                    collapsed={!!collapsed.channels}
+                    onToggle={() => toggleSection("channels")}
                 />
+            )}
+            {(collapsed.channels ? visibleWhenCollapsed(channels, activeRoomId) : channels).map((room) => (
+                <React.Fragment key={room.roomId}>
+                    <ChannelRow
+                        room={room}
+                        activeRoomId={activeRoomId}
+                        drag={makeDrag(room.roomId)}
+                        dropPos={dragOver?.id === room.roomId ? (dragOver.after ? "after" : "before") : null}
+                    />
+                    {!collapsed.channels &&
+                        activeThreads(room).map((t) => <ThreadRow key={t.id} room={room} thread={t} />)}
+                </React.Fragment>
             ))}
 
-            {voice.length > 0 && <div className="mx_YapRoomList_header">Voice Channels</div>}
-            {voice.map((room) => (
+            {voice.length > 0 && (
+                <SectionHeader
+                    label="Voice Channels"
+                    collapsed={!!collapsed.voice}
+                    onToggle={() => toggleSection("voice")}
+                />
+            )}
+            {(collapsed.voice ? visibleWhenCollapsed(voice, activeRoomId) : voice).map((room) => (
                 <VoiceRoomRow
                     key={room.roomId}
                     room={room}
@@ -425,8 +632,14 @@ export function YapRoomList(): JSX.Element {
                 />
             ))}
 
-            {dms.length > 0 && <div className="mx_YapRoomList_header">Direct Messages</div>}
-            {dms.map((room) => (
+            {dms.length > 0 && (
+                <SectionHeader
+                    label="Direct Messages"
+                    collapsed={!!collapsed.dms}
+                    onToggle={() => toggleSection("dms")}
+                />
+            )}
+            {(collapsed.dms ? visibleWhenCollapsed(dms, activeRoomId) : dms).map((room) => (
                 <DmRow
                     key={room.roomId}
                     room={room}
