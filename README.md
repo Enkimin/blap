@@ -46,10 +46,11 @@ pnpm exec asar p ../web/webapp webapp.asar
 VARIANT_PATH=blap/build.json pnpm run build -- --linux --win
 ```
 
-Publishing a release (uploads the built artifacts to the Codeberg release):
+Publishing a release (uploads the built artifacts to the git.utn.lol release —
+push the version tag first, `git push origin vX.Y.Z`):
 
 ```bash
-CODEBERG_TOKEN=xxxx node apps/desktop/scripts/release-codeberg.mjs
+FORGE_TOKEN=xxxx node apps/desktop/scripts/release-forge.mjs
 ```
 
 ## License & credits

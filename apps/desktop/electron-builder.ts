@@ -128,15 +128,15 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         electron_appId: variant.appId,
         electron_protocol: variant.protocols[0],
     },
-    // Codeberg release feed for electron-updater. electron-builder bakes this into
+    // git.utn.lol release feed for electron-updater. electron-builder bakes this into
     // app-update.yml and generates the channel files (latest.yml / latest-linux.yml).
-    // "generic" = download-only (upload is handled by scripts/release-codeberg.mjs).
-    // Forgejo/Codeberg has NO GitHub-style /releases/latest/download/ route (404s),
+    // "generic" = download-only (upload is handled by scripts/release-forge.mjs).
+    // Gitea/Forgejo has NO GitHub-style /releases/latest/download/ route (404s),
     // so the feed is a rolling release on the fixed tag "updates" that
-    // release-codeberg.mjs re-points at every ship.
+    // release-forge.mjs re-points at every ship.
     publish: {
         provider: "generic",
-        url: "https://codeberg.org/Enkisu/Blap/releases/download/updates/",
+        url: "https://git.utn.lol/enki/blap/releases/download/updates/",
         channel: "latest",
     },
     linux: {
