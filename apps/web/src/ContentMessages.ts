@@ -565,7 +565,12 @@ export default class ContentMessages {
         promBefore?: Promise<any>,
         spoiler?: boolean,
     ): Promise<void> {
-        const fileName = file.name || _t("common|attachment");
+        let fileName = file.name || _t("common|attachment");
+        // Blap: spoiler media also gets the Discord-style SPOILER_ filename prefix — the only
+        // marker Android (Rust SDK strips custom content keys) and bridges can read.
+        if (spoiler && !fileName.toUpperCase().startsWith("SPOILER_")) {
+            fileName = `SPOILER_${fileName}`;
+        }
         const content: Omit<MediaEventContent, "info"> & { info: Partial<MediaEventInfo> } = {
             body: fileName,
             info: {

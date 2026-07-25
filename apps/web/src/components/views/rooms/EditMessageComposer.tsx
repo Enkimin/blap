@@ -44,6 +44,7 @@ import { PosthogAnalytics } from "../../../PosthogAnalytics";
 import { editorRoomKey, editorStateKey } from "../../../Editing";
 import type DocumentOffset from "../../../editor/offset";
 import { attachMentions, attachRelation } from "../../../utils/messages";
+import { applyBlapSpoilerSyntax } from "../../../utils/BlapSpoilerSyntax";
 import { filterBoolean } from "../../../utils/arrays";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
 
@@ -77,6 +78,14 @@ export function createEditContent(
         newContent.formatted_body = formattedBody;
         contentBody.format = newContent.format;
         contentBody.formatted_body = `* ${formattedBody}`;
+    }
+    // Blap: Discord-style ||spoiler|| syntax, on both the replacement and the fallback
+    applyBlapSpoilerSyntax(newContent);
+    if (newContent.format && !contentBody.format) {
+        contentBody.format = newContent.format;
+        contentBody.formatted_body = `* ${newContent.formatted_body}`;
+    } else if (contentBody.formatted_body) {
+        applyBlapSpoilerSyntax(contentBody as { body: string; format?: string; formatted_body?: string });
     }
 
     // Build the mentions properties for both the content and new_content.

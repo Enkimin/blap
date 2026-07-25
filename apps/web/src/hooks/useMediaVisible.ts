@@ -65,8 +65,13 @@ export function useMediaVisible(mxEvent?: MatrixEvent): [boolean, (visible: bool
 /** Whether a media event is flagged as a spoiler / content warning. */
 export function isSpoilerMedia(mxEvent: MatrixEvent): boolean {
     const content = mxEvent.getContent();
+    // Discord-style filename convention — what Blap Android sends (the Rust SDK strips
+    // custom content keys), and what Discord bridges produce.
+    const fileName = content["filename"] ?? content["body"];
+    const hasSpoilerFileName = typeof fileName === "string" && fileName.toUpperCase().startsWith("SPOILER_");
     return (
         content["m.yap.spoiler"] === true ||
+        hasSpoilerFileName ||
         // common content-warning conventions used by some bridges/clients
         content["town.robin.msc3725.content_warning"] !== undefined ||
         content["m.content_warning"] !== undefined

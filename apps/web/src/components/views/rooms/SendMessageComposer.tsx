@@ -65,6 +65,7 @@ import { type IDiff } from "../../../editor/diff";
 import { getBlobSafeMimeType } from "../../../utils/blobs";
 import { EMOJI_REGEX } from "../../../HtmlUtils";
 import { attachMentions, attachRelation } from "../../../utils/messages";
+import { applyBlapSpoilerSyntax } from "../../../utils/BlapSpoilerSyntax";
 import { type RoomUploadViewModel, useRoomUploadViewModel } from "../../../viewmodels/room/RoomUploadViewModel";
 
 // The prefix used when persisting editor drafts to localstorage.
@@ -99,6 +100,8 @@ export function createMessageContent(
         content.format = "org.matrix.custom.html";
         content.formatted_body = formattedBody;
     }
+    // Blap: Discord-style ||spoiler|| syntax
+    applyBlapSpoilerSyntax(content);
 
     // Build the mentions property and add it to the event content.
     attachMentions(sender, content, model, replyToEvent);
