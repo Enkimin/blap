@@ -6,7 +6,7 @@ a rebuilt, voice-focused UI aimed at people coming from Discord.
 
 ## Download
 
-Latest build for your platform on the **[Releases page](https://codeberg.org/Enkisu/Blap/releases)**:
+Latest build for your platform on the **[Releases page](https://git.utn.lol/enki/blap/releases)**:
 
 | Platform | File |
 |---|---|

@@ -1,6 +1,6 @@
 # Updating Blap
 
-All builds are published on the **[Blap releases page](https://codeberg.org/Enkisu/Blap/releases)**.
+All builds are published on the **[Blap releases page](https://git.utn.lol/enki/blap/releases)**.
 Grab the newest file for your platform below.
 
 ## Windows
@@ -32,4 +32,4 @@ sudo pacman -U blap-X.Y.Z.pacman
 Extract the new tarball over your existing copy and run the `blap` executable — no install needed.
 
 ---
-_Replace `X.Y.Z` with the version from the [releases page](https://codeberg.org/Enkisu/Blap/releases)._
+_Replace `X.Y.Z` with the version from the [releases page](https://git.utn.lol/enki/blap/releases)._
