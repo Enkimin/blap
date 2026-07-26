@@ -193,7 +193,10 @@ export function setSentryUser(mxid: string): void {
     }
 }
 
-export async function initSentry(sentryConfig: IConfigOptions["sentry"]): Promise<void> {
+export async function initSentry(_sentryConfig: IConfigOptions["sentry"]): Promise<void> {
+    // Blap: telemetry ripped out — crash reporting never initializes, even if a
+    // config somehow carries a "sentry" section.
+    const sentryConfig = undefined as IConfigOptions["sentry"] | undefined;
     if (!sentryConfig) return;
     const integrations = [
         Sentry.inboundFiltersIntegration(),

@@ -139,7 +139,9 @@ export class PosthogAnalytics {
     }
 
     public constructor(private readonly posthog: PostHog) {
-        const posthogConfig = SdkConfig.getObject("posthog");
+        // Blap: telemetry ripped out — never initialize PostHog, even if a config
+        // somehow carries a "posthog" section.
+        const posthogConfig = null as ReturnType<typeof SdkConfig.getObject<"posthog">> | null;
         if (posthogConfig) {
             this.posthog.init(posthogConfig.get("project_api_key"), {
                 api_host: posthogConfig.get("api_host"),

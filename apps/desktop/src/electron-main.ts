@@ -207,7 +207,8 @@ function loadConfig(): Promise<void> {
 // Configure Electron Sentry and crashReporter using sentry.dsn in config.json if one is present.
 async function configureSentry(): Promise<void> {
     await loadConfig();
-    const { dsn, environment } = global.vectorConfig.sentry || {};
+    // Blap: telemetry ripped out — never enable Sentry regardless of config.
+    const { dsn, environment } = {} as NonNullable<typeof global.vectorConfig.sentry>;
     if (dsn) {
         console.log(`Enabling Sentry with dsn=${dsn} environment=${environment}`);
         Sentry.init({
