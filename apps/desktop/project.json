@@ -27,6 +27,13 @@
             "outputs": ["{projectRoot}/lib/*.js", "{projectRoot}/lib/*.d.ts"],
             "options": { "cwd": "apps/desktop" }
         },
+        "build:native": {
+            "cache": true,
+            "command": "SQLCIPHER_BUNDLED=1 pnpm run build:native",
+            "inputs": ["{projectRoot}/hak", "{projectRoot}/package.json"],
+            "outputs": ["{projectRoot}/.hak/hakModules"],
+            "options": { "cwd": "apps/desktop" }
+        },
         "build:res": {
             "cache": true,
             "command": "node scripts/copy-res.ts",

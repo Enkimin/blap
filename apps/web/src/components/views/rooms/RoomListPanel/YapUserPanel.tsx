@@ -2,8 +2,8 @@
 Yap reskin — bottom user panel + voice-connected strip.
 Shows the logged-in user (avatar/name) with a settings button, and — when you're
 connected to a call — a "Voice Connected" strip that deep-links back to the call
-room. (Live ping / external mute controls aren't available outside the call
-widget, so this is status + return, by design.)
+room, with a hang-up button that disconnects without navigating. (Live ping /
+external mute controls aren't available outside the call widget.)
 */
 import React, { useEffect, useState, type JSX } from "react";
 
@@ -17,6 +17,7 @@ import { Action } from "../../../../dispatcher/actions";
 import BaseAvatar from "../../avatars/BaseAvatar";
 import SettingsIcon from "@vector-im/compound-design-tokens/assets/web/icons/settings";
 import AudioIcon from "@vector-im/compound-design-tokens/assets/web/icons/audio";
+import EndCallIcon from "@vector-im/compound-design-tokens/assets/web/icons/end-call";
 import { ThreadsActivityCentre } from "../../spaces/threads-activity-centre";
 
 export function YapUserPanel(): JSX.Element {
@@ -41,6 +42,19 @@ export function YapUserPanel(): JSX.Element {
 
     const call = connected[0];
     const callRoomName = call ? (cli?.getRoom(call.roomId)?.name ?? "call") : undefined;
+    const [disconnecting, setDisconnecting] = useState(false);
+
+    const onDisconnect = (e: React.MouseEvent): void => {
+        // Don't let the click fall through to the card's "go to the call room" link.
+        e.stopPropagation();
+        if (!call || disconnecting) return;
+        setDisconnecting(true);
+        // CallStore drops the call from connectedCalls on disconnect, which unmounts
+        // the strip; the finally only matters if the disconnect fails.
+        call.disconnect()
+            .catch(() => {})
+            .finally(() => setDisconnecting(false));
+    };
 
     return (
         <div className="mx_YapUserPanel">
@@ -56,6 +70,15 @@ export function YapUserPanel(): JSX.Element {
                         <span className="mx_YapVoiceConnected_label">Voice Connected</span>
                         <span className="mx_YapVoiceConnected_room">{callRoomName}</span>
                     </div>
+                    <button
+                        className="mx_YapVoiceConnected_disconnect"
+                        title="Disconnect"
+                        aria-label="Disconnect from voice"
+                        disabled={disconnecting}
+                        onClick={onDisconnect}
+                    >
+                        <EndCallIcon width="16" height="16" />
+                    </button>
                 </div>
             )}
             <div className="mx_YapUserPanel_row">

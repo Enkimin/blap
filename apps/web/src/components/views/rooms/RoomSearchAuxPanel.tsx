@@ -14,18 +14,35 @@ import { IconButton, Link } from "@vector-im/compound-web";
 import { _t } from "../../../languageHandler";
 import { PosthogScreenTracker } from "../../../PosthogTrackers";
 import SearchWarning, { WarningKind } from "../elements/SearchWarning";
-import { type SearchInfo, SearchScope } from "../../../Searching";
+import { type BlapSearchFilter, type SearchInfo, SearchScope } from "../../../Searching";
 import InlineSpinner from "../elements/InlineSpinner";
 
 interface Props {
     searchInfo?: SearchInfo;
     isRoomEncrypted: boolean;
     onSearchScopeChange(this: void, scope: SearchScope): void;
+    onBlapSearchFilterChange(this: void, filter: BlapSearchFilter): void;
     onCancelClick(this: void): void;
 }
 
-const RoomSearchAuxPanel: React.FC<Props> = ({ searchInfo, isRoomEncrypted, onSearchScopeChange, onCancelClick }) => {
+// Blap: Discord-style result filter tabs.
+const BLAP_FILTER_LABELS: Record<BlapSearchFilter, string> = {
+    text: "Text",
+    images: "Images",
+    links: "Links",
+};
+
+const RoomSearchAuxPanel: React.FC<Props> = ({
+    searchInfo,
+    isRoomEncrypted,
+    onSearchScopeChange,
+    onBlapSearchFilterChange,
+    onCancelClick,
+}) => {
     const scope = searchInfo?.scope ?? SearchScope.Room;
+    const blapFilter = searchInfo?.blapFilter ?? "text";
+    // Blap browse mode: empty box + images/links tab = browsing, empty box + text tab = idle.
+    const blapIsBrowse = !(searchInfo?.blapUserTerm ?? searchInfo?.term ?? "").trim();
 
     return (
         <>
@@ -34,11 +51,19 @@ const RoomSearchAuxPanel: React.FC<Props> = ({ searchInfo, isRoomEncrypted, onSe
                 <div className="mx_RoomSearchAuxPanel_summary">
                     <SearchIcon width="24px" height="24px" />
                     <div className="mx_RoomSearchAuxPanel_summary_text">
-                        {searchInfo?.count !== undefined ? (
+                        {blapIsBrowse ? (
+                            blapFilter === "text" ? (
+                                "Type to search…"
+                            ) : blapFilter === "images" ? (
+                                "Browsing images"
+                            ) : (
+                                "Browsing links"
+                            )
+                        ) : searchInfo?.count !== undefined ? (
                             _t(
                                 "room|search|summary",
                                 { count: searchInfo.count },
-                                { query: () => <strong>{searchInfo.term}</strong> },
+                                { query: () => <strong>{searchInfo.blapUserTerm ?? searchInfo.term}</strong> },
                             )
                         ) : searchInfo?.error !== undefined ? (
                             searchInfo?.error.message
@@ -47,6 +72,21 @@ const RoomSearchAuxPanel: React.FC<Props> = ({ searchInfo, isRoomEncrypted, onSe
                         )}
                         <SearchWarning kind={WarningKind.Search} isRoomEncrypted={isRoomEncrypted} showLogo={false} />
                     </div>
+                </div>
+                <div className="mx_RoomSearchAuxPanel_tabs" role="tablist">
+                    {(Object.keys(BLAP_FILTER_LABELS) as BlapSearchFilter[]).map((filter) => (
+                        <button
+                            key={filter}
+                            role="tab"
+                            aria-selected={blapFilter === filter}
+                            className={
+                                "mx_BlapSearchTab" + (blapFilter === filter ? " mx_BlapSearchTab_active" : "")
+                            }
+                            onClick={() => onBlapSearchFilterChange(filter)}
+                        >
+                            {BLAP_FILTER_LABELS[filter]}
+                        </button>
+                    ))}
                 </div>
                 <div className="mx_RoomSearchAuxPanel_buttons">
                     <Link

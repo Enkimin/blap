@@ -23,7 +23,11 @@ import { type ISearchArgs } from "./indexing/BaseEventIndexManager";
 import EventIndexPeg from "./indexing/EventIndexPeg";
 import { isNotUndefined } from "./Typeguards";
 
-const SEARCH_LIMIT = 10;
+// Blap: upstream fetched 10 results per page with 1 context event either side, which made
+// search feel like paging through a keyhole. 30/2 keeps requests reasonable while filling
+// the results panel in one round trip.
+const SEARCH_LIMIT = 30;
+const SEARCH_CONTEXT_LIMIT = 2;
 
 async function serverSideSearch(
     client: MatrixClient,
@@ -44,8 +48,8 @@ async function serverSideSearch(
                 filter: filter,
                 order_by: SearchOrderBy.Recent,
                 event_context: {
-                    before_limit: 1,
-                    after_limit: 1,
+                    before_limit: SEARCH_CONTEXT_LIMIT,
+                    after_limit: SEARCH_CONTEXT_LIMIT,
                     include_profile: true,
                 },
             },
@@ -159,8 +163,8 @@ async function localSearch(
 
     const searchArgs: ISearchArgs = {
         search_term: searchTerm,
-        before_limit: 1,
-        after_limit: 1,
+        before_limit: SEARCH_CONTEXT_LIMIT,
+        after_limit: SEARCH_CONTEXT_LIMIT,
         limit: SEARCH_LIMIT,
         order_by_recency: true,
         room_id: undefined,
@@ -705,6 +709,20 @@ export enum SearchScope {
 /**
  * Information about a message search in progress.
  */
+/** Blap: client-side filter tabs over search results (Discord-style). */
+export type BlapSearchFilter = "text" | "images" | "links";
+
+/**
+ * Blap: browse-mode sentinel queries. With an empty search box, the Images/Links tabs
+ * still populate by querying for tokens that media filenames / URLs are made of; the
+ * tab's client-side classifier then keeps only true matches.
+ */
+// Explicit OR — both Seshat (tantivy) and Synapse (websearch) AND bare terms together.
+export const BLAP_BROWSE_TERMS: Record<Exclude<BlapSearchFilter, "text">, string> = {
+    images: "jpg OR jpeg OR png OR webp OR gif OR mp4 OR mov OR heic",
+    links: "http OR https OR www",
+};
+
 export interface SearchInfo {
     /**
      * Opaque ID for this search.
@@ -722,6 +740,14 @@ export interface SearchInfo {
      * The scope of the search.
      */
     scope: SearchScope;
+    /**
+     * Blap: active result-filter tab.
+     */
+    blapFilter?: BlapSearchFilter;
+    /**
+     * Blap: what the user actually typed (term may hold a browse sentinel).
+     */
+    blapUserTerm?: string;
     /**
      * The promise for the search results.
      */

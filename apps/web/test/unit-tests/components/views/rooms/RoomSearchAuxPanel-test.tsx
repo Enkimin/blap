@@ -25,6 +25,7 @@ describe("RoomSearchAuxPanel", () => {
                 }}
                 isRoomEncrypted={false}
                 onSearchScopeChange={jest.fn()}
+                onBlapSearchFilterChange={jest.fn()}
                 onCancelClick={jest.fn()}
             />,
         );
@@ -41,6 +42,7 @@ describe("RoomSearchAuxPanel", () => {
             <RoomSearchAuxPanel
                 isRoomEncrypted={false}
                 onSearchScopeChange={onSearchScopeChange}
+                onBlapSearchFilterChange={jest.fn()}
                 onCancelClick={jest.fn()}
             />,
         );
@@ -62,6 +64,7 @@ describe("RoomSearchAuxPanel", () => {
                 }}
                 isRoomEncrypted={false}
                 onSearchScopeChange={onSearchScopeChange}
+                onBlapSearchFilterChange={jest.fn()}
                 onCancelClick={jest.fn()}
             />,
         );
@@ -77,6 +80,7 @@ describe("RoomSearchAuxPanel", () => {
             <RoomSearchAuxPanel
                 isRoomEncrypted={false}
                 onSearchScopeChange={jest.fn()}
+                onBlapSearchFilterChange={jest.fn()}
                 onCancelClick={onCancelClick}
             />,
         );

@@ -1,6 +1,6 @@
 /*
 Yap reskin — Discord-style room list.
-Sections: INVITES, TEXT/VOICE channels, DIRECT MESSAGES.
+Sections: INVITES, TEXT/VOICE channels, DIRECT MESSAGES (Home only).
 Supports per-space manual drag-and-drop ordering (stored device-locally),
 falling back to RoomListStoreV3's default sort for any unplaced room.
 Call presence via CallStore (read-only).
@@ -37,6 +37,9 @@ import {
 import RightPanelStore from "../../../../stores/right-panel/RightPanelStore";
 import { RightPanelPhases } from "../../../../stores/right-panel/RightPanelStorePhases";
 import ExploreIcon from "@vector-im/compound-design-tokens/assets/web/icons/explore";
+import FavouriteIcon from "@vector-im/compound-design-tokens/assets/web/icons/favourite";
+import { DefaultTagID } from "../../../../stores/room-list-v3/skip-list/tag";
+import { tagRoom } from "../../../../utils/room/tagRoom";
 
 function currentRooms(): Room[] {
     // Filter by space membership LIVE (SpaceStore.isRoomInSpace) instead of using
@@ -46,13 +49,15 @@ function currentRooms(): Room[] {
     // everyone else were missing until the next space switch — the "DM section caps
     // at 6 in random order" bug.
     const spaceKey = SpaceStore.instance.activeSpace;
-    return RoomListStoreV3.instance
-        .getSortedRooms()
-        .filter((room) => SpaceStore.instance.isRoomInSpace(spaceKey, room.roomId))
-        .filter((room) => {
-            const m = room.getMyMembership();
-            return m === KnownMembership.Join || m === KnownMembership.Invite;
-        });
+    return RoomListStoreV3.instance.getSortedRooms().filter((room) => {
+        const m = room.getMyMembership();
+        // Invites bypass the space filter entirely: a brand-new invite is not a child
+        // of any space (and a DM invite only matched if the inviter happened to be a
+        // member of the current space), so pending invites were completely invisible
+        // while a space was selected — exactly how a new chat request got missed.
+        if (m === KnownMembership.Invite) return true;
+        return m === KnownMembership.Join && SpaceStore.instance.isRoomInSpace(spaceKey, room.roomId);
+    });
 }
 
 function isDm(room: Room): boolean {
@@ -160,22 +165,88 @@ function setRoomOrder(spaceId: string, ids: string[]): void {
     }
 }
 
-// ---- collapsed section state (per space, device-local) ----
-type SectionId = "channels" | "voice" | "dms";
-const collapseKey = (spaceId: string): string => `yap_sections_collapsed_${spaceId}`;
-function getCollapsed(spaceId: string): Partial<Record<SectionId, boolean>> {
+// ---- DM section "default" vs "starred view" (per space, device-local) ----
+const dmViewKey = (spaceId: string): string => `yap_dm_view_${spaceId}`;
+function getDmStarredOnly(spaceId: string): boolean {
     try {
-        return JSON.parse(localStorage.getItem(collapseKey(spaceId)) ?? "{}");
+        return localStorage.getItem(dmViewKey(spaceId)) === "starred";
     } catch {
-        return {};
+        return false;
     }
 }
-function setCollapsed(spaceId: string, section: SectionId, collapsed: boolean): void {
+function setDmStarredOnly(spaceId: string, starred: boolean): void {
     try {
-        localStorage.setItem(collapseKey(spaceId), JSON.stringify({ ...getCollapsed(spaceId), [section]: collapsed }));
+        localStorage.setItem(dmViewKey(spaceId), starred ? "starred" : "default");
     } catch {
         /* ignore */
     }
+}
+function isFavourite(room: Room): boolean {
+    return !!room.tags[DefaultTagID.Favourite];
+}
+
+// ---- sections: the built-in three (text / voice / DMs) plus user-created groups ----
+// Everything here is per space and device-local, like the manual room order.
+type SectionId = string;
+const SECTION_CHANNELS = "channels";
+const SECTION_VOICE = "voice";
+const SECTION_DMS = "dms";
+const BUILTIN_SECTIONS: SectionId[] = [SECTION_CHANNELS, SECTION_VOICE, SECTION_DMS];
+const BUILTIN_LABELS: Record<string, string> = {
+    [SECTION_CHANNELS]: "Text Channels",
+    [SECTION_VOICE]: "Voice Channels",
+    [SECTION_DMS]: "Direct Messages",
+};
+const isCustomSection = (id: SectionId): boolean => id.startsWith("g:");
+
+interface CustomGroup {
+    id: SectionId;
+    name: string;
+}
+
+function readJson<T>(key: string, fallback: T): T {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+        return fallback;
+    }
+}
+function writeJson(key: string, value: unknown): void {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        /* ignore quota errors */
+    }
+}
+
+// collapsed state
+const collapseKey = (spaceId: string): string => `yap_sections_collapsed_${spaceId}`;
+const getCollapsed = (spaceId: string): Partial<Record<SectionId, boolean>> => readJson(collapseKey(spaceId), {});
+function setCollapsed(spaceId: string, section: SectionId, collapsed: boolean): void {
+    writeJson(collapseKey(spaceId), { ...getCollapsed(spaceId), [section]: collapsed });
+}
+
+// user-created groups + which room lives in which group
+const groupsKey = (spaceId: string): string => `yap_groups_${spaceId}`;
+const getGroups = (spaceId: string): CustomGroup[] => readJson(groupsKey(spaceId), []);
+const setGroups = (spaceId: string, groups: CustomGroup[]): void => writeJson(groupsKey(spaceId), groups);
+const roomGroupsKey = (spaceId: string): string => `yap_room_groups_${spaceId}`;
+const getRoomGroups = (spaceId: string): Record<string, SectionId> => readJson(roomGroupsKey(spaceId), {});
+const setRoomGroups = (spaceId: string, map: Record<string, SectionId>): void => writeJson(roomGroupsKey(spaceId), map);
+
+// section order (built-ins + groups); unknown ids are dropped, new ones append
+const sectionOrderKey = (spaceId: string): string => `yap_section_order_${spaceId}`;
+function getSectionOrder(spaceId: string, groups: CustomGroup[]): SectionId[] {
+    const known = [...BUILTIN_SECTIONS, ...groups.map((g) => g.id)];
+    const order = readJson<SectionId[]>(sectionOrderKey(spaceId), []).filter((id) => known.includes(id));
+    for (const id of known) if (!order.includes(id)) order.push(id);
+    return order;
+}
+const setSectionOrder = (spaceId: string, order: SectionId[]): void => writeJson(sectionOrderKey(spaceId), order);
+
+function newGroupId(): SectionId {
+    return "g:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 /** Sort rooms by the manual order; unplaced rooms keep their (stable) default order at the end. */
 function applyManualOrder(rooms: Room[], order: string[]): Room[] {
@@ -279,6 +350,7 @@ function VoiceRoomRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Elem
 }
 
 function DmRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Element {
+    const starred = isFavourite(room);
     return (
         <div
             className={rowClasses(room, activeRoomId, " mx_YapRoomRow_dm", dropPos)}
@@ -292,23 +364,84 @@ function DmRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Element {
             <span className="mx_YapRoomRow_name">{room.name}</span>
             <PlatformBadge room={room} />
             <RoomBadge room={room} />
+            <button
+                className={"mx_YapRoomRow_star" + (starred ? " mx_YapRoomRow_star_active" : "")}
+                title={starred ? "Remove from starred" : "Add to starred"}
+                aria-label={starred ? "Remove from starred" : "Add to starred"}
+                aria-pressed={starred}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    tagRoom(room, DefaultTagID.Favourite);
+                }}
+            >
+                <FavouriteIcon width="14" height="14" />
+            </button>
         </div>
     );
 }
 
-/** Discord-style collapsible section header (chevron rotates when collapsed). */
+/** Inline rename box for a user-created group (Electron has no window.prompt). */
+function GroupNameEditor({
+    value,
+    onChange,
+    onCommit,
+    onCancel,
+}: {
+    value: string;
+    onChange: (v: string) => void;
+    onCommit: () => void;
+    onCancel: () => void;
+}): JSX.Element {
+    return (
+        <input
+            className="mx_YapRoomList_header_input"
+            value={value}
+            autoFocus
+            maxLength={40}
+            aria-label="Group name"
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={onCommit}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+                // Keep Enter/Space/Escape away from the header's collapse toggle.
+                e.stopPropagation();
+                if (e.key === "Enter") onCommit();
+                if (e.key === "Escape") onCancel();
+            }}
+        />
+    );
+}
+
+/** Discord-style collapsible section header (chevron rotates when collapsed).
+ *  Draggable to reorder sections; a room dropped on it joins that section. */
 function SectionHeader({
     label,
     collapsed,
     onToggle,
+    trailing,
+    actions,
+    editor,
+    drag,
+    extraClass = "",
 }: {
     label: string;
     collapsed: boolean;
     onToggle: () => void;
+    trailing?: React.ReactNode;
+    /** hover-only controls (rename / delete for user groups) */
+    actions?: React.ReactNode;
+    /** when set, the label is replaced by an inline rename box */
+    editor?: React.ReactNode;
+    drag?: DragProps;
+    extraClass?: string;
 }): JSX.Element {
     return (
         <div
-            className={"mx_YapRoomList_header mx_YapRoomList_header_toggle" + (collapsed ? " mx_YapRoomList_header_collapsed" : "")}
+            className={
+                "mx_YapRoomList_header mx_YapRoomList_header_toggle" +
+                (collapsed ? " mx_YapRoomList_header_collapsed" : "") +
+                extraClass
+            }
             role="button"
             tabIndex={0}
             aria-expanded={!collapsed}
@@ -316,11 +449,14 @@ function SectionHeader({
             onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") onToggle();
             }}
+            {...drag}
         >
             <span className="mx_YapRoomList_header_chevron" aria-hidden="true">
                 ▾
             </span>
-            {label}
+            {editor ?? <span className="mx_YapRoomList_header_label">{label}</span>}
+            {actions && <span className="mx_YapRoomList_header_actions">{actions}</span>}
+            {trailing}
         </div>
     );
 }
@@ -353,11 +489,7 @@ function activeThreads(room: Room): Thread[] {
     const openId = openThreadId(room);
     return room
         .getThreads()
-        .filter(
-            (t) =>
-                t.id === openId ||
-                room.getThreadUnreadNotificationCount(t.id, NotificationCountType.Total) > 0,
-        )
+        .filter((t) => t.id === openId || room.getThreadUnreadNotificationCount(t.id, NotificationCountType.Total) > 0)
         .sort(
             (a, b) =>
                 (b.replyToEvent?.getTs() ?? b.rootEvent?.getTs() ?? 0) -
@@ -400,9 +532,7 @@ function ThreadRow({ room, thread }: { room: Room; thread: Thread }): JSX.Elemen
             </span>
             <span className="mx_YapRoomRow_name">{threadLabel(thread)}</span>
             {count > 0 && (
-                <span className={"mx_YapRoomRow_badge" + (mention ? " mx_YapRoomRow_badge_mention" : "")}>
-                    {count}
-                </span>
+                <span className={"mx_YapRoomRow_badge" + (mention ? " mx_YapRoomRow_badge_mention" : "")}>{count}</span>
             )}
         </div>
     );
@@ -431,7 +561,14 @@ export function YapRoomList(): JSX.Element {
     );
     const [, setTick] = useState(0);
     const dragId = useRef<string | null>(null);
-    const [dragOver, setDragOver] = useState<{ id: string; after: boolean } | null>(null);
+    const dragSection = useRef<SectionId | null>(null);
+    const [dragActive, setDragActive] = useState(false);
+    const [dragOver, setDragOver] = useState<{
+        id: string;
+        after: boolean;
+        target: "room" | "sectionReorder" | "sectionInto";
+    } | null>(null);
+    const [editing, setEditing] = useState<{ id: SectionId; value: string } | null>(null);
 
     useEffect(() => {
         const update = (): void => {
@@ -470,14 +607,65 @@ export function YapRoomList(): JSX.Element {
     // Home and other meta-spaces, where activeSpaceRoom is null.
     const spaceId = SpaceStore.instance.activeSpace;
 
+    // DMs live in Home only. Inside a real space the whole Direct Messages section is
+    // gone (the "DM partner is a space member" heuristic put a DM list in every
+    // server), so a pending DM invite falls back to the top Invites block there.
+    const inSpace = !!activeSpaceRoom;
     const invites = rooms.filter((r) => r.getMyMembership() === KnownMembership.Invite);
+    // In Home, DM invites are pinned into the DM section — a pending chat request
+    // otherwise sat in the top Invites block, nowhere near the existing DMs.
+    const dmInvites = inSpace ? [] : invites.filter(isDm);
+    const otherInvites = inSpace ? invites : invites.filter((r) => !isDm(r));
     const joinedRaw = rooms.filter((r) => r.getMyMembership() === KnownMembership.Join);
     const joined = spaceId ? applyManualOrder(joinedRaw, getRoomOrder(spaceId)) : joinedRaw;
 
-    const voice = joined.filter((r) => !isDm(r) && isVideoRoom(r));
-    const channels = joined.filter((r) => !isDm(r) && !isVideoRoom(r));
-    const dms = joined.filter(isDm);
+    // ---- sections ----
+    // A room's natural section is decided by its type; a user can override that by
+    // dragging it into one of their own groups (assignment stored per space).
+    const groups = spaceId ? getGroups(spaceId) : [];
+    const groupIds = new Set(groups.map((g) => g.id));
+    const roomGroups = spaceId ? getRoomGroups(spaceId) : {};
+    const naturalSection = (r: Room): SectionId =>
+        isDm(r) ? SECTION_DMS : isVideoRoom(r) ? SECTION_VOICE : SECTION_CHANNELS;
+    const sectionOf = (r: Room): SectionId => {
+        const g = roomGroups[r.roomId];
+        return g && groupIds.has(g) ? g : naturalSection(r);
+    };
+    const roomsBySection = new Map<SectionId, Room[]>();
+    for (const r of inSpace ? joined.filter((r) => !isDm(r)) : joined) {
+        const s = sectionOf(r);
+        const list = roomsBySection.get(s);
+        if (list) list.push(r);
+        else roomsBySection.set(s, [r]);
+    }
+    // "default" vs "starred view" for the DM section, per space.
+    const dmStarredOnly = spaceId ? getDmStarredOnly(spaceId) : false;
+    // Starred view: an unstarred DM still surfaces while it has an unread notification
+    // or is the chat currently open — read it, leave it, and it drops out again.
+    const dmsAll = roomsBySection.get(SECTION_DMS) ?? [];
+    roomsBySection.set(
+        SECTION_DMS,
+        dmStarredOnly
+            ? dmsAll.filter(
+                  (r) =>
+                      isFavourite(r) ||
+                      r.roomId === activeRoomId ||
+                      RoomNotificationStateStore.instance.getRoomState(r).level >= NotificationLevel.Notification,
+              )
+            : dmsAll,
+    );
+    const orderedSections = spaceId ? getSectionOrder(spaceId, groups) : BUILTIN_SECTIONS;
     const joinedOrderIds = joined.map((r) => r.roomId);
+
+    // Put a room into a section: a user group records an assignment, a built-in
+    // section clears it (the room goes back to where its type puts it).
+    const assignRoom = (roomId: string, sectionId: SectionId): void => {
+        if (!spaceId) return;
+        const map = getRoomGroups(spaceId);
+        if (isCustomSection(sectionId)) map[roomId] = sectionId;
+        else delete map[roomId];
+        setRoomGroups(spaceId, map);
+    };
 
     // Drag-and-drop manual ordering. Returns the draggable props for a room row.
     // Drop position (before/after the target) is derived from the cursor's vertical
@@ -486,10 +674,17 @@ export function YapRoomList(): JSX.Element {
         const rect = e.currentTarget.getBoundingClientRect();
         return e.clientY > rect.top + rect.height / 2;
     };
-    const makeDrag = (roomId: string): DragProps => ({
+    const endDrag = (): void => {
+        dragId.current = null;
+        dragSection.current = null;
+        setDragActive(false);
+        setDragOver(null);
+    };
+    const makeDrag = (roomId: string, sectionId: SectionId): DragProps => ({
         draggable: true,
         onDragStart: (e) => {
             dragId.current = roomId;
+            setDragActive(true);
             e.dataTransfer.effectAllowed = "move";
             e.dataTransfer.setData("text/plain", roomId); // required for Firefox to start the drag
         },
@@ -498,23 +693,112 @@ export function YapRoomList(): JSX.Element {
             e.dataTransfer.dropEffect = "move";
             if (!dragId.current || dragId.current === roomId) return;
             const after = dropAfterForEvent(e);
-            setDragOver((prev) => (prev?.id === roomId && prev.after === after ? prev : { id: roomId, after }));
+            setDragOver((prev) =>
+                prev?.id === roomId && prev.after === after && prev.target === "room"
+                    ? prev
+                    : { id: roomId, after, target: "room" },
+            );
         },
-        onDragEnd: () => {
-            dragId.current = null;
-            setDragOver(null);
-        },
+        onDragEnd: endDrag,
         onDrop: (e) => {
             e.preventDefault();
             const dragged = dragId.current;
             const after = dropAfterForEvent(e);
-            dragId.current = null;
-            setDragOver(null);
+            endDrag();
             if (!dragged || dragged === roomId || !spaceId) return;
             setRoomOrder(spaceId, reorderIds(joinedOrderIds, dragged, roomId, after));
+            // Dropping between rows of a section also moves the room into that section.
+            assignRoom(dragged, sectionId);
             setTick((t) => t + 1);
         },
     });
+
+    // Section headers: drag one onto another to reorder sections; drop a room on a
+    // header to move the room into that section (it lands at the section's end).
+    const makeSectionDrag = (sectionId: SectionId): DragProps => ({
+        draggable: true,
+        onDragStart: (e) => {
+            e.stopPropagation();
+            dragSection.current = sectionId;
+            setDragActive(true);
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", sectionId);
+        },
+        onDragOver: (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            if (dragSection.current) {
+                if (dragSection.current === sectionId) return;
+                const after = dropAfterForEvent(e);
+                setDragOver((prev) =>
+                    prev?.id === sectionId && prev.after === after && prev.target === "sectionReorder"
+                        ? prev
+                        : { id: sectionId, after, target: "sectionReorder" },
+                );
+            } else if (dragId.current) {
+                setDragOver((prev) =>
+                    prev?.id === sectionId && prev.target === "sectionInto"
+                        ? prev
+                        : { id: sectionId, after: false, target: "sectionInto" },
+                );
+            }
+        },
+        onDragEnd: endDrag,
+        onDrop: (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const draggedSection = dragSection.current;
+            const draggedRoom = dragId.current;
+            const after = dropAfterForEvent(e);
+            endDrag();
+            if (!spaceId) return;
+            if (draggedSection && draggedSection !== sectionId) {
+                setSectionOrder(spaceId, reorderIds(orderedSections, draggedSection, sectionId, after));
+            } else if (draggedRoom) {
+                assignRoom(draggedRoom, sectionId);
+                const others = (roomsBySection.get(sectionId) ?? []).filter((r) => r.roomId !== draggedRoom);
+                const last = others[others.length - 1];
+                if (last) setRoomOrder(spaceId, reorderIds(joinedOrderIds, draggedRoom, last.roomId, true));
+            }
+            setTick((t) => t + 1);
+        },
+    });
+
+    // ---- user-created groups ----
+    const createGroup = (): void => {
+        if (!spaceId) return;
+        const id = newGroupId();
+        setGroups(spaceId, [...groups, { id, name: "New group" }]);
+        setEditing({ id, value: "New group" });
+        setTick((t) => t + 1);
+    };
+    const commitRename = (): void => {
+        if (!editing || !spaceId) return;
+        const name = editing.value.trim();
+        if (name)
+            setGroups(
+                spaceId,
+                getGroups(spaceId).map((g) => (g.id === editing.id ? { ...g, name } : g)),
+            );
+        setEditing(null);
+        setTick((t) => t + 1);
+    };
+    const deleteGroup = (id: SectionId): void => {
+        if (!spaceId) return;
+        setGroups(
+            spaceId,
+            getGroups(spaceId).filter((g) => g.id !== id),
+        );
+        const map = getRoomGroups(spaceId);
+        for (const roomId of Object.keys(map)) if (map[roomId] === id) delete map[roomId];
+        setRoomGroups(spaceId, map);
+        setSectionOrder(
+            spaceId,
+            orderedSections.filter((s) => s !== id),
+        );
+        if (editing?.id === id) setEditing(null);
+        setTick((t) => t + 1);
+    };
 
     const childIds = spaceChildRoomIds(activeSpaceRoom);
     const seen = activeSpaceRoom ? getSeenRooms(activeSpaceRoom.roomId) : new Set<string>();
@@ -541,9 +825,6 @@ export function YapRoomList(): JSX.Element {
     useEffect(() => {
         const space = SpaceStore.instance.activeSpaceRoom;
         if (!space) return;
-        // Make sure the full (lazy-loaded) member list is fetched, so every DM
-        // partner counts as "in the space" — not just the sync heroes.
-        space.loadMembersIfNeeded().catch(() => {});
         if (localStorage.getItem(seenKey(space.roomId)) === null) {
             markRoomsSeen(space.roomId, spaceChildRoomIds(space));
         }
@@ -573,13 +854,7 @@ export function YapRoomList(): JSX.Element {
     return (
         <div className="mx_YapRoomList" role="tree">
             {activeSpaceRoom && (
-                <div
-                    className="mx_YapBrowseRooms"
-                    role="treeitem"
-                    tabIndex={0}
-                    onClick={onBrowse}
-                    title={newRoomLabel}
-                >
+                <div className="mx_YapBrowseRooms" role="treeitem" tabIndex={0} onClick={onBrowse} title={newRoomLabel}>
                     <ExploreIcon className="mx_YapRoomRow_glyphSvg" width="18" height="18" />
                     <span className="mx_YapBrowseRooms_label">Browse rooms</span>
                     {newRoomCount > 0 && (
@@ -590,64 +865,155 @@ export function YapRoomList(): JSX.Element {
                 </div>
             )}
 
-            {invites.length > 0 && <div className="mx_YapRoomList_header">Invites</div>}
-            {invites.map((room) => (
+            {otherInvites.length > 0 && <div className="mx_YapRoomList_header">Invites</div>}
+            {otherInvites.map((room) => (
                 <InviteRow key={room.roomId} room={room} />
             ))}
 
-            {channels.length > 0 && (
-                <SectionHeader
-                    label="Text Channels"
-                    collapsed={!!collapsed.channels}
-                    onToggle={() => toggleSection("channels")}
-                />
-            )}
-            {(collapsed.channels ? visibleWhenCollapsed(channels, activeRoomId) : channels).map((room) => (
-                <React.Fragment key={room.roomId}>
-                    <ChannelRow
-                        room={room}
-                        activeRoomId={activeRoomId}
-                        drag={makeDrag(room.roomId)}
-                        dropPos={dragOver?.id === room.roomId ? (dragOver.after ? "after" : "before") : null}
-                    />
-                    {!collapsed.channels &&
-                        activeThreads(room).map((t) => <ThreadRow key={t.id} room={room} thread={t} />)}
-                </React.Fragment>
-            ))}
+            {orderedSections.map((sectionId) => {
+                if (sectionId === SECTION_DMS && inSpace) return null;
+                const custom = isCustomSection(sectionId);
+                const group = custom ? groups.find((g) => g.id === sectionId) : undefined;
+                const sectionRooms = roomsBySection.get(sectionId) ?? [];
+                const isDms = sectionId === SECTION_DMS;
+                // Built-in sections hide when empty — except while a drag is running
+                // and groups exist, so a room can always be dragged back out of a group.
+                const showHeader =
+                    custom ||
+                    sectionRooms.length > 0 ||
+                    (isDms && (dmInvites.length > 0 || dmStarredOnly)) ||
+                    (dragActive && groups.length > 0);
+                if (!showHeader) return null;
+                const isCollapsed = !!collapsed[sectionId];
+                const visibleRooms = isCollapsed ? visibleWhenCollapsed(sectionRooms, activeRoomId) : sectionRooms;
+                const headerDrop =
+                    dragOver?.id === sectionId && dragOver.target !== "room"
+                        ? dragOver.target === "sectionInto"
+                            ? " mx_YapRoomList_header_dropInto"
+                            : dragOver.after
+                              ? " mx_YapRoomList_header_dropAfter"
+                              : " mx_YapRoomList_header_dropBefore"
+                        : "";
+                const rowProps = (room: Room): RowProps => ({
+                    room,
+                    activeRoomId,
+                    drag: makeDrag(room.roomId, sectionId),
+                    dropPos:
+                        dragOver?.target === "room" && dragOver.id === room.roomId
+                            ? dragOver.after
+                                ? "after"
+                                : "before"
+                            : null,
+                });
+                return (
+                    <React.Fragment key={sectionId}>
+                        <SectionHeader
+                            label={group?.name ?? BUILTIN_LABELS[sectionId] ?? sectionId}
+                            collapsed={isCollapsed}
+                            onToggle={() => toggleSection(sectionId)}
+                            drag={makeSectionDrag(sectionId)}
+                            extraClass={(custom ? " mx_YapRoomList_header_group" : "") + headerDrop}
+                            editor={
+                                editing?.id === sectionId ? (
+                                    <GroupNameEditor
+                                        value={editing.value}
+                                        onChange={(v) => setEditing({ id: sectionId, value: v })}
+                                        onCommit={commitRename}
+                                        onCancel={() => setEditing(null)}
+                                    />
+                                ) : undefined
+                            }
+                            actions={
+                                custom && group && editing?.id !== sectionId ? (
+                                    <>
+                                        <button
+                                            className="mx_YapRoomList_header_action"
+                                            title="Rename group"
+                                            aria-label="Rename group"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setEditing({ id: sectionId, value: group.name });
+                                            }}
+                                        >
+                                            ✎
+                                        </button>
+                                        <button
+                                            className="mx_YapRoomList_header_action"
+                                            title="Delete group (rooms go back to their sections)"
+                                            aria-label="Delete group"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                deleteGroup(sectionId);
+                                            }}
+                                        >
+                                            ✕
+                                        </button>
+                                    </>
+                                ) : undefined
+                            }
+                            trailing={
+                                isDms ? (
+                                    <button
+                                        className={
+                                            "mx_YapRoomList_header_star" +
+                                            (dmStarredOnly ? " mx_YapRoomList_header_star_active" : "")
+                                        }
+                                        title={
+                                            dmStarredOnly ? "Show all conversations" : "Show starred conversations only"
+                                        }
+                                        aria-label={
+                                            dmStarredOnly ? "Show all conversations" : "Show starred conversations only"
+                                        }
+                                        aria-pressed={dmStarredOnly}
+                                        onClick={(e) => {
+                                            // Don't let the star tap fall through to the collapse toggle.
+                                            e.stopPropagation();
+                                            if (spaceId) setDmStarredOnly(spaceId, !dmStarredOnly);
+                                            setTick((t) => t + 1);
+                                        }}
+                                    >
+                                        <FavouriteIcon width="14" height="14" />
+                                    </button>
+                                ) : undefined
+                            }
+                        />
+                        {/* Pending DM invites pin to the top of the section, collapse-proof. */}
+                        {isDms && dmInvites.map((room) => <InviteRow key={room.roomId} room={room} />)}
+                        {custom && sectionRooms.length === 0 && !isCollapsed && (
+                            <div className="mx_YapRoomList_groupEmpty">Drag channels or chats here</div>
+                        )}
+                        {visibleRooms.map((room) => {
+                            const kind = naturalSection(room);
+                            if (kind === SECTION_DMS) return <DmRow key={room.roomId} {...rowProps(room)} />;
+                            if (kind === SECTION_VOICE) return <VoiceRoomRow key={room.roomId} {...rowProps(room)} />;
+                            return (
+                                <React.Fragment key={room.roomId}>
+                                    <ChannelRow {...rowProps(room)} />
+                                    {!isCollapsed &&
+                                        activeThreads(room).map((t) => <ThreadRow key={t.id} room={room} thread={t} />)}
+                                </React.Fragment>
+                            );
+                        })}
+                    </React.Fragment>
+                );
+            })}
 
-            {voice.length > 0 && (
-                <SectionHeader
-                    label="Voice Channels"
-                    collapsed={!!collapsed.voice}
-                    onToggle={() => toggleSection("voice")}
-                />
+            {spaceId && (
+                <div
+                    className="mx_YapRoomList_newGroup"
+                    role="button"
+                    tabIndex={0}
+                    onClick={createGroup}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") createGroup();
+                    }}
+                >
+                    <span className="mx_YapRoomList_newGroup_plus" aria-hidden="true">
+                        +
+                    </span>
+                    New group
+                </div>
             )}
-            {(collapsed.voice ? visibleWhenCollapsed(voice, activeRoomId) : voice).map((room) => (
-                <VoiceRoomRow
-                    key={room.roomId}
-                    room={room}
-                    activeRoomId={activeRoomId}
-                    drag={makeDrag(room.roomId)}
-                    dropPos={dragOver?.id === room.roomId ? (dragOver.after ? "after" : "before") : null}
-                />
-            ))}
-
-            {dms.length > 0 && (
-                <SectionHeader
-                    label="Direct Messages"
-                    collapsed={!!collapsed.dms}
-                    onToggle={() => toggleSection("dms")}
-                />
-            )}
-            {(collapsed.dms ? visibleWhenCollapsed(dms, activeRoomId) : dms).map((room) => (
-                <DmRow
-                    key={room.roomId}
-                    room={room}
-                    activeRoomId={activeRoomId}
-                    drag={makeDrag(room.roomId)}
-                    dropPos={dragOver?.id === room.roomId ? (dragOver.after ? "after" : "before") : null}
-                />
-            ))}
         </div>
     );
 }

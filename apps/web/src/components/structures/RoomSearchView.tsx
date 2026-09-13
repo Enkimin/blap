@@ -21,7 +21,7 @@ import Spinner from "../views/elements/Spinner";
 import { _t } from "../../languageHandler";
 import { haveRendererForEvent } from "../../events/EventTileFactory";
 import SearchResultTile from "../views/rooms/SearchResultTile";
-import { searchPagination, SearchScope } from "../../Searching";
+import { type BlapSearchFilter, searchPagination, SearchScope } from "../../Searching";
 import MatrixClientContext from "../../contexts/MatrixClientContext";
 import { RoomPermalinkCreator } from "../../utils/permalinks/Permalinks";
 import { useScopedRoomContext } from "../../contexts/ScopedRoomContext.tsx";
@@ -41,13 +41,29 @@ interface Props {
     inProgress: boolean;
     promise: Promise<ISearchResults>;
     className: string;
+    blapFilter?: BlapSearchFilter;
     onUpdate(this: void, inProgress: boolean, results: ISearchResults | null, error: Error | null): void;
     ref?: Ref<ScrollPanel>;
 }
 
+// Blap: Discord-style filter tabs — classify a result's primary event.
+const BLAP_LINK_REGEX = /\bhttps?:\/\/\S+|\bwww\.\S+/i;
+function blapMatchesFilter(mxEv: MatrixEvent, filter: BlapSearchFilter): boolean {
+    const msgtype = mxEv.getContent().msgtype;
+    const isMedia = msgtype === "m.image" || msgtype === "m.video" || mxEv.getType() === "m.sticker";
+    switch (filter) {
+        case "images":
+            return isMedia;
+        case "links":
+            return !isMedia && BLAP_LINK_REGEX.test(mxEv.getContent().body ?? "");
+        case "text":
+            return !isMedia;
+    }
+}
+
 // XXX: todo: merge overlapping results somehow?
 // XXX: why doesn't searching on name work?
-export const RoomSearchView = ({ term, scope, promise, className, onUpdate, inProgress, ref }: Props): JSX.Element => {
+export const RoomSearchView = ({ term, scope, promise, className, blapFilter, onUpdate, inProgress, ref }: Props): JSX.Element => {
     const client = useContext(MatrixClientContext);
     const roomContext = useScopedRoomContext("showHiddenEvents");
     const [highlights, setHighlights] = useState<string[] | null>(null);
@@ -224,6 +240,11 @@ export const RoomSearchView = ({ term, scope, promise, className, onUpdate, inPr
             continue;
         }
 
+        // Blap: apply the active filter tab (count in the header is the unfiltered total).
+        if (blapFilter && !blapMatchesFilter(mxEv, blapFilter)) {
+            continue;
+        }
+
         if (scope === SearchScope.All) {
             if (roomId !== lastRoomId) {
                 ret.push(
@@ -296,7 +317,12 @@ export const RoomSearchView = ({ term, scope, promise, className, onUpdate, inPr
     return (
         <ScrollPanel
             ref={onRef}
-            className={"mx_RoomView_searchResultsPanel " + className}
+            className={
+                "mx_RoomView_searchResultsPanel " +
+                // Blap: the Images tab renders as a preview grid (see _yap.pcss).
+                (blapFilter === "images" ? "mx_BlapSearchImagesGrid " : "") +
+                className
+            }
             onFillRequest={onSearchResultsFillRequest}
         >
             <li className="mx_RoomView_scrollheader" />

@@ -549,6 +549,239 @@
     .mx_YapRoomList_header_collapsed .mx_YapRoomList_header_chevron {
         transform: rotate(-90deg);
     }
+    .mx_YapRoomList_header_label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    /* section headers are draggable (reorder sections) and drop targets (move a
+       room into the section) */
+    .mx_YapRoomList_header_toggle[draggable="true"] {
+        cursor: grab;
+        position: relative;
+    }
+    .mx_YapRoomList_header_toggle[draggable="true"]:active {
+        cursor: grabbing;
+    }
+    .mx_YapRoomList_header_dropBefore::before,
+    .mx_YapRoomList_header_dropAfter::after {
+        content: "";
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        height: 2px;
+        border-radius: 1px;
+        background-color: var(--yap-accent);
+        box-shadow: 0 0 4px var(--yap-accent);
+        pointer-events: none;
+    }
+    .mx_YapRoomList_header_dropBefore::before {
+        top: 6px;
+    }
+    .mx_YapRoomList_header_dropAfter::after {
+        bottom: -2px;
+    }
+    .mx_YapRoomList_header_dropInto {
+        color: var(--yap-accent);
+        background-color: var(--yap-accent-soft);
+        border-radius: var(--yap-radius-row);
+    }
+    /* user-created groups: hover-only rename / delete controls */
+    .mx_YapRoomList_header_actions {
+        display: none;
+        align-items: center;
+        gap: 2px;
+        margin-left: 4px;
+    }
+    .mx_YapRoomList_header_group:hover .mx_YapRoomList_header_actions {
+        display: inline-flex;
+    }
+    .mx_YapRoomList_header_action {
+        border: none;
+        background: none;
+        padding: 0 3px;
+        font-size: 11px;
+        line-height: 1;
+        color: var(--yap-text-faint);
+        cursor: pointer;
+        border-radius: 4px;
+    }
+    .mx_YapRoomList_header_action:hover {
+        color: var(--yap-text-primary);
+        background: rgba(255, 255, 255, 0.06);
+    }
+    .mx_YapRoomList_header_input {
+        flex: 1;
+        min-width: 0;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        color: var(--yap-text-primary);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--yap-accent);
+        border-radius: 4px;
+        padding: 1px 4px;
+        outline: none;
+    }
+    .mx_YapRoomList_groupEmpty {
+        margin: 2px 10px 4px 26px;
+        font-size: 12px;
+        font-style: italic;
+        color: var(--yap-text-faint);
+    }
+    .mx_YapRoomList_newGroup {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 10px 6px 8px;
+        padding: 4px 8px;
+        border-radius: var(--yap-radius-row);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--yap-text-faint);
+        cursor: pointer;
+        user-select: none;
+    }
+    .mx_YapRoomList_newGroup:hover {
+        color: var(--yap-text-secondary);
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+    .mx_YapRoomList_newGroup_plus {
+        font-size: 15px;
+        line-height: 1;
+    }
+    /* Blap: Discord-style search filter tabs (Text / Images / Links) */
+    .mx_RoomSearchAuxPanel_tabs {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+    .mx_BlapSearchTab {
+        border: none;
+        background: var(--yap-surface-card);
+        color: var(--yap-text-secondary);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+    }
+    .mx_BlapSearchTab:hover {
+        background: var(--yap-surface-card-hover);
+        color: var(--yap-text-primary);
+    }
+    .mx_BlapSearchTab_active,
+    .mx_BlapSearchTab_active:hover {
+        background: var(--yap-accent-soft);
+        color: var(--yap-accent);
+    }
+
+    /* Blap: Images search tab renders as a Discord-style preview grid.
+       The tiles still decrypt/load thumbnails as usual (MImageBody); we only
+       restyle: grid the result items, hide all non-image chrome, and hide rows
+       that carry no image (context events, date separators, room headers). */
+    .mx_BlapSearchImagesGrid .mx_RoomView_MessageList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 8px;
+        padding: 8px;
+        align-items: stretch;
+    }
+    .mx_BlapSearchImagesGrid .mx_RoomView_MessageList > li:not(:has(.mx_MImageBody, .mx_MStickerBody, .mx_MVideoBody)) {
+        display: none;
+    }
+    .mx_BlapSearchImagesGrid .mx_RoomView_MessageList > li {
+        overflow: hidden;
+        border-radius: 10px;
+        background: var(--yap-surface-card);
+    }
+    /* Inside a matching result: keep only the media body, kill tile chrome */
+    .mx_BlapSearchImagesGrid .mx_EventTile_avatar,
+    .mx_BlapSearchImagesGrid .mx_DisambiguatedProfile,
+    .mx_BlapSearchImagesGrid .mx_MessageTimestamp,
+    .mx_BlapSearchImagesGrid .mx_EventTile_msgOption,
+    .mx_BlapSearchImagesGrid .mx_MImageBody_caption,
+    .mx_BlapSearchImagesGrid .mx_EventTile:not(:has(.mx_MImageBody, .mx_MStickerBody, .mx_MVideoBody)) {
+        display: none !important;
+    }
+    .mx_BlapSearchImagesGrid .mx_EventTile {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .mx_BlapSearchImagesGrid .mx_EventTile_line {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+    .mx_BlapSearchImagesGrid .mx_MImageBody,
+    .mx_BlapSearchImagesGrid .mx_MStickerBody,
+    .mx_BlapSearchImagesGrid .mx_MVideoBody {
+        width: 100% !important;
+        height: 140px !important;
+        max-width: 100% !important;
+    }
+    .mx_BlapSearchImagesGrid .mx_MImageBody_thumbnail_container,
+    .mx_BlapSearchImagesGrid .mx_MImageBody_thumbnail,
+    .mx_BlapSearchImagesGrid .mx_MVideoBody video,
+    .mx_BlapSearchImagesGrid .mx_MStickerBody img {
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 140px !important;
+        object-fit: cover;
+    }
+
+    /* Blap: slimmer pinned-message banner (upstream fixed it at 63px) */
+    .mx_PinnedMessageBanner {
+        height: 40px !important;
+    }
+
+    /* DM section "default" vs "starred view" toggle (star in the section header) */
+    .mx_YapRoomList_header_star {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        color: var(--yap-text-faint);
+        border-radius: 4px;
+    }
+    .mx_YapRoomList_header_star:hover {
+        color: var(--yap-text-secondary);
+        background: var(--yap-bg-hover, rgba(128, 128, 128, 0.15));
+    }
+    .mx_YapRoomList_header_star_active,
+    .mx_YapRoomList_header_star_active:hover {
+        color: #f5b800;
+    }
+    /* per-DM star (favourite toggle), only visible on row hover or when active */
+    .mx_YapRoomRow_star {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 2px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        color: var(--yap-text-faint);
+        border-radius: 4px;
+        flex-shrink: 0;
+    }
+    .mx_YapRoomRow:hover .mx_YapRoomRow_star,
+    .mx_YapRoomRow_star_active {
+        display: inline-flex;
+    }
+    .mx_YapRoomRow_star:hover {
+        color: var(--yap-text-secondary);
+    }
+    .mx_YapRoomRow_star_active,
+    .mx_YapRoomRow_star_active:hover {
+        color: #f5b800;
+    }
     /* in-call members shown under a voice channel (who's in before you join) */
     .mx_YapVoiceMembers {
         display: flex;
@@ -613,6 +846,30 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+    /* hang-up button on the right edge of the strip; the rest of the card
+       still deep-links back to the call room */
+    .mx_YapVoiceConnected_disconnect {
+        flex-shrink: 0;
+        margin-left: auto;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--yap-text-muted);
+        cursor: pointer;
+    }
+    .mx_YapVoiceConnected_disconnect:hover:not(:disabled) {
+        background-color: color-mix(in srgb, var(--yap-danger) 16%, transparent);
+        color: var(--yap-danger);
+    }
+    .mx_YapVoiceConnected_disconnect:disabled {
+        opacity: 0.5;
+        cursor: default;
     }
     .mx_YapUserPanel_row {
         display: flex;

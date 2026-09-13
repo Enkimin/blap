@@ -126,7 +126,7 @@ import { LargeLoader } from "./LargeLoader";
 import { isVideoRoom } from "../../utils/video-rooms";
 import { SDKContext } from "../../contexts/SDKContext";
 import { RoomSearchView } from "./RoomSearchView";
-import eventSearch, { type SearchInfo, SearchScope } from "../../Searching";
+import eventSearch, { BLAP_BROWSE_TERMS, type BlapSearchFilter, type SearchInfo, SearchScope } from "../../Searching";
 import { WidgetType } from "../../widgets/WidgetType";
 import WidgetUtils from "../../utils/WidgetUtils";
 import { shouldEncryptRoomWithSingle3rdPartyInvite } from "../../utils/room/shouldEncryptRoomWithSingle3rdPartyInvite";
@@ -548,10 +548,8 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             action: "appsDrawer",
             show: true,
         });
-        if (this.context.widgetLayoutStore.hasMaximisedWidget(this.state.room)) {
-            // Show chat in right panel when a widget is maximised
-            this.context.rightPanelStore.setCard({ phase: RightPanelPhases.Timeline });
-        }
+        // Blap: no right-panel chat card on widget maximise either — the chat never
+        // leaves the main pane / chat column, so the card would only duplicate it.
         this.checkWidgets(this.state.room);
     };
 
@@ -808,14 +806,10 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             newState.search = undefined;
         }
 
-        if (
-            room &&
-            this.getMainSplitContentType(room) !== MainSplitContentType.Timeline &&
-            newState.initialEventId !== this.state.initialEventId
-        ) {
-            // Ensure the right panel timeline is open to show the linked event
-            this.context.rightPanelStore.setCard({ phase: RightPanelPhases.Timeline }, true, room.roomId);
-        }
+        // Blap: upstream opened the right-panel Timeline card here to show a linked
+        // event while a call owned the main pane. Our chat is never hidden in call
+        // mode (main pane, or the chat column during a screen share), so that card
+        // was just a duplicate of the chat sitting where the call column goes.
 
         this.setState(newState as IRoomState);
         // At this point, newState.roomId could be null (e.g. the alias might not
@@ -1574,13 +1568,9 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         this.checkWidgets(room);
         this.updateRoomEncrypted(room);
 
-        if (
-            this.getMainSplitContentType(room) !== MainSplitContentType.Timeline &&
-            this.context.roomNotificationStateStore.getRoomState(room).isUnread
-        ) {
-            // Automatically open the chat panel to make unread messages easier to discover
-            this.context.rightPanelStore.setCard({ phase: RightPanelPhases.Timeline }, true, room.roomId);
-        }
+        // Blap: upstream auto-opened the right-panel chat card here for unread call
+        // rooms. The chat already has the main pane in our call layout, so that only
+        // produced a second copy of the chat in the side column. See render().
 
         this.setState({
             tombstone: this.getRoomTombstone(room),
@@ -1892,11 +1882,17 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             });
     }
 
-    private onSearch = (term: string, scope = SearchScope.Room): void => {
+    private onSearch = (term: string, scope = SearchScope.Room, blapFilter?: BlapSearchFilter): void => {
+        const filter = blapFilter ?? this.state.search?.blapFilter ?? "text";
+        // Blap browse mode: with an empty box the Images/Links tabs still populate via a
+        // sentinel query; an empty Text tab renders an idle panel with no request.
+        const effectiveTerm = term.trim() ? term : filter === "text" ? "" : BLAP_BROWSE_TERMS[filter];
         const roomId = scope === SearchScope.Room ? this.getRoomId() : undefined;
         debuglog("sending search request");
         const abortController = new AbortController();
-        const promise = eventSearch(this.context.client!, term, roomId, abortController.signal);
+        const promise = effectiveTerm
+            ? eventSearch(this.context.client!, effectiveTerm, roomId, abortController.signal)
+            : Promise.resolve<ISearchResults>({ results: [], highlights: [] });
 
         this.setState({
             timelineRenderingType: TimelineRenderingType.Search,
@@ -1905,16 +1901,30 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                 // an aborted search by keeping a unique id.
                 searchId: new Date().getTime(),
                 roomId,
-                term,
+                term: effectiveTerm,
                 scope,
                 promise,
                 abortController,
+                blapFilter: filter,
+                blapUserTerm: term.trim(),
             },
         });
     };
 
+    private onBlapSearchFilterChange = (blapFilter: BlapSearchFilter): void => {
+        const search = this.state.search;
+        if (!search) return;
+        const userTerm = search.blapUserTerm ?? search.term;
+        if (!userTerm.trim()) {
+            // Browse mode: each tab runs its own sentinel query.
+            this.onSearch(userTerm, search.scope, blapFilter);
+        } else {
+            this.setState({ search: { ...search, blapFilter } });
+        }
+    };
+
     private onSearchScopeChange = (scope: SearchScope): void => {
-        this.onSearch(this.state.search?.term ?? "", scope);
+        this.onSearch(this.state.search?.blapUserTerm ?? this.state.search?.term ?? "", scope);
     };
 
     private onSearchUpdate = (inProgress: boolean, searchResults: ISearchResults | null, error: Error | null): void => {
@@ -2539,6 +2549,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                         searchInfo={this.state.search}
                         onCancelClick={this.onCancelSearchClick}
                         onSearchScopeChange={this.onSearchScopeChange}
+                        onBlapSearchFilterChange={this.onBlapSearchFilterChange}
                         isRoomEncrypted={isRoomEncrypted}
                     />
                 );
@@ -2649,6 +2660,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                     scope={this.state.search.scope}
                     promise={this.state.search.promise}
                     inProgress={!!this.state.search.inProgress}
+                    blapFilter={this.state.search.blapFilter ?? "text"}
                     className={this.messagePanelClassNames}
                     onUpdate={this.onSearchUpdate}
                 />
@@ -2714,8 +2726,19 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             );
         }
 
+        // Blap: the right-panel Timeline card is never wanted — the chat is always in
+        // the main pane (or the chat column), so that card is a duplicate of it. The
+        // store remembers cards per room, so a stale one can still resurface on a
+        // later visit; treat it as "panel closed" rather than render it.
+        const rightPanelIsChatDuplicate =
+            !!this.state.room &&
+            this.context.rightPanelStore.currentCardForRoom(this.state.room.roomId).phase === RightPanelPhases.Timeline;
         const showRightPanel =
-            !this.props.hideRightPanel && !isRoomEncryptionLoading && this.state.room && this.state.showRightPanel;
+            !this.props.hideRightPanel &&
+            !isRoomEncryptionLoading &&
+            this.state.room &&
+            this.state.showRightPanel &&
+            !rightPanelIsChatDuplicate;
 
         const rightPanel = showRightPanel ? (
             <RightPanel
@@ -2843,9 +2866,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                     // Reuse mx_RoomView_body so the timeline fills and the composer anchors
                     // to the bottom exactly like the main pane; mx_RoomView_chatColumn just
                     // adds the column framing.
-                    chatColumn = (
-                        <div className="mx_RoomView_body mx_RoomView_chatColumn">{timelineBody}</div>
-                    );
+                    chatColumn = <div className="mx_RoomView_body mx_RoomView_chatColumn">{timelineBody}</div>;
                 } else {
                     // Blap (Discord-style): keep chat in the main pane, render the call as
                     // a compact right-hand column instead of a full-pane takeover.

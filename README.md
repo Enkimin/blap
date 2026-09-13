@@ -1,8 +1,40 @@
 # Blap
 
-A cozy, Discord-style social client for **[Matrix](https://matrix.org)**, built as a visual fork of
-[Element Web](https://github.com/element-hq/element-web). Same Matrix protocol, crypto, and calling —
-a rebuilt, voice-focused UI aimed at people coming from Discord.
+A cozy, Discord-style social client for **[Matrix](https://matrix.org)**.
+
+Blap is a visual fork of [Element Web / Desktop](https://github.com/element-hq/element-web):
+the Matrix protocol, end-to-end encryption, and calling stack are untouched upstream code —
+the UI on top is rebuilt for people who grew up on Discord and want their chats, servers, and
+voice channels to feel that way, on infrastructure they control.
+
+It works with any Matrix homeserver. Nothing is hardcoded to any particular server.
+
+**Looking for the phone app?** → [Blap Android](https://git.utn.lol/enki/blap-android)
+
+## What's different from Element
+
+- **Discord-style layout** — server (space) rail on the left with root spaces only, channel
+  list with collapsible **Text / Voice / Direct Messages** sections, manual drag-and-drop
+  channel ordering per server.
+- **Voice channels** — video rooms presented Discord-style: see who's in a call from the
+  channel list before you join, join camera-off by default, screen-share-first call layout
+  (the share is the show — cameras ride in a strip).
+- **Threads, front and center** — threads open in the main pane (not a sidebar), and active
+  threads nest under their channel in the room list.
+- **Spoilers & media spoilers** — Discord's `||spoiler||` syntax works in both directions,
+  plus a spoiler toggle for image/video uploads (`SPOILER_` filename convention, interops
+  with the Android app).
+- **Bridge-aware DMs** — Telegram / Discord / WhatsApp / Signal DMs bridged via mautrix and
+  friends get network badges in the DM list.
+- **Search that finds things** — full-text search including encrypted rooms (local index),
+  with Discord-style **Text / Images / Links** filter tabs.
+- **Starred DMs** — a per-server "starred view" for the DM section: star the conversations
+  you care about, toggle the rest away.
+- **Pending invites pinned** — chat requests pin to the top of the DM section so they can't
+  be missed, whatever space you're looking at.
+- **No telemetry** — PostHog and Sentry are compiled out, not just disabled.
+- **Self-hosted updates** — releases and the auto-update feed live on this Gitea, no
+  third-party services involved.
 
 ## Download
 
@@ -22,6 +54,8 @@ Latest build for your platform on the **[Releases page](https://git.utn.lol/enki
 - **Linux** can't self-update (owned by the package manager / flatpak sandbox), so Blap **notifies**
   you and you update with one command — see **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.
 
+Pre-release (`-devtest`) builds update to the matching full release like any other version.
+
 ## Screen sharing audio
 
 - **Windows / macOS** — system audio is shared with your screen automatically.
@@ -34,7 +68,7 @@ Latest build for your platform on the **[Releases page](https://git.utn.lol/enki
 
 ## Building
 
-Requires Node ≥ 22 and pnpm. From the repo root:
+Requires Node ≥ 22, pnpm, and (for encrypted-message search) a Rust toolchain. From the repo root:
 
 ```bash
 pnpm install
@@ -46,12 +80,20 @@ pnpm exec asar p ../web/webapp webapp.asar
 VARIANT_PATH=blap/build.json pnpm run build -- --linux --win
 ```
 
+The native search index (Seshat) builds automatically as part of the desktop build
+(`SQLCIPHER_BUNDLED=1 pnpm run build:native` to run it by hand).
+
 Publishing a release (uploads the built artifacts to the git.utn.lol release —
 push the version tag first, `git push origin vX.Y.Z`):
 
 ```bash
 FORGE_TOKEN=xxxx node apps/desktop/scripts/release-forge.mjs
 ```
+
+## Related repos
+
+- **[blap-android](https://git.utn.lol/enki/blap-android)** — the Android app (fork of Element X)
+- **[blap-element-call](https://git.utn.lol/enki/blap-element-call)** — the in-call UI (fork of Element Call)
 
 ## License & credits
 

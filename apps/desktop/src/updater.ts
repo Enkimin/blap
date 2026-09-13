@@ -67,16 +67,21 @@ async function pollForUpdates(): Promise<void> {
     }
 }
 
-/** Compare dotted numeric versions; true if `latest` is strictly newer than `current`. */
+/**
+ * Compare dotted numeric versions; true if `latest` is strictly newer than `current`.
+ * Pre-release aware: "1.0.6" is newer than "1.0.6-devtest", so a beta install offers
+ * the matching full release (parseInt silently truncated "6-devtest" to 6 before).
+ */
 function isNewer(latest: string, current: string): boolean {
-    const l = latest.split(".").map((n) => parseInt(n, 10) || 0);
-    const c = current.split(".").map((n) => parseInt(n, 10) || 0);
+    const l = latest.split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+    const c = current.split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
     for (let i = 0; i < Math.max(l.length, c.length); i++) {
         const a = l[i] ?? 0;
         const b = c[i] ?? 0;
         if (a !== b) return a > b;
     }
-    return false;
+    // Same numbers: a full release is newer than a pre-release build.
+    return current.includes("-") && !latest.includes("-");
 }
 
 let lastLinuxNotifiedVersion: string | undefined;
