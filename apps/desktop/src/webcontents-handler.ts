@@ -23,7 +23,6 @@ import {
 } from "electron";
 import url from "node:url";
 import fs from "node:fs";
-import { pipeline } from "node:stream/promises";
 import path from "node:path";
 
 import { _t } from "./language-helper.js";
@@ -66,6 +65,59 @@ function writeNativeImage(filePath: string, img: NativeImage): Promise<void> {
         case "png":
         default:
             return fs.promises.writeFile(filePath, img.toPNG());
+    }
+}
+
+/**
+ * Blap: fetch an image's bytes through the renderer's main frame. Only the renderer can
+ * resolve blob: URLs (encrypted media) and only its service worker carries the access token
+ * that authenticated media URLs require, so the main process cannot fetch either itself.
+ * Returns the raw bytes untouched — no re-encoding — plus the MIME type the server reported.
+ */
+async function fetchImageViaRenderer(
+    webContents: WebContents,
+    imageUrl: string,
+): Promise<{ bytes: Buffer; mimeType: string }> {
+    const dataUrl: unknown = await webContents.executeJavaScript(
+        `(async () => {
+            const res = await fetch(${JSON.stringify(imageUrl)});
+            if (!res.ok) throw new Error("unexpected response " + res.status);
+            const blob = await res.blob();
+            return await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(blob);
+            });
+        })()`,
+        true,
+    );
+    if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
+        throw new Error("renderer returned no image data");
+    }
+    const comma = dataUrl.indexOf(",");
+    const mimeType = dataUrl.slice("data:".length, comma).split(";")[0];
+    return { bytes: Buffer.from(dataUrl.slice(comma + 1), "base64"), mimeType };
+}
+
+function extensionForMime(mimeType: string): string {
+    switch (mimeType) {
+        case "image/jpeg":
+            return ".jpg";
+        case "image/png":
+            return ".png";
+        case "image/gif":
+            return ".gif";
+        case "image/webp":
+            return ".webp";
+        case "image/avif":
+            return ".avif";
+        case "image/svg+xml":
+            return ".svg";
+        case "image/bmp":
+            return ".bmp";
+        default:
+            return "";
     }
 }
 
@@ -133,9 +185,12 @@ function onLinkContextMenu(ev: Event, params: ContextMenuParams, webContents: We
         }
     }
 
-    // XXX: We cannot easily save a blob from the main process as
-    // only the renderer can resolve them so don't give the user an option to.
-    if (params.hasImageContents && !url.startsWith("blob:")) {
+    // Blap: upstream hid "Save image as" for blob: images (every image in an encrypted room)
+    // and fetched the rest from the main process, which has no access token — on servers
+    // with authenticated media that 401s and shows "The image failed to save". Both cases
+    // are fixed by letting the renderer fetch the bytes: it owns the blob URLs and its
+    // service worker attaches the Authorization header to media URLs.
+    if (params.hasImageContents) {
         popupMenu.append(
             new MenuItem({
                 label: _t("right_click_menu|save_image_as"),
@@ -152,10 +207,9 @@ function onLinkContextMenu(ev: Event, params: ContextMenuParams, webContents: We
                         if (url.startsWith("data:")) {
                             await writeNativeImage(filePath, nativeImage.createFromDataURL(url));
                         } else {
-                            const resp = await fetch(url);
-                            if (!resp.ok) throw new Error(`unexpected response ${resp.statusText}`);
-                            if (!resp.body) throw new Error(`unexpected response has no body ${resp.statusText}`);
-                            await pipeline(resp.body, fs.createWriteStream(filePath));
+                            const { bytes, mimeType } = await fetchImageViaRenderer(webContents, url);
+                            const target = path.extname(filePath) ? filePath : filePath + extensionForMime(mimeType);
+                            await fs.promises.writeFile(target, bytes);
                         }
                     } catch (err) {
                         console.error(err);

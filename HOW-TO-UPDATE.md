@@ -9,7 +9,9 @@ updates itself. (Or download the latest `Blap Setup X.Y.Z.exe` and run it.)
 
 ## Linux
 Blap can't update itself on Linux (packages are owned by your package manager / the flatpak
-sandbox), so it just **notifies** you — then you update with one command for your format:
+sandbox), so it shows the same **"New update"** prompt in-app (and a desktop notification when
+Blap is in the background) — its **Update** button opens this page. Then update with one
+command for your format:
 
 ### Flatpak (Bazzite, etc.)
 Download the new `Blap-X.Y.Z-x86_64.flatpak` and:

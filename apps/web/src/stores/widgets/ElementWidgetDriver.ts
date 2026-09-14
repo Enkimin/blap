@@ -93,6 +93,10 @@ const normalizeTurnServer = ({ urls, username, credential }: IClientTurnServer):
 // Replace with matrix-rust-sdk?
 export class ElementWidgetDriver extends WidgetDriver {
     private allowedCapabilities: Set<Capability>;
+    // Blap: true for the virtual Element Call widget we create ourselves. Its identity
+    // (OpenID) requests are always granted directly instead of via the remembered
+    // per-URL permission list — see askOpenID.
+    private readonly trustedCallWidget: boolean = false;
 
     // TODO: Refactor widgetKind into the Widget class
     public constructor(
@@ -121,6 +125,7 @@ export class ElementWidgetDriver extends WidgetDriver {
             this.allowedCapabilities.add("visibility");
         } else if (virtual && WidgetType.CALL.matches(this.forWidget.type) && forWidgetKind === WidgetKind.Room) {
             // This is a trusted Element Call widget that we control
+            this.trustedCallWidget = true;
             this.allowedCapabilities.add(MatrixCapabilities.AlwaysOnScreen);
             this.allowedCapabilities.add(MatrixCapabilities.MSC3846TurnServers);
             this.allowedCapabilities.add(`org.matrix.msc2762.timeline:${inRoomId}`);
@@ -231,13 +236,13 @@ export class ElementWidgetDriver extends WidgetDriver {
                 );
             }
 
-            // To always allow OIDC requests for element call, the widgetPermissionStore is used:
-            SdkContextClass.instance.widgetPermissionStore.setOIDCState(
-                forWidget,
-                forWidgetKind,
-                inRoomId,
-                OIDCState.Allowed,
-            );
+            // Blap: upstream recorded an "allowed" entry in widgetOpenIDPermissions here, keyed on
+            // the widget's FULL templated URL. ElementCall.start() rewrites widget.url in place
+            // (skipLobby/voiceOnly/fontScale…) after this driver exists, so the key checked later
+            // in askOpenID no longer matched and the user got the "Allow this widget to verify
+            // your identity" dialog — and a remembered Cancel bricked calls in that room. The
+            // entry also leaked one list item per widget mount. Trusted call widgets are now
+            // approved directly in askOpenID (trustedCallWidget) and nothing is written here.
         }
     }
 
@@ -673,6 +678,16 @@ export class ElementWidgetDriver extends WidgetDriver {
     }
 
     public async askOpenID(observer: SimpleObservable<IOpenIDUpdate>): Promise<void> {
+        // Blap: our own Element Call widget needs an OpenID token to authenticate with the
+        // LiveKit backend on every join. It is client-created and trusted, so hand the token
+        // over without consulting (or growing) the remembered per-URL permission list.
+        if (this.trustedCallWidget) {
+            return observer.update({
+                state: OpenIDRequestState.Allowed,
+                token: await MatrixClientPeg.safeGet().getOpenIdToken(),
+            });
+        }
+
         // Try the new module API first, then fall back to legacy path
         let approved: boolean | undefined = await ModuleApi.instance.widgetLifecycle.preapproveIdentity(
             toWidgetDescriptor(this.forWidget, this.inRoomId),

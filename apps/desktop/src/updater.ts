@@ -22,6 +22,11 @@ const FORGE_BASE = "https://git.utn.lol/enki/blap";
 const FORGE_API = "https://git.utn.lol/api/v1/repos/enki/blap";
 const HOWTO_UPDATE_URL = `${FORGE_BASE}/src/branch/main/HOW-TO-UPDATE.md`;
 
+const LINUX_RELEASE_NOTES =
+    "Blap can't update itself on Linux (the package is owned by your package manager " +
+    "or the Flatpak sandbox). Click Update to open the one-command instructions for " +
+    "your format.";
+
 /** Resolve the newest published release via the API. Returns its tag and numeric version. */
 async function getLatestRelease(): Promise<{ tag: string; version: string } | null> {
     try {
@@ -37,15 +42,37 @@ async function getLatestRelease(): Promise<{ tag: string; version: string } | nu
     }
 }
 
+/**
+ * Reply to the renderer's update check. `true` = downloading, `false` = up to date,
+ * a string = error detail. (Settings > Help & About shows a spinner until one of
+ * these arrives — every check path MUST end in one of them.)
+ */
 function ipcChannelSendUpdateStatus(status: boolean | string): void {
     global.mainWindow?.webContents.send("check_updates", status);
 }
 
+/** Tell the renderer an update is ready; it shows the "New update" toast + Settings link. */
+function ipcChannelSendUpdateReady(version: string, releaseNotes = "", releaseDate = ""): void {
+    global.mainWindow?.webContents.send("update-downloaded", {
+        releaseNotes,
+        releaseName: version,
+        releaseDate,
+        updateURL: "",
+    });
+}
+
 function installUpdate(): void {
+    if (process.platform === "linux") {
+        // Nothing to install in place — hand the user the per-format commands.
+        void shell.openExternal(HOWTO_UPDATE_URL);
+        return;
+    }
     // for some reason, quitAndInstall does not fire the
     // before-quit event, so we need to set the flag here.
     global.appQuitting = true;
-    autoUpdater.quitAndInstall();
+    // Silent install (the NSIS wizard otherwise pops up on every update) and
+    // relaunch Blap once it's done.
+    autoUpdater.quitAndInstall(true, true);
 }
 
 async function pollForUpdates(): Promise<void> {
@@ -73,8 +100,14 @@ async function pollForUpdates(): Promise<void> {
  * the matching full release (parseInt silently truncated "6-devtest" to 6 before).
  */
 function isNewer(latest: string, current: string): boolean {
-    const l = latest.split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
-    const c = current.split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+    const l = latest
+        .split("-")[0]
+        .split(".")
+        .map((n) => parseInt(n, 10) || 0);
+    const c = current
+        .split("-")[0]
+        .split(".")
+        .map((n) => parseInt(n, 10) || 0);
     for (let i = 0; i < Math.max(l.length, c.length); i++) {
         const a = l[i] ?? 0;
         const b = c[i] ?? 0;
@@ -91,24 +124,38 @@ let lastLinuxNotifiedVersion: string | undefined;
  *
  * Linux builds can't self-install (deb/pacman are package-manager owned, flatpak
  * is sandboxed), so instead of updating in place we read the same release feed
- * the Windows updater uses and, if there's a newer version, show a desktop
- * notification that opens HOW-TO-UPDATE.md (which has the per-format commands).
+ * the Windows updater uses and, if there's a newer version, tell the renderer
+ * (same "update ready" path as Windows → the in-app toast + Settings link, whose
+ * Update button opens HOW-TO-UPDATE.md with the per-format commands). When the
+ * window isn't focused we also raise a desktop notification, once per version.
+ *
+ * @param manual true for Settings > "Check for update" — always report a result.
  */
-async function checkLinuxUpdate(): Promise<void> {
+async function checkLinuxUpdate(manual = false): Promise<void> {
     try {
         const latest = await getLatestRelease();
-        if (!latest || !isNewer(latest.version, app.getVersion())) return;
-        if (latest.version === lastLinuxNotifiedVersion) return; // don't nag every poll
-        lastLinuxNotifiedVersion = latest.version;
-        if (!Notification.isSupported()) return;
-        const notification = new Notification({
-            title: `Blap ${latest.version} is available`,
-            body: "Click to see how to update.",
-        });
-        notification.on("click", () => void shell.openExternal(HOWTO_UPDATE_URL));
-        notification.show();
+        if (!latest) {
+            if (manual) ipcChannelSendUpdateStatus("couldn't reach git.utn.lol");
+            return;
+        }
+        if (!isNewer(latest.version, app.getVersion())) {
+            ipcChannelSendUpdateStatus(false);
+            return;
+        }
+        ipcChannelSendUpdateReady(latest.version, LINUX_RELEASE_NOTES);
+        const windowVisible = global.mainWindow?.isVisible() && global.mainWindow?.isFocused();
+        if (!manual && !windowVisible && latest.version !== lastLinuxNotifiedVersion && Notification.isSupported()) {
+            lastLinuxNotifiedVersion = latest.version;
+            const notification = new Notification({
+                title: `Blap ${latest.version} is available`,
+                body: "Click to see how to update.",
+            });
+            notification.on("click", () => void shell.openExternal(HOWTO_UPDATE_URL));
+            notification.show();
+        }
     } catch (e) {
         console.log("Couldn't check for Linux update", e);
+        ipcChannelSendUpdateStatus(e instanceof Error ? e.message : String(e));
     }
 }
 
@@ -128,8 +175,8 @@ export async function start(): Promise<void> {
 
     if (process.platform === "linux") {
         console.log("Starting Linux update notifier (notify-only)");
-        setTimeout(checkLinuxUpdate, INITIAL_UPDATE_DELAY_MS);
-        setInterval(checkLinuxUpdate, UPDATE_POLL_INTERVAL_MS);
+        setTimeout(() => void checkLinuxUpdate(), INITIAL_UPDATE_DELAY_MS);
+        setInterval(() => void checkLinuxUpdate(), UPDATE_POLL_INTERVAL_MS);
         return;
     }
 
@@ -154,12 +201,11 @@ export async function start(): Promise<void> {
         .on("update-downloaded", (info: UpdateInfo) => {
             // forward to renderer in the same shape the Squirrel path used, so
             // ElectronPlatform's existing "New update" toast keeps working.
-            global.mainWindow?.webContents.send("update-downloaded", {
-                releaseNotes: typeof info.releaseNotes === "string" ? info.releaseNotes : "",
-                releaseName: info.version,
-                releaseDate: info.releaseDate,
-                updateURL: "",
-            });
+            ipcChannelSendUpdateReady(
+                info.version,
+                typeof info.releaseNotes === "string" ? info.releaseNotes : "",
+                info.releaseDate,
+            );
         });
 
     // We check on a slow cadence (every hour is plenty for a desktop app), after
@@ -171,6 +217,6 @@ export async function start(): Promise<void> {
 ipcMain.on("install_update", installUpdate);
 ipcMain.on("check_updates", () => {
     // Manual "check for updates" from the renderer.
-    if (process.platform === "linux") void checkLinuxUpdate();
+    if (process.platform === "linux") void checkLinuxUpdate(true);
     else void pollForUpdates();
 });
