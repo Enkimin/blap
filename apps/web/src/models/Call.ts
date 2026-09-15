@@ -88,6 +88,17 @@ export enum CallEvent {
     Close = "close",
     Destroy = "destroy",
     CallTypeChanged = "call_type_changed",
+    /** Blap: the widget reported (or we changed) its mic/camera mute state. */
+    DeviceMute = "device_mute",
+}
+
+/**
+ * Blap: mic/camera state as last reported by the call widget. `null` = not known yet
+ * (the widget reports it as soon as its transport is up, and on every change).
+ */
+export interface DeviceMuteState {
+    audioEnabled: boolean | null;
+    videoEnabled: boolean | null;
 }
 
 interface CallEventHandlerMap {
@@ -99,6 +110,7 @@ interface CallEventHandlerMap {
     [CallEvent.Close]: () => void;
     [CallEvent.Destroy]: () => void;
     [CallEvent.CallTypeChanged]: (callType: CallType) => void;
+    [CallEvent.DeviceMute]: (state: DeviceMuteState) => void;
 }
 
 /**
@@ -176,6 +188,20 @@ export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandler
     public set presented(value: boolean) {
         this._presented = value;
     }
+
+    /**
+     * Blap: mic/camera state of the call widget. Only Element Call reports it; the
+     * base implementation knows nothing.
+     */
+    public get deviceMute(): DeviceMuteState {
+        return { audioEnabled: null, videoEnabled: null };
+    }
+
+    /**
+     * Blap: ask the call widget to change its mic/camera state. No-op unless the
+     * call type supports it (Element Call does).
+     */
+    public async setDeviceMute(_changes: { audioEnabled?: boolean; videoEnabled?: boolean }): Promise<void> {}
 
     protected constructor(
         /**
@@ -1050,9 +1076,42 @@ export class ElementCall extends Call {
         this.participants = participants;
     }
 
+    // Blap: Element Call sends io.element.device_mute with {audio_enabled, video_enabled}
+    // as soon as its transport is up and on every change; the same action sent TO the
+    // widget changes its state. Upstream only acknowledged the notification — we keep
+    // the state so the "Voice Connected" card can show and toggle mic/camera.
+    private _deviceMute: DeviceMuteState = { audioEnabled: null, videoEnabled: null };
+    public override get deviceMute(): DeviceMuteState {
+        return this._deviceMute;
+    }
+
+    private applyDeviceMute(data: unknown): void {
+        const d = (data ?? {}) as { audio_enabled?: unknown; video_enabled?: unknown };
+        const next: DeviceMuteState = {
+            audioEnabled: typeof d.audio_enabled === "boolean" ? d.audio_enabled : this._deviceMute.audioEnabled,
+            videoEnabled: typeof d.video_enabled === "boolean" ? d.video_enabled : this._deviceMute.videoEnabled,
+        };
+        if (next.audioEnabled === this._deviceMute.audioEnabled && next.videoEnabled === this._deviceMute.videoEnabled)
+            return;
+        this._deviceMute = next;
+        this.emit(CallEvent.DeviceMute, next);
+    }
+
+    public override async setDeviceMute(changes: { audioEnabled?: boolean; videoEnabled?: boolean }): Promise<void> {
+        if (!this.widgetApi) throw new Error("Call widget is not running");
+        const data: { audio_enabled?: boolean; video_enabled?: boolean } = {};
+        if (changes.audioEnabled !== undefined) data.audio_enabled = changes.audioEnabled;
+        if (changes.videoEnabled !== undefined) data.video_enabled = changes.videoEnabled;
+        // Element Call replies with the resulting state; it also sends a device_mute
+        // notification when the state actually changes, so this is just the fast path.
+        const reply = await this.widgetApi.transport.send(ElementWidgetActions.DeviceMute, data);
+        this.applyDeviceMute(reply);
+    }
+
     private readonly onDeviceMute = (ev: CustomEvent<IWidgetApiRequest>): void => {
         ev.preventDefault();
         this.widgetApi!.transport.reply(ev.detail, {}); // ack
+        this.applyDeviceMute(ev.detail.data);
     };
 
     private readonly onJoin = (ev: CustomEvent<IWidgetApiRequest>): void => {

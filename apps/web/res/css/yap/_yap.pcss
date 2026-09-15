@@ -847,15 +847,21 @@
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-    /* hang-up button on the right edge of the strip; the rest of the card
-       still deep-links back to the call room */
-    .mx_YapVoiceConnected_disconnect {
+    /* control cluster on the right of the strip (mic, camera, open call, hang up);
+       the rest of the card still deep-links back to the call room */
+    .mx_YapVoiceConnected_controls {
         flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 2px;
         /* pushed right, but with breathing room from the card edge */
         margin-left: auto;
-        margin-right: 4px;
-        width: 36px;
-        height: 36px;
+        margin-right: 2px;
+    }
+    .mx_YapVoiceConnected_btn {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -865,13 +871,30 @@
         color: var(--yap-text-muted);
         cursor: pointer;
     }
+    .mx_YapVoiceConnected_btn:hover:not(:disabled) {
+        background-color: color-mix(in srgb, var(--yap-text-primary) 10%, transparent);
+        color: var(--yap-text-primary);
+    }
+    .mx_YapVoiceConnected_btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+    /* mic muted / camera off: Discord-style red state so it reads at a glance */
+    .mx_YapVoiceConnected_btn--off {
+        color: var(--yap-danger);
+        background-color: color-mix(in srgb, var(--yap-danger) 12%, transparent);
+    }
+    .mx_YapVoiceConnected_btn--off:hover:not(:disabled) {
+        color: var(--yap-danger);
+        background-color: color-mix(in srgb, var(--yap-danger) 20%, transparent);
+    }
+    .mx_YapVoiceConnected_disconnect {
+        width: 36px;
+        height: 36px;
+    }
     .mx_YapVoiceConnected_disconnect:hover:not(:disabled) {
         background-color: color-mix(in srgb, var(--yap-danger) 16%, transparent);
         color: var(--yap-danger);
-    }
-    .mx_YapVoiceConnected_disconnect:disabled {
-        opacity: 0.5;
-        cursor: default;
     }
     .mx_YapUserPanel_row {
         display: flex;
