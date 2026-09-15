@@ -292,7 +292,14 @@ export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandler
         if (!this.connected) throw new Error("Not connected");
 
         this.connectionState = ConnectionState.Disconnecting;
-        await this.performDisconnection();
+        try {
+            await this.performDisconnection();
+        } catch (e) {
+            // Blap: a widget that never acknowledges the hangup request (or a dead
+            // transport) used to leave the call parked in Disconnecting forever — the
+            // "Voice Connected" card stayed and later hangup notifications were ignored.
+            logger.warn(`Hangup request for call in ${this.roomId} failed; disconnecting locally`, e);
+        }
         this.setDisconnected();
         this.close();
     }
@@ -869,6 +876,8 @@ export class ElementCall extends Call {
 
         this.session.on(MatrixRTCSessionEvent.MembershipsChanged, this.onMembershipChanged);
         this.client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionEnded, this.checkDestroy);
+        // Blap: follow the widget transport if the tile re-creates it (see onStoreMessaging).
+        WidgetMessagingStore.instance.on(WidgetMessagingStoreEvent.StoreMessaging, this.onStoreMessaging);
         SettingsStore.watchSetting(
             "feature_disable_call_per_sender_encryption",
             null,
@@ -910,12 +919,48 @@ export class ElementCall extends Call {
             this.widgetGenerationParameters,
         ).toString();
         const widgetApi = await super.start();
+        this.bindWidgetApi(widgetApi);
+        return widgetApi;
+    }
+
+    private bindWidgetApi(widgetApi: ClientWidgetApi): void {
         widgetApi.on(`action:${ElementWidgetActions.JoinCall}`, this.onJoin);
         widgetApi.on(`action:${ElementWidgetActions.HangupCall}`, this.onHangup);
         widgetApi.on(`action:${ElementWidgetActions.Close}`, this.onClose);
         widgetApi.on(`action:${ElementWidgetActions.DeviceMute}`, this.onDeviceMute);
-        return widgetApi;
     }
+
+    private unbindWidgetApi(widgetApi: ClientWidgetApi | null): void {
+        if (!widgetApi) return;
+        widgetApi.off(`action:${ElementWidgetActions.JoinCall}`, this.onJoin);
+        widgetApi.off(`action:${ElementWidgetActions.HangupCall}`, this.onHangup);
+        widgetApi.off(`action:${ElementWidgetActions.Close}`, this.onClose);
+        widgetApi.off(`action:${ElementWidgetActions.DeviceMute}`, this.onDeviceMute);
+    }
+
+    // Blap: start() binds our join/hangup listeners to whatever transport backs the widget
+    // at that moment. The tile re-creates its transport when it is re-mounted without being
+    // persistent (e.g. the chat/call layout switching while in the lobby), after which every
+    // join and hangup from Element Call went unheard until the room was re-opened from the
+    // list. Move the listeners over whenever a new transport is stored for our widget.
+    private readonly onStoreMessaging = (uid: string, messaging: WidgetMessaging): void => {
+        if (uid !== this.widgetUid) return;
+        const attach = (api: ClientWidgetApi): void => {
+            if (api === this.widgetApi) return;
+            this.unbindWidgetApi(this.widgetApi);
+            this.widgetApi = api;
+            this.bindWidgetApi(api);
+        };
+        if (messaging.widgetApi) {
+            attach(messaging.widgetApi);
+        } else {
+            const onStart = (api: ClientWidgetApi): void => {
+                messaging.off(WidgetMessagingEvent.Start, onStart);
+                attach(api);
+            };
+            messaging.on(WidgetMessagingEvent.Start, onStart);
+        }
+    };
 
     protected async performDisconnection(): Promise<void> {
         const response = waitForEvent(
@@ -936,10 +981,7 @@ export class ElementCall extends Call {
     }
 
     public close(): void {
-        this.widgetApi!.off(`action:${ElementWidgetActions.JoinCall}`, this.onJoin);
-        this.widgetApi!.off(`action:${ElementWidgetActions.HangupCall}`, this.onHangup);
-        this.widgetApi!.off(`action:${ElementWidgetActions.Close}`, this.onClose);
-        this.widgetApi!.off(`action:${ElementWidgetActions.DeviceMute}`, this.onDeviceMute);
+        this.unbindWidgetApi(this.widgetApi);
         super.close();
     }
 
@@ -948,6 +990,7 @@ export class ElementCall extends Call {
         WidgetStore.instance.removeVirtualWidget(this.widget.id, this.widget.roomId);
         this.session.off(MatrixRTCSessionEvent.MembershipsChanged, this.onMembershipChanged);
         this.client.matrixRTC.off(MatrixRTCSessionManagerEvents.SessionEnded, this.checkDestroy);
+        WidgetMessagingStore.instance.off(WidgetMessagingStoreEvent.StoreMessaging, this.onStoreMessaging);
 
         SettingsStore.unwatchSetting(this.settingsStoreCallEncryptionWatcher);
         clearTimeout(this.terminationTimer);
@@ -965,7 +1008,29 @@ export class ElementCall extends Call {
     private readonly onMembershipChanged = (): void => {
         this.updateParticipants();
         this.callType = this.session.getConsensusCallIntent() === "audio" ? CallType.Voice : CallType.Video;
+        this.reconcileConnectionState();
     };
+
+    // Blap: our own device's membership in the MatrixRTC session is the ground truth for
+    // being in the call. The join/hangup widget actions are only a fast path — they are lost
+    // when the widget transport is replaced, and a hangup that landed while a disconnect()
+    // was pending was ignored — which left the "Voice Connected" card stuck or missing.
+    // Only treat an ABSENT membership as a hangup after we have seen it present once, so a
+    // membership event from someone else arriving before our own has synced can't bounce a
+    // freshly joined call back to disconnected.
+    private ownMembershipSeen = false;
+    private reconcileConnectionState(): void {
+        const userId = this.client.getUserId();
+        const deviceId = this.client.getDeviceId();
+        const present = this.session.memberships.some((m) => m.sender === userId && m.deviceId === deviceId);
+        if (present) {
+            this.ownMembershipSeen = true;
+            if (this.connectionState === ConnectionState.Disconnected) this.setConnected();
+        } else if (this.ownMembershipSeen) {
+            this.ownMembershipSeen = false;
+            if (this.connectionState !== ConnectionState.Disconnected) this.setDisconnected();
+        }
+    }
 
     private updateParticipants(): void {
         const participants = new Map<RoomMember, Set<string>>();

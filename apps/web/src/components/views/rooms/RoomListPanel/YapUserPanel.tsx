@@ -77,7 +77,7 @@ export function YapUserPanel(): JSX.Element {
                         disabled={disconnecting}
                         onClick={onDisconnect}
                     >
-                        <EndCallIcon width="16" height="16" />
+                        <EndCallIcon width="20" height="20" />
                     </button>
                 </div>
             )}
