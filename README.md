@@ -16,6 +16,9 @@ It works with any Matrix homeserver. Nothing is hardcoded to any particular serv
 - **Discord-style layout** — server (space) rail on the left with root spaces only, channel
   list with collapsible **Text / Voice / Direct Messages** sections, manual drag-and-drop
   channel ordering per server.
+- **Your own sections** — create custom groups alongside Text / Voice / DMs, drag channels
+  into them, rename or delete them inline, and drag section headers to reorder the whole
+  list, per server or on Home.
 - **Voice channels** — video rooms presented Discord-style: see who's in a call from the
   channel list before you join, join camera-off by default, screen-share-first call layout
   (the share is the show — cameras ride in a strip).
