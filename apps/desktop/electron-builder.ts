@@ -107,6 +107,9 @@ interface Configuration extends BaseConfiguration {
  * @type {import('electron-builder').Configuration}
  * @see https://www.electron.build/configuration/configuration
  */
+// Blap: true when building the Windows target on a non-Windows host (our release flow).
+const blapCrossBuildingWindows = process.platform !== "win32" && process.argv.includes("--win");
+
 const config: Omit<Writable<Configuration>, "electronFuses"> & {
     // Make all fuses required to ensure they are all explicitly specified
     electronFuses: Required<Configuration["electronFuses"]>;
@@ -237,7 +240,10 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
     },
     nativeRebuilder: "sequential",
     nodeGypRebuild: false,
-    npmRebuild: true,
+    // Blap: the Windows installer is cross-built on Linux, and pkcs11js (smartcard / X.509 login,
+    // only loaded when a PKCS#11 library is configured) has no prebuilt binary — node-gyp cannot
+    // cross-compile it. Skip the native rebuild for that case; afterPack removes the host binary.
+    npmRebuild: !blapCrossBuildingWindows,
     beforeBuild: async (context: BeforeBuildContext) => {
         // Assert that the webapp.asar file exists
         try {
@@ -266,6 +272,11 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
             "node_modules",
             "@matrix-org",
         );
+        if (blapCrossBuildingWindows && platform === "win32") {
+            // A Linux-built pkcs11.node is useless on Windows; x509.ts treats a failed import as
+            // "X.509 support disabled".
+            await fsp.rm(path.join(modulesDir, "..", "pkcs11js", "build"), { recursive: true, force: true });
+        }
         let entries: string[];
         try {
             entries = await fsp.readdir(modulesDir);
