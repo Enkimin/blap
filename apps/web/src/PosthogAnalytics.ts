@@ -13,7 +13,7 @@ import { type UserProperties } from "@matrix-org/analytics-events/types/typescri
 import { type Signup } from "@matrix-org/analytics-events/types/typescript/Signup";
 
 import PlatformPeg from "./PlatformPeg";
-import SdkConfig from "./SdkConfig";
+import type SdkConfig from "./SdkConfig";
 import { MatrixClientPeg } from "./MatrixClientPeg";
 import SettingsStore from "./settings/SettingsStore";
 import { type ScreenName } from "./PosthogTrackers";
@@ -127,6 +127,7 @@ export class PosthogAnalytics {
     private userPropertyCache: UserProperties = {};
     private authenticationType: Signup["authenticationType"] = "Other";
     private watchSettingRef?: string;
+    private dispatcherRef?: string;
 
     // Will be set when the matrixClient is passed to the analytics object (e.g. on login).
     private currentCryptoBackend?: "Rust" | "Legacy" = undefined;
@@ -141,10 +142,10 @@ export class PosthogAnalytics {
     public constructor(private readonly posthog: PostHog) {
         // Blap: telemetry ripped out — never initialize PostHog, even if a config
         // somehow carries a "posthog" section.
-        const posthogConfig = null as ReturnType<typeof SdkConfig.getObject<"posthog">> | null;
-        if (posthogConfig) {
-            this.posthog.init(posthogConfig.get("project_api_key"), {
-                api_host: posthogConfig.get("api_host"),
+        const posthogConfig = null as ReturnType<typeof SdkConfig.get<"posthog">> | null;
+        if (posthogConfig?.project_api_key && posthogConfig?.api_host) {
+            this.posthog.init(posthogConfig.project_api_key, {
+                api_host: posthogConfig.api_host,
                 autocapture: false,
                 mask_all_text: true,
                 mask_all_element_attributes: true,
@@ -163,7 +164,7 @@ export class PosthogAnalytics {
             this.enabled = false;
         }
 
-        dis.register(this.onAction);
+        this.dispatcherRef = dis.register(this.onAction);
         SettingsStore.monitorSetting("layout", null);
         SettingsStore.monitorSetting("useCompactLayout", null);
         SettingsStore.monitorSetting("urlPreviewsEnabled", null);
@@ -332,6 +333,17 @@ export class PosthogAnalytics {
         return this.anonymity;
     }
 
+    /**
+     * Stops listening to the dispatcher and settings. Only expected to be called in tests, as the shared
+     * instance otherwise lives as long as the app.
+     */
+    public destroy(): void {
+        dis.unregister(this.dispatcherRef);
+        this.dispatcherRef = undefined;
+        SettingsStore.unwatchSetting(this.watchSettingRef);
+        this.watchSettingRef = undefined;
+    }
+
     public logout(): void {
         if (this.enabled) {
             this.posthog.reset();
@@ -426,7 +438,7 @@ export class PosthogAnalytics {
             "pseudonymousAnalyticsOptIn",
             null,
             (originalSettingName, changedInRoomId, atLevel, newValueAtLevel, newValue) => {
-                this.updateAnonymityFromSettings(client, !!newValue);
+                void this.updateAnonymityFromSettings(client, !!newValue);
             },
         );
     }

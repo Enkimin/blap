@@ -25,7 +25,8 @@ import {
 import { ErrorIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import BaseDialog from "./BaseDialog";
-import { _t, getUserLanguage } from "../../../languageHandler";
+import { _t } from "../../../languageHandler";
+import { getUserLanguage } from "../../../i18n/settings";
 import AccessibleButton, { type AccessibleButtonKind } from "../elements/AccessibleButton";
 import { ElementWidgetDriver } from "../../../stores/widgets/ElementWidgetDriver";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
@@ -83,6 +84,10 @@ export default class ModalWidgetDialog extends React.PureComponent<IProps, IStat
         if (!this.state.messaging) return;
         this.state.messaging.off("ready", this.onReady);
         this.state.messaging.off(`action:${WidgetApiFromWidgetAction.CloseModalWidget}`, this.onWidgetClose);
+        this.state.messaging.off(
+            `action:${WidgetApiFromWidgetAction.SetModalButtonEnabled}`,
+            this.onButtonEnableToggle,
+        );
         this.state.messaging.stop();
     }
 
@@ -91,7 +96,7 @@ export default class ModalWidgetDialog extends React.PureComponent<IProps, IStat
         this.themeWatcher.on(ThemeWatcherEvent.Change, this.onThemeChange);
         // Theme may have changed while messaging was starting
         this.onThemeChange(this.themeWatcher.getEffectiveTheme());
-        this.state.messaging?.sendWidgetConfig(this.props.widgetDefinition);
+        void this.state.messaging?.sendWidgetConfig(this.props.widgetDefinition);
     };
 
     private onLoad = (): void => {
@@ -102,7 +107,7 @@ export default class ModalWidgetDialog extends React.PureComponent<IProps, IStat
     };
 
     private onThemeChange = (theme: string): void => {
-        this.state.messaging?.updateTheme({ name: theme });
+        void this.state.messaging?.updateTheme({ name: theme });
     };
 
     private onWidgetClose = (ev: CustomEvent<IModalWidgetCloseRequest>): void => {
@@ -115,7 +120,7 @@ export default class ModalWidgetDialog extends React.PureComponent<IProps, IStat
         if (isClose || !this.possibleButtons.includes(ev.detail.data.button)) {
             return this.state.messaging?.transport.reply(ev.detail, {
                 error: { message: "Invalid button" },
-            } as IWidgetApiErrorResponseData);
+            } satisfies IWidgetApiErrorResponseData);
         }
 
         let buttonIds: ModalButtonID[];
@@ -128,7 +133,7 @@ export default class ModalWidgetDialog extends React.PureComponent<IProps, IStat
             buttonIds = Array.from(tempSet);
         }
         this.setState({ disabledButtonIds: buttonIds });
-        this.state.messaging?.transport.reply(ev.detail, {} as IWidgetApiAcknowledgeResponseData);
+        this.state.messaging?.transport.reply(ev.detail, {} satisfies IWidgetApiAcknowledgeResponseData);
     };
 
     public render(): React.ReactNode {
@@ -176,7 +181,7 @@ export default class ModalWidgetDialog extends React.PureComponent<IProps, IStat
                     }
 
                     const onClick = (): void => {
-                        this.state.messaging?.notifyModalWidgetButtonClicked(def.id);
+                        void this.state.messaging?.notifyModalWidgetButtonClicked(def.id);
                     };
 
                     const isDisabled = this.state.disabledButtonIds.includes(def.id);
@@ -206,6 +211,7 @@ export default class ModalWidgetDialog extends React.PureComponent<IProps, IStat
                     <iframe
                         title={this.widget.name ?? undefined}
                         ref={this.appFrame}
+                        // oxlint-disable-next-line react/iframe-missing-sandbox
                         sandbox="allow-forms allow-scripts allow-same-origin"
                         src={widgetUrl}
                         onLoad={this.onLoad}

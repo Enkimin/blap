@@ -42,27 +42,28 @@ on:
             deploy:
                 description: "Whether the build should be deployed to production"
                 value: ${{ inputs.deploy }}
-permissions: {}
+permissions:
+    contents: read
 jobs:
     prepare:
         name: Prepare
         environment: ${{ inputs.nightly && 'packages.element.io' || '' }}
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         permissions:
             contents: read
         outputs:
             nightly-version: ${{ steps.versions.outputs.nightly }}
         steps:
-            - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   persist-credentials: false
                   repository: element-hq/element-web
 
-            - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-            - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+            - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
               with:
                   node-version-file: apps/desktop/.node-version
-                  cache: "pnpm"
+                  cache: true
+                  install: false
 
             - name: Install Deps
               working-directory: apps/desktop
@@ -70,7 +71,7 @@ jobs:
 
             - name: Fetch Element Web (from artifact)
               if: inputs.webapp-artifact != ''
-              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
               with:
                   name: ${{ inputs.webapp-artifact }}
                   path: apps/desktop/webapp
@@ -97,17 +98,6 @@ jobs:
               run: cp "$CONFIG_DIR/build.json" variant.json
               env:
                   CONFIG_DIR: ${{ inputs.config }}
-
-            # We split this out to save the build_* scripts having to do it to make use of `hashFiles` in the cache action
-            - name: Generate cache hash files
-              working-directory: apps/desktop
-              run: |
-                  set -ex
-                  # Add --no-sandbox as otherwise it fails because the helper isn't setuid root. It's only getting the version.
-                  pnpm --silent electron --no-sandbox --version > electronVersion
-                  cat package.json | jq -c .hakDependencies | sha1sum > hakHash
-                  find hak -type f -print0 | xargs -0 sha1sum >> hakHash
-                  find scripts/hak -type f -print0 | xargs -0 sha1sum >> hakHash
 
             - name: "[Nightly] Calculate version"
               id: versions
@@ -191,7 +181,5 @@ jobs:
                   retention-days: 1
                   path: |
                       apps/desktop/webapp.asar
-                      apps/desktop/electronVersion
-                      apps/desktop/hakHash
                       apps/desktop/changelog.Debian
                       apps/desktop/variant.json

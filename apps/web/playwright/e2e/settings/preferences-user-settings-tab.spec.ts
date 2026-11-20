@@ -21,8 +21,6 @@ test.describe("Preferences user settings tab", () => {
             const locator = await app.settings.openUserSettings("Preferences");
             await use(locator);
         },
-        // display message preview settings
-        labsFlags: ["feature_new_room_list"],
     });
 
     test("should be rendered properly", { tag: "@screenshot" }, async ({ app, page, user, axe }) => {
@@ -76,5 +74,25 @@ test.describe("Preferences user settings tab", () => {
         await timezoneInput.getByRole("option", { name: /Africa\/Abidjan/ }).click();
         // Check the new value
         await expect(timezoneValue.getByText("Africa/Abidjan")).toBeVisible();
+    });
+
+    test.describe("with a timezone set in config.json", () => {
+        test.use({
+            config: {
+                setting_defaults: {
+                    userTimezone: "UTC",
+                },
+            },
+        });
+
+        test("should show the configured timezone in the dropdown", async ({ uut, user }) => {
+            const timezoneInput = uut.locator(".mx_dropdownUserTimezone");
+            const timezoneValue = uut.locator("#mx_dropdownUserTimezone_value");
+            await timezoneInput.scrollIntoViewIfNeeded();
+            // The configured timezone is selected, even though some browsers leave it out of their timezone list
+            await expect(timezoneValue.getByText("UTC")).toBeVisible();
+            await timezoneInput.getByRole("button", { name: "Set timezone" }).click();
+            await expect(timezoneInput.getByRole("option", { name: "UTC", exact: true })).toBeVisible();
+        });
     });
 });

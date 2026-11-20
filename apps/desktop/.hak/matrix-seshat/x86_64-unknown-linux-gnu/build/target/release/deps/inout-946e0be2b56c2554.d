@@ -1,0 +1,11 @@
+/home/enki/git/element rework/element-web/apps/desktop/.hak/matrix-seshat/x86_64-unknown-linux-gnu/build/target/release/deps/inout-946e0be2b56c2554.d: /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/lib.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/errors.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout_buf.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/reserved.rs
+
+/home/enki/git/element rework/element-web/apps/desktop/.hak/matrix-seshat/x86_64-unknown-linux-gnu/build/target/release/deps/libinout-946e0be2b56c2554.rlib: /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/lib.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/errors.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout_buf.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/reserved.rs
+
+/home/enki/git/element rework/element-web/apps/desktop/.hak/matrix-seshat/x86_64-unknown-linux-gnu/build/target/release/deps/libinout-946e0be2b56c2554.rmeta: /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/lib.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/errors.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout_buf.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/reserved.rs
+
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/lib.rs:
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/errors.rs:
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout.rs:
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/inout_buf.rs:
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/inout-0.1.3/src/reserved.rs:

@@ -25,6 +25,16 @@ describe("parseQsFromFragment", () => {
             }),
         });
     });
+
+    it("should leave a malformed percent-encoding as it is", () => {
+        location.hash = "#/room/%E0%A4%A?foo=bar";
+        expect(parseQsFromFragment(location)).toEqual({
+            location: "/room/%E0%A4%A",
+            params: new URLSearchParams({
+                foo: "bar",
+            }),
+        });
+    });
 });
 
 describe("searchParamsToQueryDict", () => {
@@ -45,23 +55,10 @@ describe("parseUrlParameters", () => {
         expect(parsed.params.legacy_sso?.loginToken).toEqual("foobar");
     });
 
-    it("should parse oidc parameters from fragment", () => {
+    it("should parse oauth2 parameters from fragment", () => {
         const u = new URL("https://app.element.io/#code=foobar&state=barfoo");
         const parsed = parseAppUrl(u);
-        expect(parsed.params.oidc_fragment?.code).toEqual("foobar");
-        expect(parsed.params.oidc_fragment?.state).toEqual("barfoo");
-    });
-
-    it("should parse oidc parameters from query", () => {
-        const u = new URL("https://app.element.io/?code=foobar&state=barfoo");
-        const parsed = parseAppUrl(u);
-        expect(parsed.params.oidc_query?.code).toEqual("foobar");
-        expect(parsed.params.oidc_query?.state).toEqual("barfoo");
-    });
-
-    it("should parse guest parameters", () => {
-        const u = new URL("https://app.element.io?foo=bar#/room/!roomId:server?guest_access_token=foobar");
-        const parsed = parseAppUrl(u);
-        expect(parsed.params.guest?.guest_access_token).toEqual("foobar");
+        expect(parsed.params.oauth2?.code).toEqual("foobar");
+        expect(parsed.params.oauth2?.state).toEqual("barfoo");
     });
 });

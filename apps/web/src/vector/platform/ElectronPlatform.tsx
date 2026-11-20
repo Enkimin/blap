@@ -14,7 +14,7 @@ import {
     type MatrixClient,
     type Room,
     type MatrixEvent,
-    type OidcRegistrationClientMetadata,
+    type OAuthRegistrationRequest,
 } from "matrix-js-sdk/src/matrix";
 import React from "react";
 import { logger } from "matrix-js-sdk/src/logger";
@@ -44,7 +44,7 @@ import { SeshatIndexManager } from "./SeshatIndexManager";
 import { IPCManager } from "./IPCManager";
 import { _t } from "../../languageHandler";
 import { BadgeOverlayRenderer } from "../../favicon";
-import GenericToast from "../../components/views/toasts/GenericToast.tsx";
+import { GenericToast } from "@element-hq/web-shared-components";
 
 interface SquirrelUpdate {
     releaseNotes: string;
@@ -106,6 +106,9 @@ export default class ElectronPlatform extends BasePlatform {
             throw new Error("Cannot instantiate ElectronPlatform, window.electron is not set");
         }
         this.electron = window.electron;
+
+        // The IPC bridge has no way to remove listeners: they last as long as the window, as the platform does
+        /* oxlint-disable element-web/no-leaked-emitter-listener */
 
         /*
             IPC Call `check_updates` returns:
@@ -206,6 +209,8 @@ export default class ElectronPlatform extends BasePlatform {
             });
         });
 
+        /* oxlint-enable element-web/no-leaked-emitter-listener */
+
         BreadcrumbsStore.instance.on(UPDATE_EVENT, this.onBreadcrumbsUpdate);
 
         this.initialised = this.initialise();
@@ -238,6 +243,11 @@ export default class ElectronPlatform extends BasePlatform {
     public async getConfig(): Promise<IConfigOptions | undefined> {
         await this.initialised;
         return this.config;
+    }
+
+    public destroy(): void {
+        super.destroy();
+        BreadcrumbsStore.instance.off(UPDATE_EVENT, this.onBreadcrumbsUpdate);
     }
 
     private onBreadcrumbsUpdate = (): void => {
@@ -494,13 +504,7 @@ export default class ElectronPlatform extends BasePlatform {
     }
 
     public async getPickleKey(userId: string, deviceId: string): Promise<string | null> {
-        try {
-            return await this.ipc.call("getPickleKey", userId, deviceId);
-        } catch {
-            // if we can't connect to the password storage, assume there's no
-            // pickle key
-            return null;
-        }
+        return (await this.ipc.call("getPickleKey", userId, deviceId)) ?? null;
     }
 
     public async createPickleKey(userId: string, deviceId: string): Promise<string | null> {
@@ -531,28 +535,28 @@ export default class ElectronPlatform extends BasePlatform {
         return (SdkConfig.get() as unknown as Record<string, string>)["web_base_url"] ?? "https://app.element.io";
     }
 
-    public get defaultOidcClientUri(): string {
+    public get defaultOAuthClientUri(): string {
         // Default to element.io as our scheme `io.element.desktop` is within its scope on default MAS policies
         return "https://element.io";
     }
 
-    public async getOidcClientMetadata(): Promise<OidcRegistrationClientMetadata> {
-        const baseMetadata = await super.getOidcClientMetadata();
+    public async getOAuthClientMetadata(): Promise<OAuthRegistrationRequest> {
+        const baseMetadata = await super.getOAuthClientMetadata();
         return {
             ...baseMetadata,
-            applicationType: "native",
+            application_type: "native",
         };
     }
 
-    public getOidcClientState(): string {
+    public getOAuthClientState(): string {
         return `:${SSO_ID_KEY}:${this.sessionId}`;
     }
 
     /**
      * The URL to return to after a successful OIDC authentication
      */
-    public getOidcCallbackUrl(): URL {
-        const url = super.getOidcCallbackUrl();
+    public getOAuthCallbackUrl(): URL {
+        const url = super.getOAuthCallbackUrl();
         url.protocol = this.protocol;
         // Trim the double slash into a single slash to comply with https://datatracker.ietf.org/doc/html/rfc8252#section-7.1
         if (url.href.startsWith(`${url.protocol}//`)) {

@@ -9,7 +9,6 @@
             "one": "۱ اشاره خوانده نشده.",
             "other": "%(count)s پیام‌های خوانده نشده از جمله اشاره‌ها."
         },
-        "room_name": "اتاق %(name)s",
         "unread_messages": "پیام های خوانده نشده."
     },
     "a11y_jump_first_unread_room": "به اولین اتاق خوانده نشده بروید.",
@@ -23,7 +22,6 @@
         "cancel": "لغو",
         "change": "تغییر بده",
         "clear": "پاک کردن",
-        "click_to_copy": "برای گرفتن رونوشت کلیک کنید",
         "close": "بستن",
         "complete": "تکمیل",
         "confirm": "تأیید",
@@ -42,7 +40,6 @@
         "enable": "فعال کن",
         "enter_fullscreen": "نمایش تمام صفحه",
         "exit_fullscreeen": "خروج از نمایش تمام صفحه",
-        "explore_public_rooms": "کاوش در اتاق‌های عمومی",
         "explore_rooms": "جستجو در اتاق ها",
         "export": "استخراج (Export)",
         "go": "برو",
@@ -53,7 +50,6 @@
         "ignore": "نادیده‌گرفتن",
         "import": "واردکردن (Import)",
         "invite": "دعوت",
-        "invites_list": "دعوت‌ها",
         "join": "پیوستن",
         "learn_more": "بیشتر بدانید",
         "leave": "خروج",
@@ -90,7 +86,6 @@
         "sign_out": "خروج از حساب کاربری",
         "skip": "بیخیال",
         "start": "شروع",
-        "start_chat": "شروع چت",
         "stop": "توقف",
         "submit": "ارسال",
         "subscribe": "اضافه‌شدن",
@@ -333,14 +328,12 @@
         "encrypted": "رمزشده",
         "error": "خطا",
         "faq": "سوالات پرتکرار",
-        "favourites": "موردعلاقه‌ها",
         "feedback": "بازخورد",
         "filter_results": "پالایش نتایج",
         "general": "عمومی",
         "go_to_settings": "برو به تنظیمات",
         "guest": "مهمان",
         "help": "راهنما",
-        "historical": "تاریخی",
         "home": "خانه",
         "homeserver": "سرور",
         "identity_server": "کارساز هویت",
@@ -348,7 +341,6 @@
         "labs": "قابلیت‌های بتا",
         "legal": "قانونی",
         "light": "روشن",
-        "low_priority": "اولویت کم",
         "matrix": "ماتریکس",
         "microphone": "میکروفون",
         "mute": "سکوت",
@@ -398,7 +390,6 @@
         "success": "موفقیت",
         "suggestions": "پیشنهادات",
         "support": "پشتیبانی",
-        "system_alerts": "هشدارهای سیستم",
         "theme": "پوسته",
         "threads": "موضوعات",
         "timeline": "سیر زمان گفتگو‌ها",
@@ -409,7 +400,6 @@
         "user": "کاربر",
         "user_avatar": "تصویر پروفایل",
         "username": "نام کاربری",
-        "video": "ویدئو",
         "view_message": "مشاهده پیام",
         "warning": "هشدار"
     },
@@ -526,22 +516,6 @@
     },
     "dialog_close_label": "بستن گفتگو",
     "download_completed": "بارگیری کامل شد",
-    "emoji": {
-        "categories": "دسته بندی ها",
-        "category_activities": "فعالیت ها",
-        "category_animals_nature": "حیوانات و طبیعت",
-        "category_flags": "پرچم ها",
-        "category_food_drink": "غذا و نوشیدنی",
-        "category_frequently_used": "متداول",
-        "category_objects": "اشیاء",
-        "category_smileys_people": "لبخند و افراد",
-        "category_symbols": "نمادها",
-        "category_travel_places": "سفر و اماکن",
-        "quick_reactions": "واکنش سریع"
-    },
-    "emoji_picker": {
-        "cancel_search_label": "لغو جستجو"
-    },
     "empty_room": "اتاق خالی",
     "empty_room_was_name": "اتاق خالی (نام قبلی: %(oldName)s)",
     "encryption": {
@@ -584,13 +558,6 @@
             "warning": "اگر متد بازیابی را حذف نکرده‌اید، ممکن است حمله‌کننده‌ای سعی در دسترسی به حساب‌کاربری شما داشته باشد. گذرواژه حساب کاربری خود را تغییر داده و فورا یک روش بازیابی را از بخش تنظیمات خود تنظیم کنید."
         },
         "set_up_toast_title": "پشتیبان‌گیری امن را انجام دهید",
-        "udd": {
-            "other_ask_verify_text": "از این کاربر بخواهید نشست خود را تأیید کرده و یا آن را به صورت دستی تأیید کنید.",
-            "other_new_session_text": "%(name)s (%(userId)s) وارد یک نشست جدید شد بدون اینکه آن را تائید کند:",
-            "own_ask_verify_text": "نست دیگر خود را با استفاده از یکی از راهکارهای زیر تأیید کنید.",
-            "own_new_session_text": "شما وارد یک نشست جدید شده‌اید بدون اینکه آن را تائید کنید:",
-            "title": "قابل اعتماد نیست"
-        },
         "unable_to_setup_keys_error": "تنظیم کلیدها امکان پذیر نیست",
         "verification": {
             "accepting": "پذیرش…",
@@ -813,7 +780,6 @@
         "name_mxid_share_room": "با استفاده از نام یا نام کاربری (مانند <userId/>) از افراد دعوت کرده و یا <a>این اتاق را به اشتراک بگذارید</a>.",
         "name_mxid_share_space": "با استفاده از نام یا نام کاربری (مانند <userId/>) از افراد دعوت کرده و یا <a>این فضای کاری را به اشتراک بگذارید</a>.",
         "recents_section": "گفتگوهای اخیر",
-        "room_failed_partial": "ما برای باقی ارسال کردیم، ولی افراد زیر نمی توانند به <RoomName/> دعوت شوند",
         "room_failed_partial_title": "بعضی از دعوت ها ارسال نشد",
         "room_failed_title": "افزودن کاربران به %(roomName)s با شکست روبرو شد",
         "start_conversation_name_email_mxid_prompt": "با استفاده از نام، آدرس ایمیل و یا نام کاربری (مانند <userId/>)، یک گفتگوی جدید را شروع کنید.",
@@ -900,7 +866,6 @@
         "bridge_state_creator": "این پل ارتباطی توسط <user /> ارائه شده‌است.",
         "bridge_state_manager": "این پل ارتباطی توسط <user /> مدیریت می‌شود.",
         "bridge_state_workspace": "فضای کار:<networkLink/>",
-        "custom_themes": "پشتیبانی از افزودن پوسته‌های ظاهری دلخواه",
         "group_developer": "توسعه دهنده",
         "group_encryption": "رمزنگاری",
         "group_experimental": "تجربی",
@@ -909,7 +874,6 @@
         "group_profile": "پروفایل",
         "group_rooms": "اتاق‌ها",
         "group_spaces": "محیط‌ها",
-        "group_themes": "قالب ها",
         "group_voip": "صدا و تصویر",
         "group_widgets": "ابزارک ها",
         "join_beta": "اضافه‌شدن به نسخه‌ی بتا",
@@ -953,13 +917,8 @@
     "language_dropdown_label": "منو زبان",
     "leave_room_dialog": {
         "last_person_warning": "شما در این‌جا تنها هستید. اگر اینجا را ترک کنید، دیگر هیچ‌کس حتی خودتان امکان پیوستن مجدد را نخواهید داشت.",
-        "leave_room_question": "آیا مطمئن هستید که می خواهید از اتاق '2%(roomName)s' خارج شوید؟",
-        "leave_space_question": "آیا از ترک فضای '%(spaceName)s' اطمینان دارید؟",
         "room_rejoin_warning": "این اتاق عمومی نیست. پیوستن مجدد بدون دعوتنامه امکان‌پذیر نخواهد بود.",
         "space_rejoin_warning": "این فضا عمومی نیست. امکان پیوستن مجدد بدون دعوتنامه امکان‌پذیر نخواهد بود."
-    },
-    "left_panel": {
-        "open_dial_pad": "باز کردن صفحه شماره‌گیری"
     },
     "lightbox": {
         "rotate_left": "چرخش به چپ",
@@ -1183,24 +1142,10 @@
         }
     },
     "room_list": {
-        "add_room_label": "افزودن اتاق",
-        "breadcrumbs_empty": "اخیراً از اتاقی بازدید نشده است",
-        "breadcrumbs_label": "اتاق‌هایی که به تازگی بازدید کرده‌اید",
         "failed_add_tag": "در افزودن تگ %(tagName)s موفقیت‌آمیز نبود",
         "failed_remove_tag": "خطا در حذف کلیدواژه‌ی %(tagName)s از گپ",
         "notification_options": "تنظیمات اعلان",
-        "show_less": "نمایش کمتر",
-        "show_n_more": {
-            "other": "نمایش %(count)s مورد بیشتر",
-            "one": "نمایش %(count)s مورد بیشتر"
-        },
-        "show_previews": "مشاهده پیش‌نمایش پیام‌ها",
-        "sort_by": "مرتب سازی بر اساس",
-        "sort_by_activity": "فعالیت",
-        "sort_by_alphabet": "حروف الفبا",
-        "sort_unread_first": "ابتدا اتاق های با پیام خوانده نشده را نمایش بده",
-        "sublist_options": "لیست گزینه‌ها",
-        "suggested_rooms_heading": "اتاق‌های پیشنهادی"
+        "show_less": "نمایش کمتر"
     },
     "room_settings": {
         "advanced": {
@@ -1378,8 +1323,6 @@
             "custom_font_description": "نام فونتی که بر روی سیستم‌تان نصب است را وارد کرده و %(brand)s سعی می‌کند از آن استفاده کند.",
             "custom_font_name": "نام فونت سیستمی",
             "custom_font_size": "از اندازه‌ی دلخواه استفاده کنید",
-            "custom_theme_error_downloading": "بارگیری اطلاعات پوسته با خطا همراه بود.",
-            "custom_theme_invalid": "ساختار پوسته صحیح نیست.",
             "font_size": "اندازه فونت",
             "image_size_default": "پیشفرض",
             "match_system_theme": "با پوسته‌ی سیستم تطبیق پیدا کن"
@@ -1696,10 +1639,6 @@
         "unmark_suggested": "علامت‌گذاری به عنوان پیشنهاد‌نشده",
         "user_lacks_permission": "شما دسترسی ندارید"
     },
-    "spaces": {
-        "error_no_permission_add_room": "شما اجازه افزودن اتاق به این فضای کاری را ندارید",
-        "error_no_permission_create_room": "شما اجازه ایجاد اتاق جدید در این فضای کاری را ندارید"
-    },
     "spotlight": {
         "public_rooms": {
             "network_dropdown_add_dialog_description": "نام سرور جدیدی که می خواهید در آن کاوش کنید را وارد کنید.",
@@ -1932,10 +1871,6 @@
         "reply": {
             "error_loading": "بارگیری رویدادی که به آن پاسخ داده شد امکان پذیر نیست، یا وجود ندارد یا شما اجازه مشاهده آن را ندارید.",
             "in_reply_to": "<a>در پاسخ به</a><pill>"
-        },
-        "scalar_starter_link": {
-            "dialog_description": "شما در آستانه هدایت شدن به یک سایت ثالث هستید بنابراین می توانید حساب خود را برای استفاده با %(integrationsUrl)s احراز هویت کنید. آیا مایل هستید ادامه دهید؟",
-            "dialog_title": "یکپارچه سازی اضافه کنید"
         },
         "self_redaction": "پیغام پاک شد",
         "send_state_failed": "ارسال با خطا مواجه شد",
@@ -2247,13 +2182,7 @@
         },
         "context_menu": {
             "delete": "حذف ویجت",
-            "delete_warning": "حذف یک ویجت، باعث حذف‌شدن آن برای همه‌ی کاربران این اتاق می‌شود. آیا از حذف این ویجت اطمینان دارید؟",
-            "move_left": "به سمت چپ ببر",
-            "move_right": "به سمت راست ببر",
-            "remove": "حذف برای همه",
-            "revoke": "دسترسی‌ها را لغو کنید",
-            "screenshot": "عکس بگیرید",
-            "start_audio_stream": "آغاز جریان صدا"
+            "delete_warning": "حذف یک ویجت، باعث حذف‌شدن آن برای همه‌ی کاربران این اتاق می‌شود. آیا از حذف این ویجت اطمینان دارید؟"
         },
         "cookie_warning": "این ابزارک ممکن است از کوکی استفاده کند.",
         "error_hangup_description": "شما از تماس قطع شدید.(خطا: %(message)s)",

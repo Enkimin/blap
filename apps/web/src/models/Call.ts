@@ -19,13 +19,15 @@ import { KnownMembership, type Membership } from "matrix-js-sdk/src/types";
 import { logger as rootLogger } from "matrix-js-sdk/src/logger";
 import { secureRandomString } from "matrix-js-sdk/src/randomstring";
 import { CallType } from "matrix-js-sdk/src/webrtc/call";
-import { type IWidgetApiRequest, type ClientWidgetApi, type IWidgetData } from "matrix-widget-api";
+import { type IWidgetApiRequest, type ClientWidgetApi } from "matrix-widget-api";
 import {
     type MatrixRTCSession,
     MatrixRTCSessionEvent,
     MatrixRTCSessionManagerEvents,
+    type Transport,
 } from "matrix-js-sdk/src/matrixrtc";
 
+// oxlint-disable-next-line no-restricted-imports
 import type EventEmitter from "events";
 import type { IApp } from "../stores/WidgetStore";
 import SettingsStore from "../settings/SettingsStore";
@@ -45,6 +47,17 @@ import SdkConfig from "../SdkConfig.ts";
 import DMRoomMap from "../utils/DMRoomMap.ts";
 import { type WidgetMessaging, WidgetMessagingEvent } from "../stores/widgets/WidgetMessaging.ts";
 import { BugReportEndpointURLLocal } from "../IConfigOptions.ts";
+// From the component package's `api` entry point, which carries the types and enums without the
+// component: `BackgroundStyle` is needed as a value here, on the widget path, where the component
+// itself must not be loaded.
+import {
+    BackgroundStyle,
+    type ConfigOptions,
+    type DeviceMuteState,
+    type ElementCallConfiguration,
+    type ElementCallHandle,
+    type UserIntent,
+} from "@element-hq/element-call-component/api";
 
 const TIMEOUT_MS = 16000;
 const logger = rootLogger.getChild("models/Call");
@@ -96,7 +109,7 @@ export enum CallEvent {
  * Blap: mic/camera state as last reported by the call widget. `null` = not known yet
  * (the widget reports it as soon as its transport is up, and on every change).
  */
-export interface DeviceMuteState {
+export interface BlapDeviceMuteState {
     audioEnabled: boolean | null;
     videoEnabled: boolean | null;
 }
@@ -110,7 +123,7 @@ interface CallEventHandlerMap {
     [CallEvent.Close]: () => void;
     [CallEvent.Destroy]: () => void;
     [CallEvent.CallTypeChanged]: (callType: CallType) => void;
-    [CallEvent.DeviceMute]: (state: DeviceMuteState) => void;
+    [CallEvent.DeviceMute]: (state: BlapDeviceMuteState) => void;
 }
 
 /**
@@ -119,6 +132,8 @@ interface CallEventHandlerMap {
 export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandlerMap> {
     protected readonly widgetUid: string;
     protected readonly room: Room;
+    /** Whether destroy() has been called, after which an in-flight start() must not add listeners. */
+    protected destroyed = false;
 
     private _callType: CallType;
     public get callType(): CallType {
@@ -143,7 +158,7 @@ export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandler
     protected get widgetApi(): ClientWidgetApi | null {
         return this._widgetApi;
     }
-    private set widgetApi(value: ClientWidgetApi | null) {
+    protected set widgetApi(value: ClientWidgetApi | null) {
         this._widgetApi = value;
     }
 
@@ -193,7 +208,7 @@ export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandler
      * Blap: mic/camera state of the call widget. Only Element Call reports it; the
      * base implementation knows nothing.
      */
-    public get deviceMute(): DeviceMuteState {
+    public get deviceMute(): BlapDeviceMuteState {
         return { audioEnabled: null, videoEnabled: null };
     }
 
@@ -243,15 +258,16 @@ export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandler
      * The widget associated with the call must be active for this to succeed.
      * Only call this if the call state is: ConnectionState.Disconnected.
      * @param _params Widget generation parameters are unused in this abstract class.
-     * @returns The ClientWidgetApi for this call.
+     * @returns The ClientWidgetApi for this call, or null if the call is not accessed through a widget.
      */
-    public async start(_params?: WidgetGenerationParameters): Promise<ClientWidgetApi> {
+    public async start(_params?: WidgetGenerationParameters): Promise<ClientWidgetApi | null> {
         const messagingStore = WidgetMessagingStore.instance;
         const startTime = performance.now();
         let messaging: WidgetMessaging | undefined = messagingStore.getMessagingForUid(this.widgetUid);
         // The widget might still be initializing, so wait for it in an async
         // event loop. We need the messaging to be both present and started
         // (have a connected widget API), so register listeners for both cases.
+        // oxlint-disable-next-line no-unmodified-loop-condition
         while (!messaging?.widgetApi) {
             if (messaging) logger.debug(`Messaging present but not yet started for ${this.widgetUid}`);
             else logger.debug(`No messaging yet for ${this.widgetUid}`);
@@ -342,6 +358,7 @@ export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandler
      * Stops all internal timers and tasks to prepare for garbage collection.
      */
     public destroy(): void {
+        this.destroyed = true;
         if (this.connected) {
             this.setDisconnected();
             this.close();
@@ -368,6 +385,7 @@ export abstract class Call extends TypedEventEmitter<CallEvent, CallEventHandler
     };
 }
 
+/** @knipignore - exported for tests */
 export type { JitsiCallMemberContent };
 
 /**
@@ -463,7 +481,7 @@ export class JitsiCall extends Call {
         const event = this.room.currentState.getStateEvents(JitsiCall.MEMBER_EVENT_TYPE, this.client.getUserId()!);
         const content = event?.getContent<JitsiCallMemberContent>();
         const expiresAt = typeof content?.expires_ts === "number" ? content.expires_ts : -Infinity;
-        const devices = expiresAt > Date.now() && Array.isArray(content?.devices) ? content!.devices : [];
+        const devices = expiresAt > Date.now() && Array.isArray(content?.devices) ? content.devices : [];
         const newDevices = fn(devices);
 
         if (newDevices !== null) {
@@ -516,7 +534,8 @@ export class JitsiCall extends Call {
     }
 
     public async start(): Promise<ClientWidgetApi> {
-        const widgetApi = await super.start();
+        const widgetApi = (await super.start())!;
+        if (this.destroyed) return widgetApi;
         widgetApi.on(`action:${ElementWidgetActions.JoinCall}`, this.onJoin);
         widgetApi.on(`action:${ElementWidgetActions.HangupCall}`, this.onHangup);
         ActiveWidgetStore.instance.on(ActiveWidgetStoreEvent.Dock, this.onDock);
@@ -649,24 +668,12 @@ export interface WidgetGenerationParameters {
 }
 
 /**
- * Parameters to be passed during widget creation.
- * These parameters are hints only, and may not be accepted by the implementation.
- */
-export interface WidgetGenerationParameters {
-    /**
-     * Skip showing the lobby screen of a call.
-     */
-    skipLobby?: boolean;
-}
-
-/**
  * A group call using MSC3401 and Element Call as a backend.
  * (somewhat cheekily named)
  */
 export class ElementCall extends Call {
     public readonly STUCK_DEVICE_TIMEOUT_MS = 1000 * 60 * 60; // 1 hour
 
-    private settingsStoreCallEncryptionWatcher?: string;
     private terminationTimer?: number;
 
     public get presented(): boolean {
@@ -677,58 +684,191 @@ export class ElementCall extends Call {
         this.checkDestroy();
     }
 
+    protected setDisconnected(): void {
+        super.setDisconnected();
+        // Only a connected call outlives having no members (see checkDestroy)
+        this.checkDestroy();
+    }
+
     public widgetGenerationParameters: WidgetGenerationParameters = {};
 
     /**
-     * Calculate the correct intent (and associated parameters) for an Element Call room. Paarameters
-     * will be applied to the `params` instance.
-     *
-     * @param params Existing URL parameters
-     * @param client The current client.
-     * @param roomId The room ID for the call.
+     * Whether Element Call is rendered as an in-process React component (`feature_element_call_react`)
+     * rather than as a widget in an iframe. The widget still exists as the call's identity in either case.
      */
-    private static appendRoomParams(
-        params: URLSearchParams,
+    public static get usesReactComponent(): boolean {
+        return SettingsStore.getValue("feature_element_call_react");
+    }
+
+    /**
+     * Resolves once the React component has told us it is ready (`HostBridge.contentLoaded`). Reset
+     * whenever the call is closed, so that a later `start()` waits for a fresh component.
+     */
+    private ready = Promise.withResolvers<void>();
+
+    /**
+     * The mounted React component, for what Element Web asks of it (to hang up); null while none is
+     * mounted. The counterpart of `widgetApi` on the iframe embedding, registered by the host bridge.
+     */
+    private componentHandle: ElementCallHandle | null = null;
+
+    /**
+     * Registers (or, with null, forgets) the mounted React component's handle. Stable, so that it can be
+     * the component's `ref` directly: React then only clears it when the component actually unmounts, not
+     * when a tile that shows the call is replaced by another.
+     */
+    public readonly setComponentHandle = (handle: ElementCallHandle | null): void => {
+        this.componentHandle = handle;
+    };
+
+    /**
+     * What the React component is rendered with, see {@link computeCallOptions}: decided once per call,
+     * like the widget URL is, since Element Call reconnects on any change to them. Reset when the call is
+     * closed, so that the next call in the room (say, joining one that has since started) decides afresh.
+     */
+    private frozenComponentOptions: { intent?: UserIntent; config: ElementCallConfiguration } | null = null;
+
+    public get componentOptions(): { intent?: UserIntent; config: ElementCallConfiguration } {
+        this.frozenComponentOptions ??= this.getCallOptions();
+        return this.frozenComponentOptions;
+    }
+
+    /**
+     * The intent-related decisions for a call in a room: what the user asked for, plus the lobby
+     * behaviour Element Web wants to force. Feeds {@link computeCallOptions}.
+     */
+    private static getRoomIntent(
         client: MatrixClient,
         roomId: string,
         { voiceOnly }: WidgetGenerationParameters,
-    ): void {
+    ): { intent?: ElementCallIntent; returnToLobby?: boolean; skipLobby?: boolean } {
         const room = client.getRoom(roomId);
         if (!room) {
             // If the room isn't known then skip setting an intent.
-            return;
+            return {};
         } else if (isVideoRoom(room)) {
-            // Video rooms already exist, so just treat as if we're joining a group call.
-            params.append("intent", ElementCallIntent.JoinExisting);
-            // Video rooms should always return to lobby.
-            params.append("returnToLobby", "true");
-            // Never skip the lobby, we always want to give the caller a chance to explicitly join.
-            params.append("skipLobby", "false");
-            return;
+            return {
+                // Video rooms already exist, so just treat as if we're joining a group call.
+                intent: ElementCallIntent.JoinExisting,
+                // Video rooms should always return to lobby.
+                returnToLobby: true,
+                // Never skip the lobby, we always want to give the caller a chance to explicitly join.
+                skipLobby: false,
+            };
         }
 
         const isDM = !!DMRoomMap.shared().getUserIdForRoomId(room.roomId);
-        const oldestCallMember = client.matrixRTC.getRoomSession(room).getOldestMembership();
-        const hasCallStarted = !!oldestCallMember && oldestCallMember.sender !== client.getSafeUserId();
+        const hasCallStarted = client.matrixRTC.getRoomSession(room).memberships.length > 0;
         if (isDM) {
             if (hasCallStarted) {
-                params.append(
-                    "intent",
-                    voiceOnly ? ElementCallIntent.JoinExistingDMVoice : ElementCallIntent.JoinExistingDM,
-                );
-            } else {
-                params.append("intent", voiceOnly ? ElementCallIntent.StartCallDMVoice : ElementCallIntent.StartCallDM);
+                return { intent: voiceOnly ? ElementCallIntent.JoinExistingDMVoice : ElementCallIntent.JoinExistingDM };
             }
-        } else {
-            if (hasCallStarted) {
-                params.append(
-                    "intent",
-                    voiceOnly ? ElementCallIntent.JoinExistingVoice : ElementCallIntent.JoinExisting,
-                );
-            } else {
-                params.append("intent", voiceOnly ? ElementCallIntent.StartCallVoice : ElementCallIntent.StartCall);
+            return { intent: voiceOnly ? ElementCallIntent.StartCallDMVoice : ElementCallIntent.StartCallDM };
+        }
+        if (hasCallStarted) {
+            return { intent: voiceOnly ? ElementCallIntent.JoinExistingVoice : ElementCallIntent.JoinExisting };
+        }
+        return { intent: voiceOnly ? ElementCallIntent.StartCallVoice : ElementCallIntent.StartCall };
+    }
+
+    /**
+     * What to run Element Call with for a call in a room: the user's intent and Element Web's overrides
+     * on top of the defaults that intent implies. This is the single place the decisions are made for
+     * both embeddings: `generateWidgetUrl` serialises the result into URL parameters, and
+     * `WrappedElementCallComponent` passes it to the React component as props.
+     */
+    private static computeCallOptions(
+        client: MatrixClient,
+        roomId: string,
+        opts: WidgetGenerationParameters,
+    ): { intent?: UserIntent; config: ElementCallConfiguration } {
+        const { intent, returnToLobby, skipLobby } = ElementCall.getRoomIntent(client, roomId, opts);
+        const config: ElementCallConfiguration = {
+            // on EW we do not want the gradient EC background.
+            background: BackgroundStyle.Solid,
+            allowIceFallback: !!SettingsStore.getValue("fallbackICEServerAllowed"),
+            echoCancellation: SettingsStore.getValue("webrtc_audio_echoCancellation"),
+            noiseSuppression: SettingsStore.getValue("webrtc_audio_noiseSuppression"),
+        };
+        if (returnToLobby !== undefined) config.returnToLobby = returnToLobby;
+        // The room's rule (e.g. video rooms never skip the lobby) wins over what the caller asked for.
+        const effectiveSkipLobby = skipLobby ?? opts.skipLobby;
+        if (typeof effectiveSkipLobby === "boolean") config.skipLobby = effectiveSkipLobby;
+        // Element Web's intents use the same string values as Element Call's UserIntent.
+        return { intent: intent as string as UserIntent | undefined, config };
+    }
+
+    /**
+     * The language and fonts Element Web is showing, for the widget URL. The React component has no say
+     * in these (it is bundled with English only and inherits the host page's fonts), so they are not part
+     * of {@link computeCallOptions}.
+     */
+    private static getTextParameters(): { lang: string; fontScale: number; fonts: string[] } {
+        const fonts = SettingsStore.getValue("useSystemFont")
+            ? SettingsStore.getValue("systemFont")
+                  .split(",")
+                  .map((font) => {
+                      // Strip whitespace and quotes
+                      font = font.trim();
+                      if (font.startsWith('"') && font.endsWith('"')) font = font.slice(1, -1);
+                      return font;
+                  })
+            : [];
+        return {
+            lang: getCurrentLanguage().replace("_", "-"),
+            fontScale: FontWatcher.getRootFontSize() / FontWatcher.getBrowserDefaultFontSize(),
+            fonts,
+        };
+    }
+
+    /**
+     * What to render Element Call's React component with for this call, see {@link computeCallOptions}.
+     */
+    public getCallOptions(): { intent?: UserIntent; config: ElementCallConfiguration } {
+        return ElementCall.computeCallOptions(this.client, this.roomId, this.widgetGenerationParameters);
+    }
+
+    /**
+     * Deployment-wide configuration for Element Call's React component (`initializeElementCall`): the
+     * React-component counterpart of `appendAnalyticsParams` and the `rageshakeSubmitUrl` URL param,
+     * with the same consent gating.
+     *
+     * @param transports - The MatrixRTC transports Element Web knows about
+     *   (`CallStore.getConfiguredRTCTransports()`). The component itself only looks at the
+     *   `/rtc/transports` endpoint, not at `.well-known`'s `org.matrix.msc4143.rtc_foci`, so the first
+     *   LiveKit transport is passed along as its configured `livekit_service_url`.
+     */
+    public static getConfigOptions(transports: Transport[] = []): ConfigOptions {
+        const options: ConfigOptions = {};
+
+        const livekitTransport = transports.find(
+            (t): t is Transport & { livekit_service_url: string } =>
+                t.type === "livekit" && typeof t.livekit_service_url === "string",
+        );
+        if (livekitTransport) {
+            options.livekit = { livekit_service_url: livekitTransport.livekit_service_url };
+        }
+
+        const rageshakeSubmitUrl = SdkConfig.get("bug_report_endpoint_url");
+        if (rageshakeSubmitUrl && rageshakeSubmitUrl !== BugReportEndpointURLLocal) {
+            options.rageshake = { submit_url: rageshakeSubmitUrl };
+        }
+
+        const posthogConfig = SdkConfig.get("posthog");
+        if (
+            posthogConfig?.project_api_key &&
+            posthogConfig?.api_host &&
+            PosthogAnalytics.instance.getAnonymity() !== Anonymity.Disabled
+        ) {
+            options.posthog = { api_key: posthogConfig.project_api_key, api_host: posthogConfig.api_host };
+            // We gate passing sentry behind analytics consent as EC shares data automatically without user-consent,
+            // unlike EW where data is shared upon an intentional user action (rageshake).
+            const sentryConfig = SdkConfig.get("sentry");
+            if (sentryConfig?.dsn) {
+                options.sentry = { DSN: sentryConfig.dsn, environment: sentryConfig.environment ?? "" };
             }
         }
+        return options;
     }
 
     /**
@@ -740,7 +880,11 @@ export class ElementCall extends Call {
      */
     private static appendAnalyticsParams(params: URLSearchParams, client: MatrixClient): void {
         const posthogConfig = SdkConfig.get("posthog");
-        if (!posthogConfig || PosthogAnalytics.instance.getAnonymity() === Anonymity.Disabled) {
+        if (
+            !posthogConfig?.project_api_key ||
+            !posthogConfig?.api_host ||
+            PosthogAnalytics.instance.getAnonymity() === Anonymity.Disabled
+        ) {
             return;
         }
 
@@ -758,7 +902,7 @@ export class ElementCall extends Call {
         // We gate passing sentry behind analytics consent as EC shares data automatically without user-consent,
         // unlike EW where data is shared upon an intentional user action (rageshake).
         const sentryConfig = SdkConfig.get("sentry");
-        if (sentryConfig) {
+        if (sentryConfig?.dsn) {
             params.append("sentryDsn", sentryConfig.dsn);
             params.append("sentryEnvironment", sentryConfig.environment ?? "");
         }
@@ -777,26 +921,32 @@ export class ElementCall extends Call {
         const elementCallUrlOverride = SettingsStore.getValue("Developer.elementCallUrl");
         const url = elementCallUrlOverride
             ? new URL(elementCallUrlOverride)
-            : // this strips hash fragment from baseUrl
-              new URL("./widgets/element-call/index.html#", window.location.href);
+            : // this strips hash fragment from baseUrl. The bundled copy is addressed by directory rather
+              // than by its `index.html`: it references its chunks relatively, and a static host that
+              // strips `.html` (Netlify, and the `serve` our Playwright suite runs against) would redirect
+              // to the extensionless path, against which those chunks resolve a directory too high.
+              new URL("./widgets/element-call/", window.location.href);
+
+        const { intent, config } = ElementCall.computeCallOptions(client, roomId, opts);
+        const { lang, fontScale, fonts } = ElementCall.getTextParameters();
 
         // Splice together the Element Call URL for this call
         // Parameters can be found in https://github.com/element-hq/element-call/blob/livekit/src/UrlParams.ts.
         const params = new URLSearchParams({
-            // Template variables are used, so that this can be configured using the widget data.
-            perParticipantE2EE: "$perParticipantE2EE",
             userId: client.getUserId()!,
             deviceId: client.getDeviceId()!,
             roomId: roomId,
             baseUrl: client.baseUrl,
-            lang: getCurrentLanguage().replace("_", "-"),
-            fontScale: (FontWatcher.getRootFontSize() / FontWatcher.getBrowserDefaultFontSize()).toString(),
+            lang,
+            fontScale: fontScale.toString(),
+            // The React component is given the theme as a live prop instead.
             theme: "$org.matrix.msc2873.client_theme",
+            background: config.background!,
         });
 
-        if (typeof opts.skipLobby === "boolean") {
-            params.set("skipLobby", opts.skipLobby.toString());
-        }
+        if (intent !== undefined) params.append("intent", intent);
+        if (config.returnToLobby !== undefined) params.append("returnToLobby", config.returnToLobby.toString());
+        if (config.skipLobby !== undefined) params.append("skipLobby", config.skipLobby.toString());
         // Blap: drop Element Call's own header — element-web draws its own room header,
         // so EC's is redundant chrome. Step toward the compact call-column layout.
         params.set("header", "none");
@@ -812,35 +962,17 @@ export class ElementCall extends Call {
             params.append("rageshakeSubmitUrl", rageshakeSubmitUrl);
         }
 
-        if (SettingsStore.getValue("fallbackICEServerAllowed")) {
+        if (config.allowIceFallback) {
             params.append("allowIceFallback", "true");
         }
 
-        const echoCancellation = SettingsStore.getValue("webrtc_audio_echoCancellation");
-        if (!echoCancellation) {
-            // the default is true, so only set if false
-            params.append("echoCancellation", "false");
-        }
-        const noiseSuppression = SettingsStore.getValue("webrtc_audio_noiseSuppression");
-        if (!noiseSuppression) {
-            // the default is true, so only set if false
-            params.append("noiseSuppression", "false");
-        }
+        // the defaults are true, so only set if false
+        if (!config.echoCancellation) params.append("echoCancellation", "false");
+        if (!config.noiseSuppression) params.append("noiseSuppression", "false");
 
         // Set custom fonts
-        if (SettingsStore.getValue("useSystemFont")) {
-            SettingsStore.getValue("systemFont")
-                .split(",")
-                .map((font) => {
-                    // Strip whitespace and quotes
-                    font = font.trim();
-                    if (font.startsWith('"') && font.endsWith('"')) font = font.slice(1, -1);
-                    return font;
-                })
-                .forEach((font) => params.append("font", font));
-        }
+        fonts.forEach((font) => params.append("font", font));
         this.appendAnalyticsParams(params, client);
-        this.appendRoomParams(params, client, roomId, opts);
 
         const replacedUrl = params.toString().replace(/%24/g, "$");
         url.hash = `#?${replacedUrl}`;
@@ -850,12 +982,7 @@ export class ElementCall extends Call {
     // Creates a new widget if there isn't any widget of typ Call in this room.
     private static createOrGetCallWidget(roomId: string, client: MatrixClient): IApp {
         const ecWidget = WidgetStore.instance.getApps(roomId).find((app) => WidgetType.CALL.matches(app.type));
-        if (ecWidget) {
-            // Always update the widget data because even if the widget is already created,
-            // we might have settings changes that update the widget.
-            ecWidget.data = ElementCall.getWidgetData(client, roomId, ecWidget?.data ?? {}, {});
-            return ecWidget;
-        }
+        if (ecWidget) return ecWidget;
 
         // To use Element Call without touching room state, we create a virtual
         // widget (one that doesn't have a corresponding state event)
@@ -868,29 +995,9 @@ export class ElementCall extends Call {
                 type: WidgetType.CALL.preferred,
                 url: url.toString(),
                 waitForIframeLoad: false,
-                data: ElementCall.getWidgetData(client, roomId, {}, {}),
             },
             roomId,
         );
-    }
-
-    private static getWidgetData(
-        client: MatrixClient,
-        roomId: string,
-        currentData: IWidgetData,
-        overwriteData: IWidgetData,
-    ): IWidgetData {
-        return {
-            ...currentData,
-            ...overwriteData,
-            perParticipantE2EE:
-                client.getRoom(roomId)?.hasEncryptionStateEvent() &&
-                !SettingsStore.getValue("feature_disable_call_per_sender_encryption"),
-        };
-    }
-
-    private onCallEncryptionSettingsChange(): void {
-        this.widget.data = ElementCall.getWidgetData(this.client, this.roomId, this.widget.data ?? {}, {});
     }
 
     private constructor(
@@ -904,11 +1011,6 @@ export class ElementCall extends Call {
         this.client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionEnded, this.checkDestroy);
         // Blap: follow the widget transport if the tile re-creates it (see onStoreMessaging).
         WidgetMessagingStore.instance.on(WidgetMessagingStoreEvent.StoreMessaging, this.onStoreMessaging);
-        SettingsStore.watchSetting(
-            "feature_disable_call_per_sender_encryption",
-            null,
-            this.onCallEncryptionSettingsChange.bind(this),
-        );
         this.updateParticipants();
     }
 
@@ -934,22 +1036,32 @@ export class ElementCall extends Call {
         ElementCall.createOrGetCallWidget(room.roomId, room.client);
     }
 
-    public async start(widgetGenerationParameters: WidgetGenerationParameters): Promise<ClientWidgetApi> {
-        // Some parameters may only be set once the user has chosen to interact with the call, regenerate the URL
-        // at this point in case any of the parameters have changed.
+    public async start(widgetGenerationParameters: WidgetGenerationParameters): Promise<ClientWidgetApi | null> {
+        // Some parameters may only be set once the user has chosen to interact with the call, so they are
+        // merged in at this point in case any of them have changed.
         this.widgetGenerationParameters = { ...this.widgetGenerationParameters, ...widgetGenerationParameters };
+
+        if (ElementCall.usesReactComponent) {
+            // No iframe, no widget messaging: the React component reports readiness via the host bridge.
+            await this.waitForReactComponent();
+            return null;
+        }
 
         this.widget.url = ElementCall.generateWidgetUrl(
             this.client,
             this.roomId,
             this.widgetGenerationParameters,
         ).toString();
-        const widgetApi = await super.start();
+        const widgetApi = (await super.start())!;
+        if (this.destroyed) return widgetApi;
         this.bindWidgetApi(widgetApi);
         return widgetApi;
     }
 
     private bindWidgetApi(widgetApi: ClientWidgetApi): void {
+        // Idempotent: onStoreMessaging may already have bound this same transport before
+        // start() gets here, and a doubly-bound handler would ack (and act) twice.
+        this.unbindWidgetApi(widgetApi);
         widgetApi.on(`action:${ElementWidgetActions.JoinCall}`, this.onJoin);
         widgetApi.on(`action:${ElementWidgetActions.HangupCall}`, this.onHangup);
         widgetApi.on(`action:${ElementWidgetActions.Close}`, this.onClose);
@@ -988,7 +1100,56 @@ export class ElementCall extends Call {
         }
     };
 
+    /**
+     * Waits for the mounted React component to report `contentLoaded`, with the same timeout the widget
+     * path applies while waiting for widget messaging.
+     */
+    private async waitForReactComponent(): Promise<void> {
+        let timer: number | undefined;
+        const timedOut = new Promise<never>((_, reject) => {
+            timer = window.setTimeout(
+                () => reject(new Error(`Element Call component for call in ${this.roomId} not ready; timed out`)),
+                TIMEOUT_MS,
+            );
+        });
+        try {
+            await Promise.race([this.ready.promise, timedOut]);
+            logger.debug(`Element Call component for ${this.roomId} now ready`);
+        } catch (e) {
+            logger.debug(`Waiting for call component failed: ${e}`);
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
+     * Asks the mounted React component to leave the call and waits for it to acknowledge.
+     */
+    private async requestHangUpFromReactComponent(): Promise<void> {
+        if (this.componentHandle === null) {
+            throw new Error(`Failed to hangup call in room ${this.roomId}: no Element Call component is mounted`);
+        }
+        let timer: number | undefined;
+        const timedOut = new Promise<never>((_, reject) => {
+            timer = window.setTimeout(
+                () => reject(new Error(`Failed to hangup call in room ${this.roomId}: timed out`)),
+                TIMEOUT_MS,
+            );
+        });
+        try {
+            // Resolves once the component has left; rejects if nothing in it can hang up (no call running)
+            await Promise.race([this.componentHandle.hangUp(), timedOut]);
+        } catch (e) {
+            throw new Error(`Failed to hangup call in room ${this.roomId}: ${e}`);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
     protected async performDisconnection(): Promise<void> {
+        if (ElementCall.usesReactComponent) return this.requestHangUpFromReactComponent();
+
         const response = waitForEvent(
             this.widgetApi!,
             `action:${ElementWidgetActions.HangupCall}`,
@@ -1008,17 +1169,34 @@ export class ElementCall extends Call {
 
     public close(): void {
         this.unbindWidgetApi(this.widgetApi);
+        // A start() still waiting on the component should learn that the call went away, rather than hang
+        // until the timeout. Usually nothing is waiting, so mark the promise as handled first: an
+        // unobserved rejection would otherwise surface as an unhandled promise rejection.
+        this.ready.promise.catch(() => {});
+        this.ready.reject(new Error(`Element Call got closed before being ready (contentLoaded)`));
+        // The UI is closing, so the React component (if any) will unmount; a later start() must wait for a new one,
+        // and gets its options decided afresh.
+        this.ready = Promise.withResolvers<void>();
+        this.frozenComponentOptions = null;
         super.close();
+        // A voice call in PiP has no CallView to stop presenting it on close
+        // (whether the widget asked to close or its messaging just stopped),
+        // so the call would linger and its timeline tile stay "in progress"
+        if (this.presented) this.presented = false;
     }
 
     public destroy(): void {
+        // close() above may re-enter here via checkDestroy while destroying
+        if (this.destroyed) return;
+        this.destroyed = true;
+
+        this.componentHandle = null;
         ActiveWidgetStore.instance.destroyPersistentWidget(this.widget.id, this.widget.roomId);
         WidgetStore.instance.removeVirtualWidget(this.widget.id, this.widget.roomId);
         this.session.off(MatrixRTCSessionEvent.MembershipsChanged, this.onMembershipChanged);
         this.client.matrixRTC.off(MatrixRTCSessionManagerEvents.SessionEnded, this.checkDestroy);
         WidgetMessagingStore.instance.off(WidgetMessagingStoreEvent.StoreMessaging, this.onStoreMessaging);
 
-        SettingsStore.unwatchSetting(this.settingsStoreCallEncryptionWatcher);
         clearTimeout(this.terminationTimer);
         this.terminationTimer = undefined;
 
@@ -1027,8 +1205,13 @@ export class ElementCall extends Call {
 
     private checkDestroy = (): void => {
         // A call ceases to exist as soon as all participants leave and also the
-        // user isn't looking at it (for example, waiting in an empty lobby)
-        if (this.session.memberships.length === 0 && !this.presented && !this.room.isCallRoom()) this.destroy();
+        // user isn't looking at it (for example, waiting in an empty lobby).
+        // A call the user is connected to is kept even when no membership is known yet: Element Call reports
+        // having joined before its membership comes back down the sync, and the call may meanwhile have left
+        // the room view (for a Picture-in-Picture window). Disconnecting checks again.
+        if (this.session.memberships.length === 0 && !this.presented && !this.connected && !this.room.isCallRoom()) {
+            this.destroy();
+        }
     };
 
     private readonly onMembershipChanged = (): void => {
@@ -1080,14 +1263,14 @@ export class ElementCall extends Call {
     // as soon as its transport is up and on every change; the same action sent TO the
     // widget changes its state. Upstream only acknowledged the notification — we keep
     // the state so the "Voice Connected" card can show and toggle mic/camera.
-    private _deviceMute: DeviceMuteState = { audioEnabled: null, videoEnabled: null };
-    public override get deviceMute(): DeviceMuteState {
+    private _deviceMute: BlapDeviceMuteState = { audioEnabled: null, videoEnabled: null };
+    public override get deviceMute(): BlapDeviceMuteState {
         return this._deviceMute;
     }
 
     private applyDeviceMute(data: unknown): void {
         const d = (data ?? {}) as { audio_enabled?: unknown; video_enabled?: unknown };
-        const next: DeviceMuteState = {
+        const next: BlapDeviceMuteState = {
             audioEnabled: typeof d.audio_enabled === "boolean" ? d.audio_enabled : this._deviceMute.audioEnabled,
             videoEnabled: typeof d.video_enabled === "boolean" ? d.video_enabled : this._deviceMute.videoEnabled,
         };
@@ -1108,6 +1291,38 @@ export class ElementCall extends Call {
         this.applyDeviceMute(reply);
     }
 
+    // The control plane, shared by both embeddings. The widget action handlers below acknowledge the
+    // widget request and then call these; the React component's HostBridge calls them directly.
+
+    /** The React component has finished loading (`HostBridge.contentLoaded`). */
+    public markReady(): void {
+        this.ready.resolve();
+    }
+
+    /** The user has joined the call (`HostBridge.notifyJoined` / `io.element.join`). */
+    public handleJoined(): void {
+        this.setConnected();
+    }
+
+    /** The user has hung up (`HostBridge.notifyHungUp` / `im.vector.hangup`). */
+    public handleHangup(): void {
+        // If we're already in the middle of a client-initiated disconnection, ignore the event
+        if (this.connectionState === ConnectionState.Disconnecting) return;
+        this.setDisconnected();
+    }
+
+    /** Element Call wants to be dismissed (`HostBridge.close` / `io.element.close`). */
+    public handleClose(): void {
+        this.setDisconnected(); // Just in case the widget forgot to emit a hangup action (maybe it's in an error state)
+        this.close(); // User is done with the call; tell the UI to close it
+    }
+
+    /** Element Call reports its mute state (`HostBridge.notifyDeviceMute` / `io.element.device_mute`). */
+    public handleDeviceMute(_state?: DeviceMuteState): void {
+        // Blap: keep the reported state so the "Voice Connected" card can show it.
+        if (_state) this.applyDeviceMute(_state);
+    }
+
     private readonly onDeviceMute = (ev: CustomEvent<IWidgetApiRequest>): void => {
         ev.preventDefault();
         this.widgetApi!.transport.reply(ev.detail, {}); // ack
@@ -1117,9 +1332,7 @@ export class ElementCall extends Call {
     private readonly onJoin = (ev: CustomEvent<IWidgetApiRequest>): void => {
         ev.preventDefault();
         this.widgetApi!.transport.reply(ev.detail, {}); // ack
-        this.setConnected();
-        // Blap: joining with the camera off is handled inside our Element Call fork
-        // (calculateInitialMuteState, via the blapVideoMuted URL flag). Nothing to do here.
+        this.handleJoined();
     };
 
     private readonly onHangup = async (ev: CustomEvent<IWidgetApiRequest>): Promise<void> => {
@@ -1129,14 +1342,13 @@ export class ElementCall extends Call {
 
         ev.preventDefault();
         this.widgetApi!.transport.reply(ev.detail, {}); // ack
-        this.setDisconnected();
+        this.handleHangup();
     };
 
     private readonly onClose = async (ev: CustomEvent<IWidgetApiRequest>): Promise<void> => {
         ev.preventDefault();
         this.widgetApi!.transport.reply(ev.detail, {}); // ack
-        this.setDisconnected(); // Just in case the widget forgot to emit a hangup action (maybe it's in an error state)
-        this.close(); // User is done with the call; tell the UI to close it
+        this.handleClose();
     };
 
     public clean(): Promise<void> {

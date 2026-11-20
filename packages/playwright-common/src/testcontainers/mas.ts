@@ -139,6 +139,12 @@ const DEFAULT_CONFIG = {
             per_second: 1,
         },
     },
+    clients: [
+        {
+            client_id: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+            client_auth_method: "none",
+        },
+    ],
 } satisfies MasConfig;
 
 /**
@@ -209,6 +215,7 @@ export class MatrixAuthenticationServiceContainer extends GenericContainer {
             `http://localhost:${port}`,
             this.args,
             this.config.matrix.secret,
+            this.config.clients![0].client_id,
         );
     }
 }
@@ -218,12 +225,14 @@ export class MatrixAuthenticationServiceContainer extends GenericContainer {
  */
 export class StartedMatrixAuthenticationServiceContainer extends AbstractStartedContainer {
     private adminTokenPromise?: Promise<string>;
+    private adminRegistered = false;
 
     public constructor(
         container: StartedTestContainer,
         public readonly baseUrl: string,
         private readonly args: string[],
         public readonly sharedSecret: string,
+        public readonly staticClientId: string,
     ) {
         super(container);
     }
@@ -233,14 +242,30 @@ export class StartedMatrixAuthenticationServiceContainer extends AbstractStarted
      */
     public async getAdminToken(): Promise<string> {
         if (this.adminTokenPromise === undefined) {
-            this.adminTokenPromise = this.registerUserInternal(
-                "admin",
-                "totalyinsecureadminpassword",
-                undefined,
-                true,
-            ).then((res) => res.accessToken);
+            if (this.adminRegistered) {
+                this.adminTokenPromise = this.manageIssueCompatibilityToken("admin", true).then(
+                    (res) => res.accessToken,
+                );
+            } else {
+                this.adminTokenPromise = this.registerUserInternal(
+                    "admin",
+                    "totalyinsecureadminpassword",
+                    undefined,
+                    true,
+                ).then((res) => {
+                    this.adminRegistered = true;
+                    return res.accessToken;
+                });
+            }
         }
         return this.adminTokenPromise;
+    }
+
+    /**
+     * Forget the cached admin token, so the next call to {@link getAdminToken} issues a new one.
+     */
+    public clearAdminToken(): void {
+        this.adminTokenPromise = undefined;
     }
 
     public async manage(cmd: string, ...args: string[]): Promise<ExecResult> {

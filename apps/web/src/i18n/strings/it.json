@@ -1,6 +1,5 @@
 {
     "a11y": {
-        "emoji_picker": "Selettore di emoji",
         "jump_first_invite": "Salta al primo invito.",
         "message_composer": "Compositore di messaggi",
         "n_unread_messages": {
@@ -11,8 +10,6 @@
             "other": "%(count)s messaggi non letti incluse le citazioni.",
             "one": "1 citazione non letta."
         },
-        "recent_rooms": "Stanze recenti",
-        "room_name": "Stanza %(name)s",
         "room_status_bar": "Barra di stato della stanza",
         "seek_bar_label": "Barra di ricerca audio",
         "unread_messages": "Messaggi non letti."
@@ -22,7 +19,6 @@
         "accept": "Accetta",
         "add": "Aggiungi",
         "add_existing_room": "Aggiungi stanza esistente",
-        "add_people": "Aggiungi persone",
         "apply": "Applica",
         "approve": "Approva",
         "ask_to_join": "Chiedi di entrare",
@@ -31,7 +27,6 @@
         "cancel": "Annulla",
         "change": "Cambia",
         "clear": "Svuota",
-        "click_to_copy": "Clicca per copiare",
         "close": "Chiudi",
         "collapse": "Riduci",
         "complete": "Completa",
@@ -55,7 +50,6 @@
         "enter_fullscreen": "Attiva schermo intero",
         "exit_fullscreeen": "Esci da schermo intero",
         "expand": "Espandi",
-        "explore_public_rooms": "Esplora stanze pubbliche",
         "explore_rooms": "Esplora stanze",
         "export": "Esporta",
         "forward": "Inoltra",
@@ -67,8 +61,6 @@
         "ignore": "Ignora",
         "import": "Importa",
         "invite": "Invita",
-        "invite_to_space": "Invita nello spazio",
-        "invites_list": "Inviti",
         "join": "Entra",
         "learn_more": "Maggiori informazioni",
         "leave": "Esci",
@@ -112,8 +104,6 @@
         "sign_out": "Disconnetti",
         "skip": "Salta",
         "start": "Inizia",
-        "start_chat": "Inizia una chat",
-        "start_new_chat": "Inizia nuova chat",
         "stop": "Ferma",
         "submit": "Invia",
         "subscribe": "Iscriviti",
@@ -427,7 +417,6 @@
         "encrypted": "Crittografato",
         "error": "Errore",
         "faq": "Domande frequenti",
-        "favourites": "Preferiti",
         "feedback": "Commenti",
         "filter_results": "Filtra risultati",
         "forward_message": "Inoltra messaggio",
@@ -435,7 +424,6 @@
         "go_to_settings": "Vai alle impostazioni",
         "guest": "Ospite",
         "help": "Aiuto",
-        "historical": "Cronologia",
         "home": "Pagina iniziale",
         "homeserver": "Homeserver",
         "identity_server": "Server di identità",
@@ -447,12 +435,10 @@
         "light": "Chiaro",
         "loading": "Caricamento…",
         "location": "Posizione",
-        "low_priority": "Bassa priorità",
         "matrix": "Matrix",
         "message": "Messaggio",
         "message_layout": "Disposizione del messaggio",
         "microphone": "Microfono",
-        "model": "Modello",
         "modern": "Moderno",
         "mute": "Silenzia",
         "n_members": {
@@ -507,7 +493,6 @@
         "success": "Successo",
         "suggestions": "Suggerimenti",
         "support": "Supporto",
-        "system_alerts": "Avvisi di sistema",
         "theme": "Tema",
         "thread": "Conversazione",
         "threads": "Conversazioni",
@@ -523,7 +508,6 @@
         "username": "Nome utente",
         "verified": "Verificato",
         "version": "Versione",
-        "video": "Video",
         "video_room": "Stanza video",
         "view_message": "Vedi messaggio",
         "warning": "Attenzione"
@@ -761,22 +745,6 @@
     },
     "dialog_close_label": "Chiudi finestra",
     "download_completed": "Scaricamento completato",
-    "emoji": {
-        "categories": "Categorie",
-        "category_activities": "Attività",
-        "category_animals_nature": "Animali e Natura",
-        "category_flags": "Bandiere",
-        "category_food_drink": "Cibo e Bevande",
-        "category_frequently_used": "Usati di frequente",
-        "category_objects": "Oggetti",
-        "category_smileys_people": "Faccine e Persone",
-        "category_symbols": "Simboli",
-        "category_travel_places": "Viaggi e Luoghi",
-        "quick_reactions": "Reazioni rapide"
-    },
-    "emoji_picker": {
-        "cancel_search_label": "Annulla ricerca"
-    },
     "empty_room": "Stanza vuota",
     "empty_room_was_name": "Stanza vuota (era %(oldName)s)",
     "encryption": {
@@ -825,14 +793,6 @@
             "warning": "Se non hai rimosso il metodo di ripristino, è possibile che un aggressore stia cercando di accedere al tuo account. Cambia la password del tuo account e imposta immediatamente un nuovo metodo di recupero nelle impostazioni."
         },
         "set_up_toast_title": "Imposta il Backup Sicuro",
-        "udd": {
-            "interactive_verification_button": "Verifica interattivamente con emoji",
-            "other_ask_verify_text": "Chiedi a questo utente di verificare la sua sessione o verificala manualmente sotto.",
-            "other_new_session_text": "%(name)s (%(userId)s) ha fatto l'accesso con una nuova sessione senza verificarla:",
-            "own_ask_verify_text": "Verifica la tua altra sessione usando una delle opzioni sotto.",
-            "own_new_session_text": "Hai fatto l'accesso ad una nuova sessione senza verificarla:",
-            "title": "Non fidato"
-        },
         "unable_to_setup_keys_error": "Impossibile impostare le chiavi",
         "verification": {
             "accepting": "Accettazione…",
@@ -1151,7 +1111,6 @@
         "name_mxid_share_room": "Invita qualcuno usando il suo nome, nome utente (come <userId/>) o <a>condividi questa stanza</a>.",
         "name_mxid_share_space": "Invita qualcuno usando il suo nome, nome utente (come <userId/>) o <a>condividi questo spazio</a>.",
         "recents_section": "Conversazioni recenti",
-        "room_failed_partial": "Abbiamo inviato gli altri, ma non è stato possibile invitare le seguenti persone in <RoomName/>",
         "room_failed_partial_title": "Alcuni inviti non sono stati spediti",
         "room_failed_title": "Impossibile invitare gli utenti in %(roomName)s",
         "send_link_prompt": "O manda un collegamento di invito",
@@ -1263,15 +1222,12 @@
         "bridge_state_workspace": "Spazio di lavoro: <networkLink/>",
         "click_for_info": "Clicca per altre info",
         "currently_experimental": "Al momento è sperimentale.",
-        "custom_themes": "Supporta l'aggiunta di temi personalizzati",
         "dynamic_room_predecessors": "Predecessori della stanza dinamici",
         "dynamic_room_predecessors_description": "Attiva MSC3946 (per supportare archivi della stanza arrivati in ritardo)",
         "element_call_video_rooms": "Stanze video di Element Call",
         "experimental_description": "Ti senti di sperimentare? Prova le nostre ultime idee in sviluppo. Queste funzioni non sono complete; potrebbero essere instabili, cambiare o essere scartate. <a>Maggiori informazioni</a>.",
         "experimental_section": "Anteprime",
-        "feature_disable_call_per_sender_encryption": "Disattiva la crittografia per mittente in Element Call",
         "feature_wysiwyg_composer_description": "Usa il rich text invece del Markdown nel compositore di messaggi.",
-        "group_calls": "Nuova esperienza per chiamate di gruppo",
         "group_developer": "Sviluppatore",
         "group_encryption": "Crittografia",
         "group_experimental": "Sperimentale",
@@ -1280,12 +1236,10 @@
         "group_profile": "Profilo",
         "group_rooms": "Stanze",
         "group_spaces": "Spazi",
-        "group_themes": "Temi",
         "group_threads": "Conversazioni",
         "group_voip": "Voce e video",
         "group_widgets": "Widget",
         "hidebold": "Nascondi il punto di notifica (mostra solo i contatori)",
-        "html_topic": "Mostra la rappresentazione HTML degli argomenti della stanza",
         "join_beta": "Unisciti alla beta",
         "join_beta_reload": "Unirsi alla beta ricaricherà %(brand)s.",
         "jump_to_date": "Salta alla data (aggiunge /jumptodate e le intestazioni di salto data)",
@@ -1307,7 +1261,6 @@
         "sliding_sync_description": "In sviluppo attivo, non può essere disattivato.",
         "sliding_sync_disabled_notice": "Disconnettiti e riconnettiti per disattivare",
         "sliding_sync_server_no_support": "Il tuo server non ha il supporto nativo",
-        "under_active_development": "In sviluppo attivo.",
         "unrealiable_e2e": "Inaffidabile nelle stanze cifrate",
         "video_rooms": "Stanze video",
         "video_rooms_a_new_way_to_chat": "Un nuovo modo di fare chiamate audio e video in %(brand)s.",
@@ -1356,13 +1309,8 @@
     "language_dropdown_label": "Lingua a tendina",
     "leave_room_dialog": {
         "last_person_warning": "Sei l'unica persona qui. Se esci, nessuno potrà entrare in futuro, incluso te.",
-        "leave_room_question": "Sei sicuro di volere uscire dalla stanza '%(roomName)s'?",
-        "leave_space_question": "Vuoi veramente uscire dallo spazio '%(spaceName)s'?",
         "room_rejoin_warning": "Questa stanza non è pubblica. Non potrai rientrare senza un invito.",
         "space_rejoin_warning": "Questo spazio non è pubblico. Non potrai rientrare senza un invito."
-    },
-    "left_panel": {
-        "open_dial_pad": "Apri tastierino"
     },
     "lightbox": {
         "rotate_left": "Ruota a sinistra",
@@ -1420,7 +1368,6 @@
     },
     "member_list_back_action_label": "Membri stanza",
     "message_edit_dialog_title": "Modifiche del messaggio",
-    "migrating_crypto": "Tieni duro. Stiamo aggiornando %(brand)s per rendere la crittografia più veloce e affidabile.",
     "mobile_guide": {
         "toast_accept": "Usa l'app",
         "toast_description": "%(brand)s è sperimentale su un browser web mobile. Per un'esperienza migliore e le ultime funzionalità, usa la nostra app nativa gratuita.",
@@ -1455,7 +1402,6 @@
         "mentions_and_keywords": "@citazioni e parole chiave",
         "mentions_and_keywords_description": "Ricevi notifiche solo per citazioni e parole chiave come configurato nelle tue <a>impostazioni</a>",
         "mentions_keywords": "Citazioni e parole chiave",
-        "message_didnt_send": "Il messaggio non è stato inviato. Clicca per informazioni.",
         "mute_description": "Non riceverai alcuna notifica"
     },
     "notifier": {
@@ -1541,7 +1487,6 @@
     },
     "quick_settings": {
         "all_settings": "Tutte le impostazioni",
-        "metaspace_section": "Fissa nella barra laterale",
         "sidebar_settings": "Altre opzioni",
         "title": "Impostazioni rapide"
     },
@@ -1728,7 +1673,6 @@
         "join_button_account": "Registrati",
         "join_failed_needs_invite": "Per vedere %(roomName)s ti serve un invito",
         "join_the_discussion": "Unisciti alla discussione",
-        "join_title": "Entra nella stanza per partecipare",
         "join_title_account": "Unisciti alla conversazione con un account",
         "joining": "Ingresso…",
         "joining_room": "Ingresso nella stanza…",
@@ -1789,37 +1733,12 @@
         "waiting_for_join_title": "In attesa che gli utenti si uniscano a %(brand)s"
     },
     "room_list": {
-        "add_room_label": "Aggiungi stanza",
         "add_space_label": "Aggiungi spazio",
-        "breadcrumbs_empty": "Nessuna stanza visitata di recente",
-        "breadcrumbs_label": "Stanze visitate di recente",
         "failed_add_tag": "Aggiunta etichetta %(tagName)s alla stanza fallita",
         "failed_remove_tag": "Rimozione etichetta %(tagName)s dalla stanza fallita",
         "failed_set_dm_tag": "Impostazione etichetta chat diretta fallita",
-        "home_menu_label": "Opzioni pagina iniziale",
-        "join_public_room_label": "Entra nella stanza pubblica",
-        "joining_rooms_status": {
-            "one": "Stai entrando in %(count)s stanza",
-            "other": "Stai entrando in %(count)s stanze"
-        },
         "notification_options": "Opzioni di notifica",
-        "redacting_messages_status": {
-            "one": "Rimozione di messaggi in corso in %(count)s stanza",
-            "other": "Rimozione di messaggi in corso in %(count)s stanze"
-        },
-        "show_less": "Mostra meno",
-        "show_n_more": {
-            "other": "Mostra altri %(count)s",
-            "one": "Mostra %(count)s altro"
-        },
-        "show_previews": "Mostra anteprime dei messaggi",
-        "sort_by": "Ordina per",
-        "sort_by_activity": "Attività",
-        "sort_by_alphabet": "A-Z",
-        "sort_unread_first": "Mostra prima le stanze con messaggi non letti",
-        "space_menu_label": "Menu di %(spaceName)s",
-        "sublist_options": "Opzioni lista",
-        "suggested_rooms_heading": "Stanze suggerite"
+        "show_less": "Mostra meno"
     },
     "room_settings": {
         "access": {
@@ -2122,8 +2041,6 @@
             "custom_font_description": "Imposta il nome di un font installato nel tuo sistema e %(brand)s proverà ad usarlo.",
             "custom_font_name": "Nome carattere di sistema",
             "custom_font_size": "Usa dimensione personalizzata",
-            "custom_theme_error_downloading": "Errore di scaricamento del tema",
-            "custom_theme_invalid": "Schema del tema non valido.",
             "font_size": "Dimensione carattere",
             "font_size_default": "%(fontSize)s (predefinito)",
             "image_size_default": "Predefinito",
@@ -2376,7 +2293,6 @@
         "send_typing_notifications": "Invia notifiche di scrittura",
         "sessions": {
             "best_security_note": "Per una maggiore sicurezza, verifica le tue sessioni ed esci da quelle che non riconosci o non usi più.",
-            "browser": "Browser",
             "confirm_sign_out": {
                 "one": "Conferma la disconnessione da questo dispositivo",
                 "other": "Conferma la disconnessione da questi dispositivi"
@@ -2425,7 +2341,6 @@
             "no_sessions": "Nessuna sessione trovata.",
             "no_unverified_sessions": "Nessuna sessione non verificata trovata.",
             "no_verified_sessions": "Nessuna sessione verificata trovata.",
-            "os": "Sistema operativo",
             "other_sessions_heading": "Altre sessioni",
             "push_heading": "Notifiche push",
             "push_subheading": "Ricevi notifiche push in questa sessione.",
@@ -2482,13 +2397,11 @@
         "show_stickers_button": "Mostra pulsante adesivi",
         "show_typing_notifications": "Mostra notifiche di scrittura",
         "sidebar": {
-            "metaspaces_favourites_description": "Raggruppa tutte le tue stanze e persone preferite in un unico posto.",
             "metaspaces_home_all_rooms": "Mostra tutte le stanze",
             "metaspaces_home_all_rooms_description": "Mostra tutte le tue stanze nella pagina principale, anche se sono in uno spazio.",
             "metaspaces_home_description": "La pagina principale è utile per avere una panoramica generale.",
             "metaspaces_orphans": "Stanze fuori da uno spazio",
             "metaspaces_orphans_description": "Raggruppa tutte le tue stanze che non fanno parte di uno spazio in un unico posto.",
-            "metaspaces_people_description": "Raggruppa tutte le tue persone in un unico posto.",
             "metaspaces_subsection": "Spazi da mostrare",
             "spaces_explainer": "Gli spazi sono modi per raggruppare stanze e persone. Oltre agli spazi in cui ti trovi, puoi usarne anche altri già integrati.",
             "title": "Barra laterale"
@@ -2505,7 +2418,6 @@
             "audio_output": "Uscita audio",
             "audio_output_empty": "Nessuna uscita audio rilevata",
             "auto_gain_control": "Controllo automatico del guadagno",
-            "connection_section": "Connessione",
             "echo_cancellation": "Cancellazione dell'eco",
             "enable_fallback_ice_server": "Permetti server di chiamata di ripiego (%(server)s)",
             "enable_fallback_ice_server_description": "Si applica solo se il tuo homeserver non ne offre uno. Il tuo indirizzo IP verrebbe condiviso durante una chiamata.",
@@ -2679,12 +2591,6 @@
     },
     "space_settings": {
         "title": "Impostazioni - %(spaceName)s"
-    },
-    "spaces": {
-        "error_no_permission_add_room": "Non hai i permessi per aggiungere stanze a questo spazio",
-        "error_no_permission_add_space": "Non hai i permessi per aggiungere spazi in questo spazio",
-        "error_no_permission_create_room": "Non hai i permessi per creare stanze in questo spazio",
-        "error_no_permission_invite": "Non hai l'autorizzazione di invitare persone in questo spazio"
     },
     "spotlight": {
         "public_rooms": {
@@ -3032,10 +2938,6 @@
             "error_loading": "Impossibile caricare l'evento a cui si è risposto, o non esiste o non hai il permesso di visualizzarlo.",
             "in_reply_to": "<a>In risposta a</a> <pill>",
             "in_reply_to_for_export": "In risposta a <a>questo messaggio</a>"
-        },
-        "scalar_starter_link": {
-            "dialog_description": "Stai per essere portato in un sito di terze parti per autenticare il tuo account da usare con %(integrationsUrl)s. Vuoi continuare?",
-            "dialog_title": "Aggiungi un'integrazione"
         },
         "self_redaction": "Messaggio eliminato",
         "send_state_encrypting": "Crittazione del tuo messaggio…",
@@ -3458,13 +3360,7 @@
         "close_to_view_right_panel": "Chiudi questo widget per vederlo in questo pannello",
         "context_menu": {
             "delete": "Elimina widget",
-            "delete_warning": "L'eliminazione di un widget lo rimuove per tutti gli utenti della stanza. Sei sicuro di eliminare il widget?",
-            "move_left": "Sposta a sinistra",
-            "move_right": "Sposta a destra",
-            "remove": "Rimuovi per tutti",
-            "revoke": "Revoca autorizzazioni",
-            "screenshot": "Scatta una foto",
-            "start_audio_stream": "Avvia stream audio"
+            "delete_warning": "L'eliminazione di un widget lo rimuove per tutti gli utenti della stanza. Sei sicuro di eliminare il widget?"
         },
         "cookie_warning": "Questo widget può usare cookie.",
         "error_hangup_description": "Sei stato disconnesso dalla chiamata. (Errore: %(message)s)",

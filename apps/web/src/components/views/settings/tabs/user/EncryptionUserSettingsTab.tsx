@@ -5,6 +5,7 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
+import { logger } from "matrix-js-sdk/src/logger";
 import React, { type JSX, useState } from "react";
 import { Button, Separator } from "@vector-im/compound-web";
 import ComputerIcon from "@vector-im/compound-design-tokens/assets/web/icons/computer";
@@ -23,7 +24,6 @@ import { type ResetIdentityBodyVariant } from "../../encryption/ResetIdentityBod
 import { RecoveryPanelOutOfSync } from "../../encryption/RecoveryPanelOutOfSync";
 import { useTypedEventEmitterState } from "../../../../../hooks/useEventEmitter";
 import { KeyStoragePanel } from "../../encryption/KeyStoragePanel";
-import { DeleteKeyStoragePanel } from "../../encryption/DeleteKeyStoragePanel";
 import { DeviceListener, CurrentDeviceEvents, type DeviceState } from "../../../../../device-listener";
 import { useKeyStoragePanelViewModel } from "../../../../viewmodels/settings/encryption/KeyStoragePanelViewModel";
 
@@ -38,7 +38,6 @@ import { useKeyStoragePanelViewModel } from "../../../../viewmodels/settings/enc
  *  - "reset_identity_forgot": The panel to show when the user is resetting their identity, in the case where they forgot their recovery key.
  *  - "reset_identity_sync_failed": The panel to show when the user us resetting their identity, in the case where recovery failed.
  *  - "reset_identity_cant_recover": The panel to show when the user is resetting their identity, in the case where they can't use recovery.
- *  - "key_storage_delete": The confirmation page asking if the user really wants to turn off key storage.
  */
 export type State =
     | "main"
@@ -47,8 +46,7 @@ export type State =
     | "reset_identity_compromised"
     | "reset_identity_forgot"
     | "reset_identity_sync_failed"
-    | "reset_identity_cant_recover"
-    | "key_storage_delete";
+    | "reset_identity_cant_recover";
 
 interface Props {
     /**
@@ -86,12 +84,12 @@ export function EncryptionUserSettingsTab({ initialState = "main" }: Readonly<Pr
                     content = (
                         <RecoveryPanelOutOfSync
                             onFinish={() => setState("main")}
-                            onForgotRecoveryKey={() => setState("reset_identity_forgot")}
+                            onForgotRecoveryKey={async () => {
+                                setState(await encryptionSettingsStateForKeyStorageOutOfSyncForgotRecovery());
+                            }}
                             onAccessSecretStorageFailed={async () => {
                                 const needsCrossSigningReset =
-                                    await DeviceListener.sharedInstance().keyStorageOutOfSyncNeedsCrossSigningReset(
-                                        true,
-                                    );
+                                    await DeviceListener.sharedInstance().keyStorageOutOfSyncNeedsCrossSigningReset();
                                 setState(needsCrossSigningReset ? "reset_identity_sync_failed" : "change_recovery_key");
                             }}
                         />
@@ -105,7 +103,7 @@ export function EncryptionUserSettingsTab({ initialState = "main" }: Readonly<Pr
                 default:
                     content = (
                         <>
-                            <KeyStoragePanel onKeyStorageDisableClick={() => setState("key_storage_delete")} />
+                            <KeyStoragePanel />
                             <Separator kind="section" />
                             {/* We only show the "Recovery" panel if key storage is enabled.*/}
                             {isBackupEnabled && (
@@ -145,9 +143,6 @@ export function EncryptionUserSettingsTab({ initialState = "main" }: Readonly<Pr
                     onReset={() => setState("main")}
                 />
             );
-            break;
-        case "key_storage_delete":
-            content = <DeleteKeyStoragePanel onFinish={() => setState("main")} />;
             break;
     }
 
@@ -208,7 +203,7 @@ function SetUpEncryptionPanel({ onFinish }: SetUpEncryptionPanelProps): JSX.Elem
                 Icon={ComputerIcon}
                 onClick={() => {
                     const { finished } = Modal.createDialog(SetupEncryptionDialog);
-                    finished.then(onFinish);
+                    void finished.then(onFinish);
                 }}
             >
                 {_t("settings|encryption|device_not_verified_button")}
@@ -243,4 +238,24 @@ function IdentityNeedsResetNoticePanel({ onContinue }: Readonly<IdentityNeedsRes
             </div>
         </SettingsSection>
     );
+}
+
+/**
+ * Calculate the correct state for the Encryption Settings after the user clicks "Forgot recovery key" on a
+ * "key storage out of sync" toast or panel.
+ */
+export async function encryptionSettingsStateForKeyStorageOutOfSyncForgotRecovery(): Promise<State> {
+    const deviceListener = DeviceListener.sharedInstance();
+    const needsCrossSigningReset = await deviceListener.keyStorageOutOfSyncNeedsCrossSigningReset();
+    if (needsCrossSigningReset) {
+        logger.info(
+            "Key storage is out of sync, user forgot recovery key, and we are missing some identity keys. Entering reset identity flow.",
+        );
+        return "reset_identity_forgot";
+    } else {
+        logger.info(
+            "Key storage is out of sync, user forgot recovery key, but we have identity keys. Entering change recovery flow.",
+        );
+        return "change_recovery_key";
+    }
 }

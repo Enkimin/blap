@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { expect, type JSHandle, type Page } from "@playwright/test";
+import { expect, test, type JSHandle, type Page } from "@playwright/test";
 import { type ICreateRoomOpts, type MatrixClient } from "matrix-js-sdk/src/matrix";
 
 import type {
@@ -51,7 +51,7 @@ export async function createBot(
     botClient.setCredentials(credentials);
     // Backup is prepared in the background. Poll until it is ready.
     const botClientHandle = await botClient.prepareClient();
-    let expectedBackupVersion: string;
+    let expectedBackupVersion: string | null;
     await expect
         .poll(async () => {
             expectedBackupVersion = await botClientHandle.evaluate((cli) =>
@@ -63,7 +63,7 @@ export async function createBot(
 
     const recoveryKey = await botClient.getRecoveryKey();
 
-    return { botClient, recoveryKey, expectedBackupVersion };
+    return { botClient, recoveryKey, expectedBackupVersion: expectedBackupVersion! };
 }
 
 /**
@@ -98,13 +98,15 @@ export async function waitForVerificationRequest(client: Client): Promise<JSHand
 export function handleSasVerification(verifier: JSHandle<Verifier>): Promise<EmojiMapping[]> {
     return verifier.evaluate((verifier) => {
         const event = verifier.getShowSasCallbacks();
-        if (event) return event.sas.emoji;
+        if (event) {
+            return event.sas.emoji!;
+        }
 
         return new Promise<EmojiMapping[]>((resolve) => {
             const onShowSas = (event: ShowSasCallbacks) => {
                 verifier.off("show_sas" as VerifierEvent, onShowSas);
                 void event.confirm();
-                resolve(event.sas.emoji);
+                resolve(event.sas.emoji!);
             };
 
             verifier.on("show_sas" as VerifierEvent, onShowSas);
@@ -117,24 +119,24 @@ export function handleSasVerification(verifier: JSHandle<Verifier>): Promise<Emo
  */
 export async function checkDeviceIsCrossSigned(app: ElementAppPage): Promise<void> {
     const { userId, deviceId, keys } = await app.client.evaluate(async (cli: MatrixClient) => {
-        const deviceId = cli.getDeviceId();
-        const userId = cli.getUserId();
+        const deviceId = cli.getDeviceId()!;
+        const userId = cli.getSafeUserId();
         const keys = await cli.downloadKeysForUsers([userId]);
 
         return { userId, deviceId, keys };
     });
 
     // there should be three cross-signing keys
-    expect(keys.master_keys[userId]).toHaveProperty("keys");
-    expect(keys.self_signing_keys[userId]).toHaveProperty("keys");
-    expect(keys.user_signing_keys[userId]).toHaveProperty("keys");
+    expect(keys.master_keys![userId]).toHaveProperty("keys");
+    expect(keys.self_signing_keys![userId]).toHaveProperty("keys");
+    expect(keys.user_signing_keys![userId]).toHaveProperty("keys");
 
     // and the device should be signed by the self-signing key
-    const selfSigningKeyId = Object.keys(keys.self_signing_keys[userId].keys)[0];
+    const selfSigningKeyId = Object.keys(keys.self_signing_keys![userId].keys)[0];
 
     expect(keys.device_keys[userId][deviceId]).toBeDefined();
 
-    const myDeviceSignatures = keys.device_keys[userId][deviceId].signatures[userId];
+    const myDeviceSignatures = keys.device_keys[userId][deviceId].signatures![userId];
     expect(myDeviceSignatures[selfSigningKeyId]).toBeDefined();
 }
 
@@ -190,7 +192,7 @@ export async function checkDeviceIsConnectedKeyBackup(
     // We have a key backup
     expect(backupInfo).toBeDefined();
     // The key backup version is as expected
-    expect(backupInfo.version).toBe(expectedBackupVersion);
+    expect(backupInfo!.version).toBe(expectedBackupVersion);
     // The active backup version is as expected
     expect(activeBackupVersion).toBe(expectedBackupVersion);
     // The backup key is stored in 4S
@@ -211,19 +213,19 @@ export async function logIntoElement(page: Page, credentials: Credentials) {
     await page.goto("/#/login");
 
     await page.getByRole("textbox", { name: "Username" }).fill(credentials.userId);
-    await page.getByPlaceholder("Password").fill(credentials.password);
+    await page.getByPlaceholder("Password").fill(credentials.password!);
     await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 /**
- * Fill in the login form in Element with the given creds, and then complete the `CompleteSecurity` step, using the
- * given recovery key. (Normally this will verify the new device using the secrets from 4S.)
+ * Complete the `CompleteSecurity` step that happens after login, using the given recovery key.
+ * (Normally this will verify the new device using the secrets from 4S.)
  *
  * Afterwards, waits for the application to redirect to the home page.
+ *
+ * This is normally useful after a call to {@link logIntoElement} or {@link logInAccountMas}.
  */
-export async function logIntoElementAndVerify(page: Page, credentials: Credentials, recoveryKey: string) {
-    await logIntoElement(page, credentials);
-
+export async function verifyAfterLogin(page: Page, recoveryKey: string) {
     await page.locator(".mx_AuthPage").getByRole("button", { name: "Use recovery key" }).click();
 
     const useSecurityKey = page.locator(".mx_Dialog").getByRole("button", { name: "Use recovery key" });
@@ -258,7 +260,13 @@ export async function logOutOfElement(page: Page, discardKeys: boolean = false) 
     if (discardKeys) {
         await page.getByRole("button", { name: "Remove this device anyway" }).click();
     } else {
-        await page.locator(".mx_Dialog .mx_QuestionDialog").getByRole("button", { name: "Remove this device" }).click();
+        // Plain confirmation if there is another verified device, recovery key reminder if this is the only one.
+        // Scope to the dialog by its heading: the settings dialog behind it has a "Remove this device" button too.
+        await page
+            .getByRole("dialog")
+            .filter({ has: page.getByRole("heading", { name: /remov(e|ing) this device/ }) })
+            .getByRole("button", { name: /^(Remove this device|Continue to remove this device)$/ })
+            .click();
     }
 
     // Wait for the welcome page to load
@@ -310,22 +318,23 @@ export async function doTwoWaySasVerification(page: Page, verifier: JSHandle<Ver
  * Returns the recovery key
  */
 export async function enableKeyBackup(app: ElementAppPage): Promise<string> {
-    const encryptionTab = await app.settings.openUserSettings("Encryption");
+    return await test.step("enableKeyBackup", async () => {
+        const encryptionTab = await app.settings.openUserSettings("Encryption");
 
-    const keyStorageToggle = encryptionTab.getByRole("switch", { name: "Allow key storage" });
-    if (!(await keyStorageToggle.isChecked())) {
-        await encryptionTab.getByRole("switch", { name: "Allow key storage" }).click();
-    }
+        const keyStorageToggle = encryptionTab.getByRole("switch", { name: "Allow key storage" });
+        if (!(await keyStorageToggle.isChecked())) {
+            await encryptionTab.getByRole("switch", { name: "Allow key storage" }).click();
+        }
 
-    await encryptionTab.getByRole("button", { name: "Get recovery key" }).click();
-    await encryptionTab.getByRole("button", { name: "Continue" }).click();
+        await encryptionTab.getByRole("button", { name: "Create recovery key" }).click();
 
-    const recoveryKey = await encryptionTab.getByTestId("recoveryKey").innerText();
-    await encryptionTab.getByRole("button", { name: "Continue" }).click();
-    await encryptionTab.getByRole("textbox").fill(recoveryKey);
-    await encryptionTab.getByRole("button", { name: "Finish set up" }).click();
-    await app.settings.closeDialog();
-    return recoveryKey;
+        const recoveryKey = await encryptionTab.getByTestId("recoveryKey").innerText();
+        await encryptionTab.getByRole("button", { name: "Continue" }).click();
+        await encryptionTab.getByRole("textbox").fill(recoveryKey);
+        await encryptionTab.getByRole("button", { name: "Finish set up" }).click();
+        await app.settings.closeDialog();
+        return recoveryKey;
+    });
 }
 
 /**
@@ -338,8 +347,14 @@ export async function disableKeyBackup(app: ElementAppPage): Promise<void> {
     const keyStorageToggle = encryptionTab.getByRole("switch", { name: "Allow key storage" });
     if (await keyStorageToggle.isChecked()) {
         await encryptionTab.getByRole("switch", { name: "Allow key storage" }).click();
-        await encryptionTab.getByRole("button", { name: "Delete key storage" }).click();
-        await expect(encryptionTab.getByRole("switch", { name: "Allow key storage" })).toBeVisible();
+        // Stacked dialogs share a title id, so locate this one by its heading rather than its accessible name
+        const dialog = app.page.getByRole("dialog").filter({
+            has: app.page.getByRole("heading", { name: "Are you sure you want to delete key storage?" }),
+        });
+        await dialog.getByRole("button", { name: "Delete" }).click();
+        // The dialog stays open until key storage has been deleted
+        await expect(dialog).toBeHidden();
+        await expect(keyStorageToggle).not.toBeChecked();
 
         // Wait for the update to account data to stick
         await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -379,7 +394,7 @@ export async function completeCreateSecretStorageDialog(
     // the step is quite quick, and playwright can miss it, so we can't test for it.
     if (opts && Object.hasOwn(opts, "accountPassword")) {
         await expect(currentDialogLocator.getByRole("heading", { name: "Setting up keys" })).toBeVisible();
-        await page.getByPlaceholder("Password").fill(opts!.accountPassword);
+        await page.getByPlaceholder("Password").fill(opts!.accountPassword!);
         await currentDialogLocator.getByRole("button", { name: "Continue" }).click();
     }
 
@@ -406,6 +421,7 @@ export async function copyAndContinue(page: Page) {
  * @param opts - other options for the createRoom call
  *
  * @returns a promise which resolves to the room ID
+ * @see createSharedEncryptedRoomWithUser
  */
 export async function createSharedRoomWithUser(
     app: ElementAppPage,
@@ -421,6 +437,32 @@ export async function createSharedRoomWithUser(
     await expect(app.page.getByText(" joined the room", { exact: false })).toBeVisible();
 
     return roomId;
+}
+
+/**
+ * Create a shared, encrypted room with the given user, and wait for them to join
+ *
+ * @param other - UserID of the other user
+ * @param opts - other options for the createRoom call
+ *
+ * @returns a promise which resolves to the room ID
+ * @see createSharedRoomWithUser
+ */
+export async function createSharedEncryptedRoomWithUser(
+    app: ElementAppPage,
+    other: string,
+    opts: Omit<ICreateRoomOpts, "invite"> = { name: "TestRoom" },
+): Promise<string> {
+    opts = structuredClone(opts);
+    opts.initial_state ??= [];
+    opts.initial_state.push({
+        type: "m.room.encryption",
+        state_key: "",
+        content: {
+            algorithm: "m.megolm.v1.aes-sha2",
+        },
+    });
+    return createSharedRoomWithUser(app, other, opts);
 }
 
 /**
@@ -440,7 +482,11 @@ export async function sendMessageInCurrentRoom(page: Page, message: string): Pro
  * @param isEncrypted - Whether the room should be encrypted
  */
 export async function createRoom(page: Page, roomName: string, isEncrypted: boolean): Promise<void> {
-    await page.getByRole("navigation", { name: "Room list" }).getByRole("button", { name: "New conversation" }).click();
+    await page
+        .getByRole("navigation", { name: "Room list" })
+        .getByLabel("Room options")
+        .getByRole("button", { name: "New" })
+        .click();
     await page.getByRole("menuitem", { name: "New room" }).click();
 
     const dialog = page.locator(".mx_Dialog");
@@ -525,7 +571,7 @@ export const verifyApp = async (
 
     // Navigate to the DM created by Alice and accept the invite
     const oldRoomId = await bobElementApp.getCurrentRoomIdFromUrl();
-    await bobElementApp.viewRoomByName(aliceDisplayName);
+    await bobElementApp.viewInvitedRoomByName(aliceDisplayName);
     await bobElementApp.page.getByRole("button", { name: "Start chatting" }).click();
 
     // Bob accepts the verification request.
@@ -568,7 +614,7 @@ export async function createSecondBotDevice(page: Page, homeserver: HomeserverIn
         bootstrapSecretStorage: false,
         bootstrapCrossSigning: false,
     });
-    bobSecondDevice.setCredentials(await homeserver.loginUser(bob.credentials.userId, bob.credentials.password));
+    bobSecondDevice.setCredentials(await homeserver.loginUser(bob.credentials!.userId, bob.credentials!.password!));
     await bobSecondDevice.prepareClient();
     return bobSecondDevice;
 }
@@ -611,7 +657,7 @@ export async function waitForDevices(
             for (let i = 0; i < 10; ++i) {
                 const userDeviceMap = await cli.getCrypto()?.getUserDeviceInfo([userId], true);
                 const deviceMap = userDeviceMap?.get(userId);
-                if (deviceMap.size === expectedNumberOfDevices) return true;
+                if (deviceMap?.size === expectedNumberOfDevices) return true;
                 await new Promise((r) => setTimeout(r, 500));
             }
             return false;

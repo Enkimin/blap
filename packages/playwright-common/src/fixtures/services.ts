@@ -84,7 +84,6 @@ export interface Services {
 
 export const test = base.extend<TestFixtures, WorkerOptions & Services>({
     logger: [
-        // eslint-disable-next-line no-empty-pattern
         async ({}, use) => {
             const logger = new Logger();
             await use(logger);
@@ -92,7 +91,6 @@ export const test = base.extend<TestFixtures, WorkerOptions & Services>({
         { scope: "worker" },
     ],
     network: [
-        // eslint-disable-next-line no-empty-pattern
         async ({}, use) => {
             const network = await new Network().start();
             await use(network);
@@ -128,8 +126,9 @@ export const test = base.extend<TestFixtures, WorkerOptions & Services>({
 
     synapseConfig: [{}, { scope: "worker" }],
     _homeserver: [
-        async ({ logger }, use) => {
-            const container = new SynapseContainer().withLogConsumer(logger.getConsumer("synapse"));
+        async ({}, use) => {
+            // The log consumer is attached by `homeserver`, as testcontainers only keeps the last one registered.
+            const container = new SynapseContainer();
             await use(container);
         },
         { scope: "worker" },
@@ -152,7 +151,6 @@ export const test = base.extend<TestFixtures, WorkerOptions & Services>({
         { scope: "worker" },
     ],
     mas: [
-        // eslint-disable-next-line no-empty-pattern
         async ({}, use) => {
             // we stub the mas fixture to allow `homeserver` to depend on it to ensure
             // when it is specified by `masHomeserver` it is started before the homeserver
@@ -165,7 +163,13 @@ export const test = base.extend<TestFixtures, WorkerOptions & Services>({
         homeserver.setRequest(request);
         await logger.onTestStarted(context);
         await use(context);
+        try {
+            await homeserver.onTestFinished(testInfo);
+        } catch (e) {
+            // The test itself passed, so the logger would not attach the logs which explain this failure
+            await logger.attachLogs(testInfo);
+            throw e;
+        }
         await logger.onTestFinished(testInfo);
-        await homeserver.onTestFinished(testInfo);
     },
 });

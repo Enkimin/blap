@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, useContext } from "react";
 import { EventType, M_BEACON_INFO, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import { DateSeparatorView, useCreateAutoDisposedViewModel } from "@element-hq/web-shared-components";
@@ -19,6 +19,7 @@ import { _t } from "../../../languageHandler";
 import NewRoomIntro from "../../views/rooms/NewRoomIntro";
 import GenericEventListSummary from "../../views/elements/GenericEventListSummary";
 import { DateSeparatorViewModel } from "../../../viewmodels/room/timeline/DateSeparatorViewModel";
+import { SDKContext } from "../../../contexts/SDKContext.ts";
 
 // Wrap initial room creation events into a GenericEventListSummary
 // Grouping only events sent by the same user that sent the `m.room.create` and only until
@@ -28,7 +29,10 @@ import { DateSeparatorViewModel } from "../../../viewmodels/room/timeline/DateSe
  * Creates and auto-disposes the DateSeparatorViewModel for creation-group rendering.
  */
 function DateSeparatorWrapper({ roomId, ts }: { roomId: string; ts: number }): ReactNode {
-    const vm = useCreateAutoDisposedViewModel(() => new DateSeparatorViewModel({ roomId, ts }));
+    const sdkContext = useContext(SDKContext);
+    const vm = useCreateAutoDisposedViewModel(
+        () => new DateSeparatorViewModel({ roomId, ts, roomViewStore: sdkContext.roomViewStore }),
+    );
     return <DateSeparatorView vm={vm} className="mx_TimelineSeparator" />;
 }
 
@@ -128,14 +132,13 @@ export class CreationGrouper extends BaseGrouper {
         // Get sender profile from the latest event in the summary as the m.room.create doesn't contain one
         const ev = this.events[this.events.length - 1].event;
 
-        let summaryText: string;
-        const roomId = ev.getRoomId();
-        const creator = ev.sender?.name ?? ev.getSender();
-        if (roomId && DMRoomMap.shared().getUserIdForRoomId(roomId)) {
-            summaryText = _t("timeline|creation_summary_dm", { creator });
-        } else {
-            summaryText = _t("timeline|creation_summary_room", { creator });
-        }
+        const getSummaryText = (): string => {
+            const roomId = ev.getRoomId();
+            const creator = ev.sender?.name ?? ev.getSender();
+            return roomId && DMRoomMap.shared().getUserIdForRoomId(roomId)
+                ? _t("timeline|creation_summary_dm", { creator })
+                : _t("timeline|creation_summary_room", { creator });
+        };
 
         ret.push(<NewRoomIntro key="newroomintro" />);
 
@@ -145,7 +148,7 @@ export class CreationGrouper extends BaseGrouper {
                 events={this.events.map((e) => e.event)}
                 onToggle={panel.onHeightChanged} // Update scroll state
                 summaryMembers={ev.sender ? [ev.sender] : undefined}
-                summaryText={summaryText}
+                getSummaryText={getSummaryText}
                 layout={this.panel.props.layout}
             >
                 {eventTiles}

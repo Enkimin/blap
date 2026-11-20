@@ -11,7 +11,10 @@ import { constructWidgetPermissions } from "./utils/constructWidgetPermissions";
 import { matchPattern } from "./utils/matchPattern";
 import { name as ModuleName } from "../package.json";
 
-/** Subset of {@link WidgetLifecycleApi} used by the module for registration only. */
+/**
+ * Subset of {@link WidgetLifecycleApi} used by the module for registration only.
+ * @internal
+ */
 export type WidgetLifecycleApiAdapter = Pick<
     WidgetLifecycleApi,
     "registerPreloadApprover" | "registerIdentityApprover" | "registerCapabilitiesApprover"
@@ -24,7 +27,7 @@ type ModuleApi = Pick<Api, "config" | "widgetLifecycle">;
  * requests based on URL-pattern rules defined in config.json.
  */
 export default class WidgetLifecycleModule implements Module {
-    public static readonly moduleApiVersion = "^1.10.0";
+    public static readonly moduleApiVersion = "^1.10.0 || ^2.0.0";
 
     private config: WidgetLifecycleModuleConfig = {};
 

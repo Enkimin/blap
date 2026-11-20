@@ -25,6 +25,7 @@ export enum RightPanelPhases {
     Timeline = "Timeline",
     Extensions = "Extensions",
     Bridges = "Bridges", // Yap reskin: static bridge info panel
+    DocumentViewer = "DocumentViewer",
 
     // Thread stuff
     ThreadView = "ThreadView",

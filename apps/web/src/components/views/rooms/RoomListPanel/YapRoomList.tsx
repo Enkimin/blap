@@ -23,12 +23,11 @@ import DMRoomMap from "../../../../utils/DMRoomMap";
 import RoomAvatar from "../../avatars/RoomAvatar";
 import MemberAvatar from "../../avatars/MemberAvatar";
 import AudioIcon from "@vector-im/compound-design-tokens/assets/web/icons/audio";
-import { SdkContextClass } from "../../../../contexts/SDKContext";
+import { SDKContextClass } from "../../../../contexts/SDKContextClass";
 import { RoomNotificationStateStore } from "../../../../stores/notifications/RoomNotificationStateStore";
 import { NotificationLevel } from "../../../../stores/notifications/NotificationLevel";
 import { UPDATE_EVENT } from "../../../../stores/AsyncStore";
 import { useCall, useParticipatingMembers } from "../../../../hooks/useCall";
-import SpaceStore from "../../../../stores/spaces/SpaceStore";
 import {
     setPendingBlapThreadFocus,
     getBlapCenteredThreadId,
@@ -48,7 +47,7 @@ function currentRooms(): Room[] {
     // members (the sync "heroes" + self) are known at that moment, so DMs with
     // everyone else were missing until the next space switch — the "DM section caps
     // at 6 in random order" bug.
-    const spaceKey = SpaceStore.instance.activeSpace;
+    const spaceKey = SDKContextClass.instance.spaceStore.activeSpace;
     return RoomListStoreV3.instance.getSortedRooms().filter((room) => {
         const m = room.getMyMembership();
         // Invites bypass the space filter entirely: a brand-new invite is not a child
@@ -56,7 +55,7 @@ function currentRooms(): Room[] {
         // member of the current space), so pending invites were completely invisible
         // while a space was selected — exactly how a new chat request got missed.
         if (m === KnownMembership.Invite) return true;
-        return m === KnownMembership.Join && SpaceStore.instance.isRoomInSpace(spaceKey, room.roomId);
+        return m === KnownMembership.Join && SDKContextClass.instance.spaceStore.isRoomInSpace(spaceKey, room.roomId);
     });
 }
 
@@ -510,7 +509,7 @@ function ThreadRow({ room, thread }: { room: Room; thread: Thread }): JSX.Elemen
     const onClick = (): void => {
         // Already viewing this channel: RoomView is mounted, center directly
         // (viewRoom would uncenter, and a same-room ViewRoom may not re-emit).
-        if (thread.rootEvent && SdkContextClass.instance.roomViewStore.getRoomId() === room.roomId) {
+        if (thread.rootEvent && SDKContextClass.instance.roomViewStore.getRoomId() === room.roomId) {
             defaultDispatcher.dispatch({ action: "blap_center_thread", event: thread.rootEvent });
             return;
         }
@@ -557,7 +556,7 @@ function InviteRow({ room }: { room: Room }): JSX.Element {
 export function YapRoomList(): JSX.Element {
     const [rooms, setRooms] = useState<Room[]>(currentRooms);
     const [activeRoomId, setActiveRoomId] = useState<string | null>(() =>
-        SdkContextClass.instance.roomViewStore.getRoomId(),
+        SDKContextClass.instance.roomViewStore.getRoomId(),
     );
     const [, setTick] = useState(0);
     const dragId = useRef<string | null>(null);
@@ -583,7 +582,7 @@ export function YapRoomList(): JSX.Element {
     }, []);
 
     useEffect(() => {
-        const rvs = SdkContextClass.instance.roomViewStore;
+        const rvs = SDKContextClass.instance.roomViewStore;
         const onActive = (): void => setActiveRoomId(rvs.getRoomId());
         rvs.on(UPDATE_EVENT, onActive);
         return () => {
@@ -602,10 +601,10 @@ export function YapRoomList(): JSX.Element {
         };
     }, []);
 
-    const activeSpaceRoom = SpaceStore.instance.activeSpaceRoom;
+    const activeSpaceRoom = SDKContextClass.instance.spaceStore.activeSpaceRoom;
     // Use the active space KEY (not the room id) so manual ordering also works in
     // Home and other meta-spaces, where activeSpaceRoom is null.
-    const spaceId = SpaceStore.instance.activeSpace;
+    const spaceId = SDKContextClass.instance.spaceStore.activeSpace;
 
     // DMs live in Home only. Inside a real space the whole Direct Messages section is
     // gone (the "DM partner is a space member" heuristic put a DM list in every
@@ -823,7 +822,7 @@ export function YapRoomList(): JSX.Element {
     };
 
     useEffect(() => {
-        const space = SpaceStore.instance.activeSpaceRoom;
+        const space = SDKContextClass.instance.spaceStore.activeSpaceRoom;
         if (!space) return;
         if (localStorage.getItem(seenKey(space.roomId)) === null) {
             markRoomsSeen(space.roomId, spaceChildRoomIds(space));
@@ -845,9 +844,9 @@ export function YapRoomList(): JSX.Element {
             setRooms(currentRooms());
             setTick((t) => t + 1);
         };
-        SpaceStore.instance.on(spaceId, update);
+        SDKContextClass.instance.spaceStore.on(spaceId, update);
         return () => {
-            SpaceStore.instance.off(spaceId, update);
+            SDKContextClass.instance.spaceStore.off(spaceId, update);
         };
     }, [spaceId]);
 

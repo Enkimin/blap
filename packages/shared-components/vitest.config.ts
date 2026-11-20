@@ -6,16 +6,18 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { defineConfig } from "vitest/config";
-import path from "node:path";
+import type { BrowserCommand } from "vitest/node";
 import { fileURLToPath } from "node:url";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { storybookVis } from "storybook-addon-vis/vitest-plugin";
-import { playwright, PlaywrightProviderOptions } from "@vitest/browser-playwright";
+import { playwright, type PlaywrightProviderOptions } from "@vitest/browser-playwright";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
+import react from "@vitejs/plugin-react";
+import path from "node:path";
 
 import rootConfig from "../../vitest.config";
 
-const dirname = typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+const viewport = { width: 960, height: 720 };
 
 const commonContextOptions: PlaywrightProviderOptions["contextOptions"] = {
     reducedMotion: "reduce",
@@ -23,11 +25,23 @@ const commonContextOptions: PlaywrightProviderOptions["contextOptions"] = {
     colorScheme: "light",
     // Disable font smoothing for consistent rendering
     deviceScaleFactor: 1,
+    viewport,
 };
 
 const commonLaunchOptions = {
     // Options to try to make font rendering more consistent
     args: ["--font-render-hinting=none", "--disable-font-subpixel-positioning", "--disable-lcd-text"],
+};
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Move the real pointer to the bottom-right corner of the page, outside the test iframe,
+ * so that nothing a test renders is hovered unless the test hovers it itself.
+ */
+const parkPointer: BrowserCommand = async ({ page }) => {
+    const size = page.viewportSize();
+    if (size) await page.mouse.move(size.width - 1, size.height - 1);
 };
 
 export default defineConfig({
@@ -39,6 +53,11 @@ export default defineConfig({
             reporter: [["lcov", { projectRoot: "../../" }]],
         },
         reporters: rootConfig.test?.reporters,
+        onConsoleLog(log: string): boolean | void {
+            // Suppress the i18n language-loading log; it fires on every
+            // setLanguage() call in setup and adds noise to test output.
+            if (log.startsWith("Loading language from")) return false;
+        },
         environment: "node",
         pool: "threads",
         globals: false,
@@ -49,7 +68,7 @@ export default defineConfig({
                     // The plugin will run tests for the stories defined in your Storybook config
                     // See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
                     storybookTest({
-                        configDir: path.join(dirname, ".storybook"),
+                        configDir: path.resolve(__dirname, "./.storybook"),
                         storybookScript: "storybook --ci",
                         tags: {
                             exclude: ["skip-test"],
@@ -78,6 +97,7 @@ export default defineConfig({
                                 : undefined,
                         }),
                         instances: [{ browser: "chromium" }],
+                        viewport,
                     },
                     setupFiles: [".storybook/vitest.setup.ts"],
                 },
@@ -98,6 +118,7 @@ export default defineConfig({
                             launchOptions: commonLaunchOptions,
                         }),
                         instances: [{ browser: "chromium" }],
+                        commands: { parkPointer },
                     },
                     setupFiles: ["src/test/setupTests.ts"],
                 },
@@ -116,11 +137,21 @@ export default defineConfig({
             "vite-plugin-node-polyfills/shims/process",
             "@vector-im/compound-design-tokens/assets/web/icons",
             "storybook/preview-api",
+            // The room-list view pulls in a heavy dnd-kit + react-virtuoso graph. If these are left to
+            // runtime discovery, the browser-mode dep optimizer can re-bundle mid-run and reload the page,
+            // which fails the in-flight setupTests.ts import for the room-list unit suites. Pre-bundle the
+            // whole graph up front so the optimizer never needs to re-run while tests are loading.
+            "@dnd-kit/abstract",
+            "@dnd-kit/abstract/modifiers",
+            "@dnd-kit/dom",
+            "@dnd-kit/react",
+            "react-virtuoso",
         ],
     },
     resolve: {
         alias: {
-            "@test-utils": path.resolve(__dirname, "./src/test/utils/index.tsx"),
+            "@test-utils": fileURLToPath(import.meta.resolve("./src/test/utils/index.tsx")),
         },
     },
+    plugins: [react()],
 });

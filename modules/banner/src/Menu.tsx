@@ -6,13 +6,13 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import { type FC, type JSX, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import styled, { useTheme } from "styled-components";
 import { InlineSpinner } from "@vector-im/compound-web";
 import { type Api } from "@element-hq/element-web-module-api";
 
-import { type StaticConfig } from "./config";
+import { type MenuConfig, type StaticConfig } from "./config";
 import Logo from "./Logo.tsx";
 import TriggerIcon from "./trigger.svg?react";
 
@@ -49,7 +49,7 @@ const Trigger = styled.button`
     width: ${({ theme }): string => theme.triggerWidth};
 
     &:hover,
-    &:focus {
+    &:focus-visible {
         background-color: ${({ theme }): string => theme.triggerBackgroundColorHover};
         color: ${({ theme }): string => theme.triggerColorContrast};
     }
@@ -79,7 +79,7 @@ const CloseButton = styled.button`
     border-radius: 8px;
 
     &:hover,
-    &:focus {
+    &:focus-visible {
         background-color: ${({ theme }): string => theme.menuButtonBackgroundColorHover};
     }
 
@@ -100,7 +100,7 @@ const CategoryHeading = styled.h2`
 
 const LinkButton = styled.a`
     font-size: 14px;
-    color: var(--cpd-color-text-action-primary);
+    color: ${({ theme }): string => theme.menuButtonColor};
     font-weight: var(--cpd-font-weight-medium);
     display: flex;
     border-radius: 8px;
@@ -108,11 +108,11 @@ const LinkButton = styled.a`
     align-items: center;
 
     &:link {
-        color: var(--cpd-color-text-action-primary);
+        color: inherit;
     }
 
     &:hover,
-    &:focus {
+    &:focus-visible {
         background-color: ${({ theme }): string => theme.menuButtonBackgroundColorHover};
     }
 
@@ -152,14 +152,17 @@ const Overlay = styled(motion.div)`
     left: 0;
 `;
 
+type Data = Omit<StaticConfig, keyof MenuConfig>;
+
 interface Props {
     api: Api;
-    config: StaticConfig | Error | null; // null for loading
+    config: MenuConfig;
+    data: Data | Error | null; // null for loading
     fallbackLogoUrl: string;
 }
 
 const Category: FC<{
-    data: StaticConfig["categories"][number];
+    data: Data["categories"][number];
 }> = ({ data }) => {
     return (
         <div>
@@ -173,26 +176,33 @@ const Category: FC<{
     );
 };
 
-const Menu: FC<Props> = ({ api, config, fallbackLogoUrl }) => {
+const Menu: FC<Props> = ({ api, config, data, fallbackLogoUrl }) => {
     const theme = useTheme();
     const width = parseInt(theme.menuWidth.slice(0, -2), 10);
     const [open, setOpen] = useState(false);
 
     let content: JSX.Element;
-    let logoUrl = fallbackLogoUrl;
-    if (config instanceof Error) {
+    let logoJsx: JSX.Element = (
+        <Logo
+            src={config.logo_url ?? fallbackLogoUrl}
+            height={config.logo_height !== undefined ? `${config.logo_height}px` : undefined}
+            api={api}
+        />
+    );
+    if (config.logo_href) {
+        logoJsx = <a href={config.logo_href}>{logoJsx}</a>;
+    }
+
+    if (data instanceof Error) {
         content = <CentredContainer>{api.i18n.translate("univention_error")}</CentredContainer>;
-    } else if (config) {
+    } else if (data) {
         content = (
             <>
-                {config.categories.map((category) => (
+                {data.categories.map((category) => (
                     <Category key={category.name} data={category} />
                 ))}
             </>
         );
-        if (config.logo_url) {
-            logoUrl = config.logo_url;
-        }
     } else {
         content = (
             <CentredContainer>
@@ -231,7 +241,7 @@ const Menu: FC<Props> = ({ api, config, fallbackLogoUrl }) => {
                             >
                                 <Dialog.Title>
                                     <SidebarHeading>
-                                        <Logo api={api} src={logoUrl} />
+                                        {logoJsx}
                                         <Dialog.Close asChild>
                                             <CloseButton
                                                 aria-label={api.i18n.translate("close_label")}

@@ -1,0 +1,10 @@
+/home/enki/git/element rework/element-web/apps/desktop/.hak/matrix-seshat/x86_64-unknown-linux-gnu/build/target/release/deps/bitpacking-3035a3e929ebedc1.d: /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/lib.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros_simple.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/bitpacker4x.rs
+
+/home/enki/git/element rework/element-web/apps/desktop/.hak/matrix-seshat/x86_64-unknown-linux-gnu/build/target/release/deps/libbitpacking-3035a3e929ebedc1.rlib: /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/lib.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros_simple.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/bitpacker4x.rs
+
+/home/enki/git/element rework/element-web/apps/desktop/.hak/matrix-seshat/x86_64-unknown-linux-gnu/build/target/release/deps/libbitpacking-3035a3e929ebedc1.rmeta: /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/lib.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros_simple.rs /home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/bitpacker4x.rs
+
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/lib.rs:
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros.rs:
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/macros_simple.rs:
+/home/enki/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bitpacking-0.8.4/src/bitpacker4x.rs:

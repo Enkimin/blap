@@ -26,7 +26,13 @@ on:
                 type: boolean
                 required: false
                 default: false
-                description: "A boolean to skip the playwright check itself while still creating the passing check. Useful when only running in Merge Queues."
+                description: "A boolean to skip everything while still creating the passing check. Useful when only running in Merge Queues."
+
+            skip-desktop:
+                type: boolean
+                required: false
+                default: false
+                description: "A boolean to skip building & testing Element Desktop."
 
             matrix-js-sdk-sha:
                 type: string
@@ -44,12 +50,13 @@ env:
     NUM_RUNNERS: ${{ github.event_name == 'schedule' && 1 || 4 }}
     NX_DEFAULT_OUTPUT_STYLE: stream-without-prefixes
 
-permissions: {} # No permissions required
+permissions:
+    contents: read
 
 jobs:
     prepare:
         name: "Build Element Web"
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         if: inputs.skip != true
         outputs:
             num-runners: ${{ env.NUM_RUNNERS }}
@@ -62,22 +69,25 @@ jobs:
             run-modules: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'A-Modules') }}
         steps:
             - name: Checkout code
-              uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   repository: element-hq/element-web
                   persist-credentials: false
 
-            - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-            - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+            - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
               with:
-                  cache: "pnpm"
-                  node-version: "lts/*"
+                  cache: true
+                  install: false
 
             - name: Fetch layered build
+              id: layered
               env:
                   # tell layered.sh to check out the right sha of the JS-SDK & EW, if they were given one
                   JS_SDK_GITHUB_BASE_REF: ${{ inputs.matrix-js-sdk-sha }}
-              run: scripts/layered.sh
+              run: |
+                  ./scripts/layered.sh
+                  VERSION=$(scripts/get-version-from-git.sh)
+                  echo "version=${VERSION}" >> $GITHUB_OUTPUT
 
             - name: Copy config
               working-directory: apps/web
@@ -86,8 +96,9 @@ jobs:
             - name: Build
               env:
                   CI_PACKAGE: true
+                  VERSION: ${{ steps.layered.outputs.version }}
               working-directory: apps/web
-              run: VERSION=$(scripts/get-version-from-git.sh) pnpm run build
+              run: pnpm run build
 
             - name: Upload Artifact
               uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -109,11 +120,12 @@ jobs:
         name: "Run Tests [${{ matrix.project }}] ${{ matrix.runner }}/${{ needs.prepare.outputs.num-runners }}"
         needs: prepare
         if: needs.prepare.outputs.skip == 'false'
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         permissions:
             actions: read
             issues: read
             pull-requests: read
+            contents: read
         strategy:
             fail-fast: false
             matrix:
@@ -138,26 +150,22 @@ jobs:
                     - runAllTests: false
                       project: Pinecone
         steps:
-            - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   persist-credentials: false
                   repository: element-hq/element-web
 
             - name: 📥 Download artifact
-              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
               with:
                   name: webapp
                   path: apps/web/webapp
 
-            - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-            - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+            - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
               with:
-                  cache: "pnpm"
-                  cache-dependency-path: pnpm-lock.yaml
-                  node-version: "lts/*"
-
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
+                  cache: true
+                  install: true
+                  require-lockfile: true
 
             - name: Setup playwright
               uses: ./.github/actions/setup-playwright
@@ -189,28 +197,24 @@ jobs:
         name: Modules Playwright tests
         needs: prepare
         if: needs.prepare.outputs.skip == 'false' && needs.prepare.outputs.run-modules == 'true'
-        runs-on: ubuntu-24.04-arm
+        runs-on: ubuntu-26.04-arm
         steps:
-            - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   persist-credentials: false
                   repository: element-hq/element-web
 
             - name: 📥 Download artifact
-              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
               with:
                   name: webapp
                   path: apps/web/webapp
 
-            - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-            - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+            - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
               with:
-                  cache: "pnpm"
-                  cache-dependency-path: pnpm-lock.yaml
-                  node-version: "lts/*"
-
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
+                  cache: true
+                  install: true
+                  require-lockfile: true
 
             - name: Setup playwright
               uses: ./.github/actions/setup-playwright
@@ -237,7 +241,7 @@ jobs:
         name: "Prepare Element Desktop"
         uses: ./.github/workflows/build_desktop_prepare.yaml
         needs: prepare
-        if: needs.prepare.outputs.skip == 'false'
+        if: needs.prepare.outputs.skip == 'false' && inputs.skip-desktop != true
         permissions:
             contents: read
         with:
@@ -253,7 +257,7 @@ jobs:
         if: needs.prepare.outputs.run-all-desktop == 'true'
         strategy:
             matrix:
-                arch: [x64, ia32, arm64]
+                arch: [x64, arm64]
         with:
             arch: ${{ matrix.arch }}
             blob_report: true
@@ -264,19 +268,14 @@ jobs:
         uses: ./.github/workflows/build_desktop_linux.yaml
         strategy:
             matrix:
-                sqlcipher: [system, static]
                 arch: [amd64, arm64]
                 runAllTests:
                     - ${{ needs.prepare.outputs.run-all-desktop == 'true' }}
                 exclude:
-                    # We ship static sqlcipher builds, so delegate testing the system builds to the merge queue
-                    - runAllTests: false
-                      sqlcipher: system
-                    # Additionally skip arm64 system builds on PRs, as the amd64 test is enough for a smoke test and includes the screenshot tests
+                    # Skip arm64 builds on PRs, as the amd64 test is enough for a smoke test and includes the screenshot tests
                     - runAllTests: false
                       arch: arm64
         with:
-            sqlcipher: ${{ matrix.sqlcipher }}
             arch: ${{ matrix.arch }}
             blob_report: true
 
@@ -301,29 +300,24 @@ jobs:
             - build_ed_linux
             - build_ed_macos
         if: always()
-        runs-on: ubuntu-24.04
+        runs-on: ubuntu-26.04
         steps:
-            - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               if: needs.prepare.outputs.skip == 'false'
               with:
                   persist-credentials: false
                   repository: element-hq/element-web
 
-            - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-              if: needs.prepare.outputs.skip == 'false'
-            - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+            - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
               if: needs.prepare.outputs.skip == 'false'
               with:
-                  cache: "pnpm"
-                  node-version: "lts/*"
-
-            - name: Install dependencies
-              if: needs.prepare.outputs.skip == 'false'
-              run: pnpm install --frozen-lockfile
+                  cache: true
+                  install: true
+                  require-lockfile: true
 
             - name: Download blob reports from GitHub Actions Artifacts
               if: needs.prepare.outputs.skip == 'false'
-              uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
               with:
                   pattern: blob-report-*
                   path: all-blob-reports
@@ -336,8 +330,9 @@ jobs:
                       --config=playwright-merge.config.ts \
                       ./all-blob-reports
               env:
-                  # Only pass creds to the flaky-reporter on main branch runs, or in merge queues (knowing these may be false positives)
-                  GITHUB_TOKEN: ${{ case(github.event_name == 'merge_group' || github.ref_name == 'develop', secrets.ELEMENT_BOT_TOKEN, '') }}
+                  # Only pass creds to the flaky-reporter on main branch runs, or in develop merge queues (knowing these may be false positives).
+                  # Staging merge queues are skipped as they lack fixes already landed on develop.
+                  GITHUB_TOKEN: ${{ case((github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/develop') || github.ref_name == 'develop', secrets.ELEMENT_BOT_TOKEN, '') }}
                   PLAYWRIGHT_HTML_TITLE: ${{ case(github.event_name == 'pull_request', format('Playwright Report PR-{0}', env.PR_NUMBER), 'Playwright Report') }}
 
             # Upload the HTML report even if one of our reporters fails, this can happen when stale screenshots are detected

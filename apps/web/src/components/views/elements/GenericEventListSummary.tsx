@@ -26,12 +26,12 @@ interface IProps {
     "startExpanded"?: boolean;
     // The list of room members for which to show avatars next to the summary
     "summaryMembers"?: RoomMember[];
-    // The text to show as the summary of this event list
-    "summaryText"?: ReactNode;
+    // Compute the summary only when the list is collapsed.
+    "getSummaryText": () => ReactNode;
     // An array of EventTiles to render when expanded
     "children": ReactNode[] | null;
     // Called when the event list expansion is toggled
-    onToggle?(this: void): void;
+    "onToggle"?(this: void): void;
     // The layout currently used
     "layout"?: Layout;
     "data-testid"?: string;
@@ -43,8 +43,8 @@ const GenericEventListSummary: React.FC<IProps> = ({
     threshold = 3,
     onToggle,
     startExpanded = false,
-    summaryMembers = [],
-    summaryText,
+    summaryMembers,
+    getSummaryText,
     layout = Layout.Group,
     "data-testid": testId,
 }) => {
@@ -83,7 +83,7 @@ const GenericEventListSummary: React.FC<IProps> = ({
         );
     } else {
         const uniqueMembers = uniqBy(
-            summaryMembers.filter((member) => {
+            summaryMembers?.filter((member) => {
                 if (!member?.getMxcAvatarUrl) {
                     logger.error(
                         "EventListSummary given null summaryMember, termites may be afoot eating event senders",
@@ -99,10 +99,13 @@ const GenericEventListSummary: React.FC<IProps> = ({
         body = (
             <div className="mx_EventTile_line">
                 <div className="mx_EventTile_info">
+                    {/* We break the rule here as this is a mouse-only interaction */}
+                    {/* mx_GenericEventListSummary_toggle is the keyboard friendly outer one */}
+                    {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events */}
                     <span className="mx_GenericEventListSummary_avatars" onClick={toggleExpanded}>
                         {avatars}
                     </span>
-                    <span className="mx_TextualEvent mx_GenericEventListSummary_summary">{summaryText}</span>
+                    <span className="mx_TextualEvent mx_GenericEventListSummary_summary">{getSummaryText()}</span>
                 </div>
             </div>
         );

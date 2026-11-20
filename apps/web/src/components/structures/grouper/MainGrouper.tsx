@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, useContext } from "react";
 import { EventType, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { DateSeparatorView, useCreateAutoDisposedViewModel } from "@element-hq/web-shared-components";
 
@@ -18,6 +18,7 @@ import { MatrixClientPeg } from "../../../MatrixClientPeg";
 import HistoryTile from "../../views/rooms/HistoryTile";
 import EventListSummary from "../../views/elements/EventListSummary";
 import { DateSeparatorViewModel } from "../../../viewmodels/room/timeline/DateSeparatorViewModel";
+import { SDKContext } from "../../../contexts/SDKContext.ts";
 
 const groupedStateEvents = [
     EventType.RoomMember,
@@ -30,13 +31,24 @@ const groupedStateEvents = [
  * Creates and auto-disposes the DateSeparatorViewModel for grouped timeline rendering.
  */
 function DateSeparatorWrapper({ roomId, ts }: { roomId: string; ts: number }): ReactNode {
-    const vm = useCreateAutoDisposedViewModel(() => new DateSeparatorViewModel({ roomId, ts }));
+    const sdkContext = useContext(SDKContext);
+    const vm = useCreateAutoDisposedViewModel(
+        () =>
+            new DateSeparatorViewModel({
+                roomId,
+                ts,
+                roomViewStore: sdkContext.roomViewStore,
+            }),
+    );
     return <DateSeparatorView vm={vm} className="mx_TimelineSeparator" />;
 }
 
 // Wrap consecutive grouped events in a ListSummary
 export class MainGrouper extends BaseGrouper {
-    public static canStartGroup = function (panel: MessagePanel, { event: ev, shouldShow }: WrappedEvent): boolean {
+    public static readonly canStartGroup = function (
+        panel: MessagePanel,
+        { event: ev, shouldShow, customRenderInfo }: WrappedEvent,
+    ): boolean {
         if (!shouldShow) return false;
 
         if (ev.isState() && groupedStateEvents.includes(ev.getType() as EventType)) {
@@ -47,11 +59,11 @@ export class MainGrouper extends BaseGrouper {
             return true;
         }
 
-        if (panel.showHiddenEvents && !panel.shouldShowEvent(ev, true)) {
+        if (panel.showHiddenEvents && !panel.shouldShowEvent({ event: ev, customRenderInfo }, true)) {
             return true;
         }
 
-        return false;
+        return customRenderInfo?.hasGrouping === true;
     };
 
     public constructor(
@@ -66,7 +78,7 @@ export class MainGrouper extends BaseGrouper {
         this.events = [firstEventAndShouldShow];
     }
 
-    public shouldGroup({ event: ev, shouldShow }: WrappedEvent): boolean {
+    public shouldGroup({ event: ev, shouldShow, customRenderInfo }: WrappedEvent): boolean {
         if (!shouldShow) {
             // absorb hidden events so that they do not break up streams of messages & redaction events being grouped
             return true;
@@ -80,10 +92,10 @@ export class MainGrouper extends BaseGrouper {
         if (ev.isRedacted()) {
             return true;
         }
-        if (this.panel.showHiddenEvents && !this.panel.shouldShowEvent(ev, true)) {
+        if (this.panel.showHiddenEvents && !this.panel.shouldShowEvent({ event: ev, customRenderInfo }, true)) {
             return true;
         }
-        return false;
+        return customRenderInfo?.hasGrouping === true;
     }
 
     public add(wrappedEvent: WrappedEvent): void {

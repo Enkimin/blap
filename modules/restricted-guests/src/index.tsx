@@ -5,26 +5,25 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE files in the repository root for full details.
 */
 
-import compound from "@vector-im/compound-web/dist/style.css" with { type: "css" };
-
-import type { Module, Api, ModuleFactory } from "@element-hq/element-web-module-api";
+import { UIComponent, type Module, type Api, type ModuleFactory } from "@element-hq/element-web-module-api";
 import Translations from "./translations.json";
 import { ModuleConfig, CONFIG_KEY } from "./config";
 import { name as ModuleName } from "../package.json";
 import RoomPreviewBar from "./RoomPreviewBar.tsx";
 import AuthFooter from "./AuthFooter.tsx";
+import style from "./style.css" with { type: "css" };
 
-const GUEST_INVISIBLE_COMPONENTS = [
-    "UIComponent.sendInvites",
-    "UIComponent.roomCreation",
-    "UIComponent.spaceCreation",
-    "UIComponent.exploreRooms",
-    "UIComponent.roomOptionsMenu",
-    "UIComponent.addIntegrations",
+const GUEST_INVISIBLE_COMPONENTS: UIComponent[] = [
+    UIComponent.InviteUsers,
+    UIComponent.CreateRooms,
+    UIComponent.CreateSpaces,
+    UIComponent.ExploreRooms,
+    UIComponent.RoomOptionsMenu,
+    UIComponent.AddIntegrations,
 ];
 
 class RestrictedGuestsModule implements Module {
-    public static readonly moduleApiVersion = "^1.0.0";
+    public static readonly moduleApiVersion = "^1.0.0 || ^2.0.0";
 
     private config?: ModuleConfig;
 
@@ -37,7 +36,7 @@ class RestrictedGuestsModule implements Module {
             return;
         }
 
-        document.adoptedStyleSheets.push(compound);
+        document.adoptedStyleSheets.push(style);
 
         this.api.i18n.register(Translations);
 
@@ -76,10 +75,10 @@ class RestrictedGuestsModule implements Module {
      * @param component - the name of the component that is checked
      * @returns true, if the user should see the component
      */
-    public readonly shouldShowComponent = (component: string): boolean => {
+    public readonly shouldShowComponent = (component: UIComponent): boolean => {
         const profile = this.api.profile.value;
         if (this.config && (profile.isGuest || profile.userId?.startsWith(this.config.guest_user_prefix))) {
-            return GUEST_INVISIBLE_COMPONENTS.includes(component);
+            return !GUEST_INVISIBLE_COMPONENTS.includes(component);
         }
 
         return true;

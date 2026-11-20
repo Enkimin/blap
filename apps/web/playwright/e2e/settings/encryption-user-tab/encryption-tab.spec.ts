@@ -26,6 +26,7 @@ test.describe("Encryption tab", () => {
         test.beforeEach(async ({ page, homeserver, credentials }) => {
             // The bot bootstraps cross-signing, creates a key backup and sets up a recovery key
             const botCredentials = { ...credentials };
+            // @ts-expect-error
             delete botCredentials.accessToken; // use a new login for the bot
             const res = await createBot(page, homeserver, botCredentials);
             recoveryKey = res.recoveryKey;
@@ -71,7 +72,7 @@ test.describe("Encryption tab", () => {
             "should prompt to enter the recovery key when the secrets are not cached locally",
             { tag: "@screenshot" },
             async ({ page, app, util }) => {
-                await verifySession(app, recoveryKey.encodedPrivateKey);
+                await verifySession(app, recoveryKey.encodedPrivateKey!);
                 // We need to delete the cached secrets
                 await deleteCachedSecrets(page);
 
@@ -104,7 +105,7 @@ test.describe("Encryption tab", () => {
             app,
             util,
         }) => {
-            await verifySession(app, recoveryKey.encodedPrivateKey);
+            await verifySession(app, recoveryKey.encodedPrivateKey!);
             // We need to delete the cached secrets
             await deleteCachedSecrets(page);
 
@@ -120,16 +121,18 @@ test.describe("Encryption tab", () => {
         });
 
         test("should warn before turning off key storage", { tag: "@screenshot" }, async ({ page, app, util }) => {
-            await verifySession(app, recoveryKey.encodedPrivateKey);
+            await verifySession(app, recoveryKey.encodedPrivateKey!);
             await util.openEncryptionTab();
 
             await page.getByRole("switch", { name: "Allow key storage" }).click();
 
-            await expect(
-                page.getByRole("heading", { name: "Are you sure you want to turn off key storage and delete it?" }),
-            ).toBeVisible();
+            // Stacked dialogs share a title id, so locate this one by its heading rather than its accessible name
+            const dialog = page.getByRole("dialog").filter({
+                has: page.getByRole("heading", { name: "Are you sure you want to delete key storage?" }),
+            });
+            await expect(dialog).toBeVisible();
 
-            await expect(util.getEncryptionTabContent()).toMatchScreenshot("delete-key-storage-confirm.png");
+            await expect(dialog).toMatchScreenshot("delete-key-storage-confirm.png");
 
             const deleteRequestPromises = [
                 page.waitForRequest((req) => req.url().endsWith("/account_data/m.cross_signing.master")),
@@ -140,8 +143,10 @@ test.describe("Encryption tab", () => {
                 page.waitForRequest((req) => req.url().includes("/account_data/m.secret_storage.key.")),
             ];
 
-            await page.getByRole("button", { name: "Delete key storage" }).click();
+            await dialog.getByRole("button", { name: "Delete" }).click();
 
+            // The dialog stays open until key storage has been deleted
+            await expect(dialog).toBeHidden();
             await expect(page.getByRole("switch", { name: "Allow key storage" })).not.toBeChecked();
 
             for (const prom of deleteRequestPromises) {
@@ -169,11 +174,11 @@ test.describe("Encryption tab", () => {
             await page.getByRole("button", { name: "Can't confirm?" }).click();
 
             // First try cancelling and restarting
-            await page.getByRole("button", { name: "Cancel" }).click();
+            await page.getByRole("button", { name: "Go back" }).click();
             await page.getByRole("button", { name: "Can't confirm?" }).click();
 
             // Then click outside the dialog and restart
-            await page.locator("li").filter({ hasText: "Encryption" }).click({ force: true });
+            await page.getByRole("heading", { name: "Settings" }).click({ force: true, position: { x: 0, y: 0 } });
             await page.getByRole("button", { name: "Can't confirm?" }).click();
 
             // Finally we actually continue

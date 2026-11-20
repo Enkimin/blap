@@ -7,12 +7,18 @@
 
 import { type Meta, type StoryObj } from "@storybook/react-vite";
 import React, { type JSX } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { UserMenuView, type UserMenuViewSnapshot, type UserMenuViewActions } from "./UserMenu";
 import avatarUrl from "../../../static/element.png";
-import { useMockedViewModel } from "../../core/viewmodel";
+import { MockViewModel, useMockedViewModel } from "../../core/viewmodel";
 import { withViewDocs } from "../../../.storybook/withViewDocs";
+import { type SetStatusViewSnapshot } from "../..";
+
+class MockSetStatusViewModel extends MockViewModel<SetStatusViewSnapshot> {
+    public setStatus = fn();
+    public clearStatus = fn();
+}
 
 const UserMenuWrapperImpl = (snapshot: UserMenuViewSnapshot): JSX.Element => {
     const vm = useMockedViewModel<UserMenuViewSnapshot, UserMenuViewActions>(snapshot, {
@@ -26,6 +32,7 @@ const UserMenuWrapperImpl = (snapshot: UserMenuViewSnapshot): JSX.Element => {
         openSettings: fn(),
         clearStatus: fn(),
     });
+
     return <UserMenuView vm={vm} />;
 };
 
@@ -40,7 +47,6 @@ const meta = {
         avatarUrl,
         displayName: "Sally Sanderson",
         userId: "@person-name:homeserver.com",
-        manageAccountHref: "#",
         expanded: true,
         actions: {
             linkNewDevice: true,
@@ -60,11 +66,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+    args: {
+        setStatusViewModel: new MockSetStatusViewModel({}),
+    },
+};
 
 export const LongerName: Story = {
     args: {
         displayName: "Sally Sanderson with a longer name",
+        setStatusViewModel: new MockSetStatusViewModel({}),
     },
 };
 
@@ -90,6 +101,7 @@ export const Open: Story = {
         userId: "@person-name:homeserver.com",
         expanded: true,
         showAvatar: true,
+        setStatusViewModel: new MockSetStatusViewModel({}),
     },
     parameters: {
         a11y: {
@@ -108,10 +120,32 @@ export const Open: Story = {
     tags: ["!dev", "!autodocs"],
 };
 
+export const OpenVeryLongName: Story = {
+    args: {
+        open: true,
+        displayName: "Sally Sanderandersonanonanonabibblybobblywooblywobblynobblynom with a name with a very long word",
+        userId: "@person-whose-username-some-might-consider-to-be-a-little-overly-long-although-thats-their-choice-and-we-must-respect-it:homeserver.com",
+        expanded: true,
+        showAvatar: true,
+        setStatusViewModel: new MockSetStatusViewModel({}),
+    },
+    parameters: {
+        a11y: {
+            config: {
+                rules: MENU_OPEN_A11Y_RULES,
+            },
+        },
+    },
+    // Only used for playwright tests for the menu.
+    // Steals focus if actually opened on the storybook page
+    tags: ["!dev", "!autodocs"],
+};
+
 export const Condensed: Story = {
     args: {
         displayName: "Sally Sanderson with a longer name",
         expanded: false,
+        setStatusViewModel: new MockSetStatusViewModel({}),
     },
 };
 
@@ -122,6 +156,7 @@ export const NoAvatar: Story = {
         expanded: true,
         open: true,
         showAvatar: false,
+        setStatusViewModel: new MockSetStatusViewModel({}),
     },
     parameters: Open.parameters,
 };
@@ -130,8 +165,9 @@ export const Guest: Story = {
     args: {
         displayName: "Guest",
         userId: "@guest:attendees.example.org",
-        manageAccountHref: undefined,
         showAvatar: false,
+        setStatusViewModel: new MockSetStatusViewModel({}),
+        showUserStatus: false,
         actions: {
             createAccount: true,
             signIn: true,
@@ -170,6 +206,7 @@ export const WithStatus: Story = {
             emoji: "🐹",
             text: "On the wheel",
         },
+        setStatusViewModel: new MockSetStatusViewModel({}),
     },
 };
 
@@ -180,6 +217,12 @@ export const WithStatusOpen: Story = {
             emoji: "🐹",
             text: "On the wheel",
         },
+        setStatusViewModel: new MockSetStatusViewModel({
+            userStatus: {
+                emoji: "🐹",
+                text: "On the wheel",
+            },
+        }),
     },
     parameters: {
         a11y: {
@@ -187,5 +230,24 @@ export const WithStatusOpen: Story = {
                 rules: MENU_OPEN_A11Y_RULES,
             },
         },
+    },
+};
+
+export const WithStatusDropdownOpen: Story = {
+    args: {
+        open: true,
+        setStatusViewModel: new MockSetStatusViewModel({}),
+    },
+    parameters: {
+        a11y: {
+            config: {
+                rules: MENU_OPEN_A11Y_RULES,
+            },
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const body = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await body.findByRole("combobox", { name: "What's your status?" }));
+        await expect(body.findByRole("listbox")).resolves.toBeVisible();
     },
 };
