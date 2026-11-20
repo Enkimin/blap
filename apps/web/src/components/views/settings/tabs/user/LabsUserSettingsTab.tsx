@@ -33,7 +33,11 @@ export default class LabsUserSettingsTab extends React.Component<EmptyObject> {
     public constructor(props: EmptyObject) {
         super(props);
 
-        const features = SettingsStore.getFeatureSettingNames();
+        // Blap: hide flags that would bypass the Blap fork. feature_element_call_react mounts the
+        // stock Element Call component instead of our forked widget build (and with it the call
+        // pop-out window, which is only offered in that mode).
+        const blapHiddenFeatures: string[] = ["feature_element_call_react"];
+        const features = SettingsStore.getFeatureSettingNames().filter((f) => !blapHiddenFeatures.includes(f));
         const [labs, betas] = features.reduce(
             (arr, f) => {
                 arr[SettingsStore.getBetaInfo(f) ? 1 : 0].push(f as FeatureSettingKey);
