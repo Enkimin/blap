@@ -28,7 +28,7 @@ interface IProps {
     currentIndex?: number;
     /** Defaults to 1. */
     totalFiles?: number;
-    onFinished: (uploadConfirmed: boolean, uploadAll?: boolean, spoiler?: boolean) => void;
+    onFinished: (uploadConfirmed: boolean, uploadAll?: boolean, spoiler?: boolean, caption?: string) => void;
 }
 
 const previewableFormats = ["video", "audio", "image"];
@@ -106,6 +106,8 @@ export default function UploadConfirmDialog({
     const vm = useCreateAutoDisposedViewModel(() => new UploadPreviewViewModel(file));
     // Blap: optional "spoiler" flag for image/video uploads.
     const [spoiler, setSpoiler] = useState(false);
+    // Blap: optional message text sent with the file as its caption.
+    const [caption, setCaption] = useState("");
     const canSpoiler = file.type.startsWith("image/") || file.type.startsWith("video/");
 
     let title: string;
@@ -123,12 +125,12 @@ export default function UploadConfirmDialog({
     }, [onFinished]);
 
     const onUploadClick = useCallback((): void => {
-        onFinished(true, false, spoiler);
-    }, [onFinished, spoiler]);
+        onFinished(true, false, spoiler, caption);
+    }, [onFinished, spoiler, caption]);
 
     const onUploadAllClick = useCallback((): void => {
-        onFinished(true, true, spoiler);
-    }, [onFinished, spoiler]);
+        onFinished(true, true, spoiler, caption);
+    }, [onFinished, spoiler, caption]);
 
     let uploadAllButton: JSX.Element | undefined;
     if (currentIndex + 1 < totalFiles) {
@@ -154,6 +156,23 @@ export default function UploadConfirmDialog({
                     </div>
                 </div>
             </div>
+
+            <textarea
+                className="mx_UploadConfirmDialog_caption"
+                value={caption}
+                onChange={(ev) => setCaption(ev.target.value)}
+                onKeyDown={(ev) => {
+                    // Enter sends (like the composer); Shift+Enter makes a new line.
+                    if (ev.key === "Enter" && !ev.shiftKey && !ev.nativeEvent.isComposing) {
+                        ev.preventDefault();
+                        onUploadClick();
+                    }
+                }}
+                placeholder="Add a message (optional)"
+                aria-label="Message to send with this file"
+                rows={2}
+                autoFocus
+            />
 
             {canSpoiler && (
                 <label className="mx_UploadConfirmDialog_spoiler">

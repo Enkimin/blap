@@ -39,6 +39,13 @@ import ExploreIcon from "@vector-im/compound-design-tokens/assets/web/icons/expl
 import FavouriteIcon from "@vector-im/compound-design-tokens/assets/web/icons/favourite";
 import { DefaultTagID } from "../../../../stores/room-list-v3/skip-list/tag";
 import { tagRoom } from "../../../../utils/room/tagRoom";
+import { MarkAsReadIcon, MarkAsUnreadIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { _t } from "../../../../languageHandler";
+import { clearRoomNotification, setMarkedUnreadState } from "../../../../utils/notifications";
+import IconizedContextMenu, {
+    IconizedContextMenuOption,
+    IconizedContextMenuOptionList,
+} from "../../context_menus/IconizedContextMenu";
 
 function currentRooms(): Room[] {
     // Filter by space membership LIVE (SpaceStore.isRoomInSpace) instead of using
@@ -568,6 +575,8 @@ export function YapRoomList(): JSX.Element {
         target: "room" | "sectionReorder" | "sectionInto";
     } | null>(null);
     const [editing, setEditing] = useState<{ id: SectionId; value: string } | null>(null);
+    // Blap: right-click menu on a room row (mark as read / unread).
+    const [rowMenu, setRowMenu] = useState<{ room: Room; left: number; top: number } | null>(null);
 
     useEffect(() => {
         const update = (): void => {
@@ -896,7 +905,14 @@ export function YapRoomList(): JSX.Element {
                 const rowProps = (room: Room): RowProps => ({
                     room,
                     activeRoomId,
-                    drag: makeDrag(room.roomId, sectionId),
+                    drag: {
+                        ...makeDrag(room.roomId, sectionId),
+                        onContextMenu: (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setRowMenu({ room, left: e.clientX, top: e.clientY });
+                        },
+                    },
                     dropPos:
                         dragOver?.target === "room" && dragOver.id === room.roomId
                             ? dragOver.after
@@ -1012,6 +1028,40 @@ export function YapRoomList(): JSX.Element {
                     </span>
                     New group
                 </div>
+            )}
+
+            {rowMenu && (
+                <IconizedContextMenu
+                    left={rowMenu.left}
+                    top={rowMenu.top}
+                    onFinished={() => setRowMenu(null)}
+                    className="mx_YapRoomRowMenu"
+                    compact
+                >
+                    <IconizedContextMenuOptionList>
+                        {/* Always offered, whatever the badge says: this is the manual fix for a room
+                            that wrongly shows as unread. Sends a read receipt for the latest event
+                            and zeroes the local counters, thread counters included. */}
+                        <IconizedContextMenuOption
+                            label={_t("room|context_menu|mark_read")}
+                            icon={<MarkAsReadIcon />}
+                            onClick={() => {
+                                const { room } = rowMenu;
+                                setRowMenu(null);
+                                void clearRoomNotification(room, room.client);
+                            }}
+                        />
+                        <IconizedContextMenuOption
+                            label={_t("room|context_menu|mark_unread")}
+                            icon={<MarkAsUnreadIcon />}
+                            onClick={() => {
+                                const { room } = rowMenu;
+                                setRowMenu(null);
+                                void setMarkedUnreadState(room, room.client, true);
+                            }}
+                        />
+                    </IconizedContextMenuOptionList>
+                </IconizedContextMenu>
             )}
         </div>
     );

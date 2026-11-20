@@ -499,6 +499,7 @@ export default class ContentMessages {
             const file = okFiles[i];
             const loopPromiseBefore = promBefore;
             let spoiler = false;
+            let caption: string | undefined;
 
             if (!uploadAll) {
                 const { finished } = Modal.createDialog(UploadConfirmDialog, {
@@ -506,9 +507,10 @@ export default class ContentMessages {
                     currentIndex: i,
                     totalFiles: okFiles.length,
                 });
-                const [shouldContinue, shouldUploadAll, wantSpoiler] = await finished;
+                const [shouldContinue, shouldUploadAll, wantSpoiler, wantCaption] = await finished;
                 if (!shouldContinue) break;
                 spoiler = !!wantSpoiler;
+                caption = wantCaption?.trim() || undefined;
                 if (shouldUploadAll) {
                     uploadAll = true;
                 }
@@ -526,6 +528,7 @@ export default class ContentMessages {
                         replyToEvent ?? undefined,
                         loopPromiseBefore,
                         spoiler,
+                        caption,
                     ),
                 matrixClient,
             );
@@ -595,6 +598,7 @@ export default class ContentMessages {
         replyToEvent: MatrixEvent | undefined,
         promBefore?: Promise<any>,
         spoiler?: boolean,
+        caption?: string,
     ): Promise<void> {
         let fileName = file.name || _t("common|attachment");
         // Blap: spoiler media also gets the Discord-style SPOILER_ filename prefix — the only
@@ -609,6 +613,12 @@ export default class ContentMessages {
             },
             msgtype: MsgType.File, // set more specifically later
         };
+        // Blap: text typed in the upload dialog is sent as a Matrix caption — the message body
+        // carries the text and `filename` keeps the real file name (MSC2530, Matrix 1.10).
+        if (caption) {
+            content.body = caption;
+            content.filename = fileName;
+        }
         // Yap: mark this media as a spoiler so it renders blurred behind a reveal.
         if (spoiler) {
             (content as Record<string, unknown>)["m.yap.spoiler"] = true;

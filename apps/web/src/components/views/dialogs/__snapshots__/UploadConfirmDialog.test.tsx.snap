@@ -91,6 +91,22 @@ exports[`<UploadConfirmDialog /> > should display image preview 1`] = `
         </div>
       </div>
     </div>
+    <textarea
+      aria-label="Message to send with this file"
+      class="mx_UploadConfirmDialog_caption"
+      placeholder="Add a message (optional)"
+      rows="2"
+    />
+    <label
+      class="mx_UploadConfirmDialog_spoiler"
+    >
+      <input
+        type="checkbox"
+      />
+      <span>
+        Mark as spoiler (blur until clicked)
+      </span>
+    </label>
     <div
       class="mx_Dialog_buttons"
     >

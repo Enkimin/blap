@@ -990,6 +990,30 @@
         font-weight: 700;
     }
 
+    /* message text sent with an upload (caption) */
+    .mx_UploadConfirmDialog_caption {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: min(420px, 80vw);
+        margin: 14px 0 0;
+        padding: 9px 12px;
+        resize: vertical;
+        font: inherit;
+        font-size: 14px;
+        color: var(--yap-text-primary);
+        background: var(--yap-surface-composer);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        outline: none;
+    }
+    .mx_UploadConfirmDialog_caption:focus {
+        border-color: var(--yap-accent);
+    }
+    .mx_UploadConfirmDialog_caption::placeholder {
+        color: var(--yap-text-faint);
+    }
+
     /* image-spoiler upload checkbox */
     .mx_UploadConfirmDialog_spoiler {
         display: flex;
@@ -1861,5 +1885,59 @@
     .mx_MainSplit_callColumn + .mx_RightPanel_ResizeWrapper,
     .mx_RoomView_callColumn {
         border-left: 1px solid var(--yap-hairline);
+    }
+
+    /* ============================================================
+       "Identity has changed / was reset" banner above the composer.
+       Upstream draws a full-width strip with a divider (and a red
+       gradient for the critical variant). Blap: a compact card that
+       lines up with the composer pill, with a thin status-coloured
+       accent bar on the left.
+       ============================================================ */
+    .mx_MessageComposer > .mx_UserIdentityWarning,
+    .mx_MessageComposer.mx_MessageComposer--compact > .mx_UserIdentityWarning {
+        margin: 0 16px 6px;
+        padding: 7px 10px 7px 12px;
+        background: var(--yap-surface-composer);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-left: 3px solid var(--yap-idle);
+        border-radius: 13px;
+    }
+    .mx_MessageComposer > .mx_UserIdentityWarning.critical {
+        background: color-mix(in srgb, var(--yap-danger) 9%, var(--yap-surface-composer));
+        border-left-color: var(--yap-danger);
+    }
+    /* the divider line upstream puts above the row */
+    .mx_UserIdentityWarning > :not(.mx_UserIdentityWarning_row) {
+        display: none;
+    }
+    .mx_UserIdentityWarning .mx_UserIdentityWarning_row {
+        gap: 10px;
+    }
+    .mx_UserIdentityWarning .mx_UserIdentityWarning_row .mx_BaseAvatar {
+        margin-left: 0;
+        border-radius: var(--yap-radius-avatar-dm) !important;
+        flex: 0 0 auto;
+    }
+    .mx_UserIdentityWarning .mx_UserIdentityWarning_row .mx_UserIdentityWarning_main {
+        margin-left: 0;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.35;
+        color: var(--yap-text-secondary);
+    }
+    .mx_UserIdentityWarning .mx_UserIdentityWarning_row .mx_UserIdentityWarning_main b,
+    .mx_UserIdentityWarning .mx_UserIdentityWarning_row .mx_UserIdentityWarning_main strong {
+        color: var(--yap-text-primary);
+    }
+    .mx_UserIdentityWarning .mx_UserIdentityWarning_row .mx_UserIdentityWarning_main.critical {
+        color: var(--yap-danger);
+    }
+    .mx_UserIdentityWarning .mx_UserIdentityWarning_row button {
+        flex: 0 0 auto;
+        min-block-size: 30px;
+        padding-block: 4px;
+        padding-inline: 14px;
+        font-size: 13px;
     }
 }
