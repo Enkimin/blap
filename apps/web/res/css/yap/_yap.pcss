@@ -1894,17 +1894,17 @@
        lines up with the composer pill, with a thin status-coloured
        accent bar on the left.
        ============================================================ */
-    .mx_MessageComposer > .mx_UserIdentityWarning,
-    .mx_MessageComposer.mx_MessageComposer--compact > .mx_UserIdentityWarning {
-        margin: 0 16px 6px;
-        padding: 7px 10px 7px 12px;
-        background: var(--yap-surface-composer);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+    /* lives INSIDE .mx_MessageComposer_wrapper (the composer card): inset strip */
+    .mx_MessageComposer .mx_MessageComposer_wrapper > .mx_UserIdentityWarning,
+    .mx_MessageComposer.mx_MessageComposer--compact .mx_MessageComposer_wrapper > .mx_UserIdentityWarning {
+        margin: 6px 0 2px;
+        padding: 6px 8px 6px 10px;
+        background: color-mix(in srgb, var(--yap-idle) 8%, transparent);
         border-left: 3px solid var(--yap-idle);
-        border-radius: 13px;
+        border-radius: 9px;
     }
-    .mx_MessageComposer > .mx_UserIdentityWarning.critical {
-        background: color-mix(in srgb, var(--yap-danger) 9%, var(--yap-surface-composer));
+    .mx_MessageComposer .mx_MessageComposer_wrapper > .mx_UserIdentityWarning.critical {
+        background: color-mix(in srgb, var(--yap-danger) 10%, transparent);
         border-left-color: var(--yap-danger);
     }
     /* the divider line upstream puts above the row */
