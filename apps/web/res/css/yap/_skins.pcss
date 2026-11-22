@@ -365,3 +365,15 @@
         background-color: transparent;
     }
 }
+
+/* ---- Preferences is shown as two tabs, "Chat" and "General": hide the other half ---- */
+@layer yap {
+    /* a section may be wrapped in its own <form>; hide that wrapper too, or it
+       keeps its place in the column and leaves a gap */
+    [data-blap-show="chat"] [data-blap-part="general"],
+    [data-blap-show="chat"] form:has(> [data-blap-part="general"]),
+    [data-blap-show="general"] [data-blap-part="chat"],
+    [data-blap-show="general"] form:has(> [data-blap-part="chat"]) {
+        display: none;
+    }
+}

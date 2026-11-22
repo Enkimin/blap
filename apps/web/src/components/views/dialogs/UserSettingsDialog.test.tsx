@@ -155,8 +155,8 @@ describe("<UserSettingsDialog />", () => {
     it("renders with preferences tab selected", () => {
         const { container } = render(getComponent({ initialTabId: UserTab.Preferences }));
 
-        expect(getActiveTabLabel(container)).toEqual("Preferences");
-        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Settings: Preferences");
+        expect(getActiveTabLabel(container)).toEqual("General");
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Settings: General");
     });
 
     it("renders with keyboard tab selected", () => {

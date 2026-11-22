@@ -2801,6 +2801,8 @@
             "voip": "Audio and Video calls"
         },
         "preferences": {
+            "blap_chat_dialog_title": "<strong>Settings:</strong> Chat",
+            "blap_chat_title": "Chat",
             "Electron.enableContentProtection": "Prevent the window contents from being captured by other apps",
             "Electron.enableHardwareAcceleration": "Enable hardware acceleration (restart %(appName)s to take effect)",
             "always_show_menu_bar": "Always show the window menu bar",
@@ -2809,7 +2811,7 @@
             "compact_modern": "Use a more compact 'Modern' layout",
             "composer_heading": "Composer",
             "default_timezone": "Browser default (%(timezone)s)",
-            "dialog_title": "<strong>Settings:</strong> Preferences",
+            "dialog_title": "<strong>Settings:</strong> General",
             "enable_content_protection": "Enable content protection",
             "enable_hardware_acceleration": "Enable hardware acceleration",
             "enable_tray_icon": "Show tray icon and minimise window to it on close",

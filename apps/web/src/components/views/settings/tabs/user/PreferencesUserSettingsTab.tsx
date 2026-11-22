@@ -9,7 +9,6 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type ChangeEvent, type JSX, type ReactElement, useCallback, useEffect, useState } from "react";
 import { SettingsToggleInput } from "@vector-im/compound-web";
-import { type EmptyObject } from "matrix-js-sdk/src/matrix";
 
 import { type NonEmptyArray } from "../../../../../@types/common";
 import { _t, getCurrentLanguage } from "../../../../../languageHandler";
@@ -116,7 +115,16 @@ const SpellCheckSection: React.FC = () => {
     );
 };
 
-export default class PreferencesUserSettingsTab extends React.Component<EmptyObject, IState> {
+interface IProps {
+    /**
+     * Blap: which half of upstream's Preferences to show. "chat" is how messages look and how
+     * the message box behaves; "general" is language, start-up and the rest. Both when left out.
+     * Each section below carries a `data-blap-part`; the other half is hidden in _skins.pcss.
+     */
+    part?: "chat" | "general";
+}
+
+export default class PreferencesUserSettingsTab extends React.Component<IProps, IState> {
     private static SPACES_SETTINGS: BooleanSettingKey[] = ["Spaces.allRoomsInHome"];
 
     private static KEYBINDINGS_SETTINGS: BooleanSettingKey[] = ["ctrlFForSearch"];
@@ -165,7 +173,7 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
         // Autocomplete delay (niche text box)
     ];
 
-    public constructor(props: EmptyObject) {
+    public constructor(props: IProps) {
         super(props);
 
         this.state = {
@@ -253,16 +261,21 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
         timezones.unshift(<div key="">{browserTimezoneLabel}</div>);
 
         return (
-            <SettingsTab data-testid="mx_PreferencesUserSettingsTab">
+            <SettingsTab data-testid="mx_PreferencesUserSettingsTab" data-blap-show={this.props.part}>
                 <SettingsSection>
                     {/* The heading string is still 'general' from where it was moved, but this section should become 'general' */}
-                    <SettingsSubsection heading={_t("settings|general|language_section")} formWrap>
+                    <SettingsSubsection
+                        data-blap-part="general"
+                        heading={_t("settings|general|language_section")}
+                        formWrap
+                    >
                         <LanguageSection />
                         <SpellCheckSection />
                     </SettingsSubsection>
 
                     {SettingsStore.canSetValue("Electron.autoLaunch", null, SettingLevel.PLATFORM) && (
                         <SettingsSubsection
+                            data-blap-part="general"
                             heading={_t("settings|preferences|startup_window_behaviour_label")}
                             formWrap
                         >
@@ -277,11 +290,12 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
 
                     {/* Blap: upstream's "Room list" toggles are not shown. Blap draws its own
                         room list, which does not read them. */}
-                    <SettingsSubsection heading={_t("common|spaces")} formWrap>
+                    <SettingsSubsection data-blap-part="general" heading={_t("common|spaces")} formWrap>
                         {this.renderGroup(PreferencesUserSettingsTab.SPACES_SETTINGS, SettingLevel.ACCOUNT)}
                     </SettingsSubsection>
 
                     <SettingsSubsection
+                        data-blap-part="general"
                         heading={_t("settings|preferences|keyboard_heading")}
                         description={_t(
                             "settings|preferences|keyboard_view_shortcuts_button",
@@ -299,7 +313,11 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                         {this.renderGroup(PreferencesUserSettingsTab.KEYBINDINGS_SETTINGS)}
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("settings|preferences|time_heading")} formWrap>
+                    <SettingsSubsection
+                        data-blap-part="chat"
+                        heading={_t("settings|preferences|time_heading")}
+                        formWrap
+                    >
                         <div className="mx_SettingsSubsection_dropdown">
                             {_t("settings|preferences|user_timezone")}
                             <Dropdown
@@ -322,6 +340,7 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                     </SettingsSubsection>
 
                     <SettingsSubsection
+                        data-blap-part="chat"
                         heading={_t("common|presence")}
                         description={_t("settings|preferences|presence_description")}
                         formWrap
@@ -329,15 +348,24 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                         {this.renderGroup(PreferencesUserSettingsTab.PRESENCE_SETTINGS)}
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("settings|preferences|composer_heading")} formWrap>
+                    <SettingsSubsection
+                        data-blap-part="chat"
+                        heading={_t("settings|preferences|composer_heading")}
+                        formWrap
+                    >
                         {this.renderGroup(PreferencesUserSettingsTab.COMPOSER_SETTINGS)}
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("settings|preferences|code_blocks_heading")} formWrap>
+                    <SettingsSubsection
+                        data-blap-part="chat"
+                        heading={_t("settings|preferences|code_blocks_heading")}
+                        formWrap
+                    >
                         {this.renderGroup(PreferencesUserSettingsTab.CODE_BLOCKS_SETTINGS)}
                     </SettingsSubsection>
 
                     <SettingsSubsection
+                        data-blap-part="chat"
                         heading={_t("settings|preferences|link_previews_heading")}
                         description={_t("settings|preferences|link_previews_description")}
                         formWrap
@@ -357,24 +385,36 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                         )}
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("settings|preferences|media_heading")} formWrap>
+                    <SettingsSubsection
+                        data-blap-part="chat"
+                        heading={_t("settings|preferences|media_heading")}
+                        formWrap
+                    >
                         {this.renderGroup(PreferencesUserSettingsTab.IMAGES_AND_VIDEOS_SETTINGS)}
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("common|timeline")} formWrap>
+                    <SettingsSubsection data-blap-part="chat" heading={_t("common|timeline")} formWrap>
                         {this.renderGroup(PreferencesUserSettingsTab.TIMELINE_SETTINGS)}
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("common|moderation_and_safety")} legacy={false}>
+                    <SettingsSubsection
+                        data-blap-part="general"
+                        heading={_t("common|moderation_and_safety")}
+                        legacy={false}
+                    >
                         <MediaPreviewAccountSettings />
                         <InviteRulesAccountSetting />
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("settings|preferences|room_directory_heading")} formWrap>
+                    <SettingsSubsection
+                        data-blap-part="general"
+                        heading={_t("settings|preferences|room_directory_heading")}
+                        formWrap
+                    >
                         {this.renderGroup(PreferencesUserSettingsTab.ROOM_DIRECTORY_SETTINGS)}
                     </SettingsSubsection>
 
-                    <SettingsSubsection heading={_t("common|general")} stretchContent formWrap>
+                    <SettingsSubsection data-blap-part="general" heading={_t("common|general")} stretchContent formWrap>
                         {this.renderGroup(PreferencesUserSettingsTab.GENERAL_SETTINGS)}
 
                         <SettingsFlag name="Electron.showTrayIcon" level={SettingLevel.PLATFORM} hideIfCannotSet />

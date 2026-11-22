@@ -15,6 +15,7 @@ import DevicesIcon from "@vector-im/compound-design-tokens/assets/web/icons/devi
 import VisibilityOnIcon from "@vector-im/compound-design-tokens/assets/web/icons/visibility-on";
 import NotificationsIcon from "@vector-im/compound-design-tokens/assets/web/icons/notifications";
 import PreferencesIcon from "@vector-im/compound-design-tokens/assets/web/icons/preferences";
+import ChatIcon from "@vector-im/compound-design-tokens/assets/web/icons/chat";
 import KeyboardIcon from "@vector-im/compound-design-tokens/assets/web/icons/keyboard";
 import KeyIcon from "@vector-im/compound-design-tokens/assets/web/icons/key";
 import SidebarIcon from "@vector-im/compound-design-tokens/assets/web/icons/sidebar";
@@ -82,6 +83,8 @@ function titleForTabID(tabId: UserTab): React.ReactNode {
             return _t("settings|notifications|dialog_title", undefined, subs);
         case UserTab.Preferences:
             return _t("settings|preferences|dialog_title", undefined, subs);
+        case UserTab.Chat:
+            return _t("settings|preferences|blap_chat_dialog_title", undefined, subs);
         case UserTab.Keyboard:
             return _t("settings|keyboard|dialog_title", undefined, subs);
         case UserTab.Sidebar:
@@ -170,10 +173,19 @@ export default function UserSettingsDialog(props: IProps): JSX.Element {
         );
         tabs.push(
             new Tab(
+                UserTab.Chat,
+                _td("settings|preferences|blap_chat_title"),
+                <ChatIcon />,
+                <PreferencesUserSettingsTab part="chat" />,
+                "UserSettingsPreferences",
+            ),
+        );
+        tabs.push(
+            new Tab(
                 UserTab.Preferences,
-                _td("common|preferences"),
+                _td("common|general"),
                 <PreferencesIcon />,
-                <PreferencesUserSettingsTab />,
+                <PreferencesUserSettingsTab part="general" />,
                 "UserSettingsPreferences",
             ),
         );
@@ -263,9 +275,10 @@ export default function UserSettingsDialog(props: IProps): JSX.Element {
                 "App",
                 [
                     UserTab.Appearance,
+                    UserTab.Chat,
                     UserTab.Notifications,
-                    UserTab.Preferences,
                     UserTab.Voice,
+                    UserTab.Preferences,
                     UserTab.Keyboard,
                     UserTab.Sidebar,
                 ],
