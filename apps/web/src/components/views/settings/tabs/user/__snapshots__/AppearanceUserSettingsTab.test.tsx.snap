@@ -17,7 +17,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
         >
           <div
             class="mx_SettingsSubsection mx_SettingsSubsection_newUi"
-            data-testid="themePanel"
+            data-testid="blapSkinPanel"
           >
             <div
               class="mx_SettingsSubsectionHeading"
@@ -25,118 +25,452 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
               <h2
                 class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
               >
-                Theme
+                Presets
               </h2>
             </div>
             <div
               class="mx_SettingsSubsection_content mx_SettingsSubsection_content_newUi"
             >
-              <form
-                class="_root mx_ThemeChoicePanel_ThemeSelectors"
+              <div
+                class="mx_SettingsSubsection_text"
               >
-                <div
-                  class="_inline-field mx_ThemeChoicePanel_themeSelector mx_ThemeChoicePanel_themeSelector_disabled cpd-theme-light"
+                Pick how Blap looks. A theme changes colours everywhere, straight away, on this device only.
+              </div>
+              <div
+                aria-label="Theme presets"
+                class="mx_BlapSkinPanel_grid"
+                role="radiogroup"
+              >
+                <button
+                  aria-checked="true"
+                  class="mx_BlapSkinPanel_card mx_BlapSkinPanel_card_selected"
+                  role="radio"
+                  type="button"
                 >
-                  <div
-                    class="_inline-field-control"
+                  <span
+                    aria-hidden="true"
+                    class="mx_BlapSkinPanel_preview"
+                    style="background: #201e29;"
                   >
-                    <div
-                      class="_container"
+                    <span
+                      class="mx_BlapSkinPanel_previewRail"
+                      style="background: #101017;"
                     >
-                      <input
-                        class="_input"
-                        disabled=""
-                        id="radix-react-use-id-1"
-                        name="themeSelector"
-                        title=""
-                        type="radio"
-                        value="light"
+                      <i
+                        style="background: #7c66e0;"
                       />
-                      <div
-                        class="_ui"
+                      <i
+                        style="background: #35323f;"
                       />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
+                      <i
+                        style="background: #35323f;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewList"
+                      style="background: #1a1922;"
+                    >
+                      <i
+                        style="background: #7c66e0; opacity: 0.35; height: 12px;"
+                      />
+                      <i
+                        style="background: #35323f; width: 70%;"
+                      />
+                      <i
+                        style="background: #35323f; width: 55%;"
+                      />
+                      <i
+                        style="background: #35323f; width: 75%;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewMain"
+                    >
+                      <i
+                        style="background: #7c66e0; width: 34%;"
+                      />
+                      <i
+                        style="background: #b8b4c6; width: 72%;"
+                      />
+                      <i
+                        style="background: #b8b4c6; width: 50%;"
+                      />
+                      <span
+                        class="mx_BlapSkinPanel_previewComposer"
+                        style="border-color: #35323f;"
+                      >
+                        <i
+                          style="background: #35323f;"
+                        />
+                        <b
+                          style="background: #7c66e0;"
+                        />
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardHead"
                   >
-                    <label
-                      class="_label mx_ThemeChoicePanel_themeSelector_Label"
-                      for="radix-react-use-id-1"
+                    <span
+                      class="mx_BlapSkinPanel_cardName"
                     >
-                      Light
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field mx_ThemeChoicePanel_themeSelector mx_ThemeChoicePanel_themeSelector_disabled cpd-theme-dark"
+                      Blap
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_inUse"
+                    >
+                      In use
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardDescription"
+                  >
+                    The default. Deep purple-grey with a violet accent.
+                  </span>
+                </button>
+                <button
+                  aria-checked="false"
+                  class="mx_BlapSkinPanel_card"
+                  role="radio"
+                  type="button"
                 >
-                  <div
-                    class="_inline-field-control"
+                  <span
+                    aria-hidden="true"
+                    class="mx_BlapSkinPanel_preview"
+                    style="background: #000000;"
                   >
-                    <div
-                      class="_container"
+                    <span
+                      class="mx_BlapSkinPanel_previewRail"
+                      style="background: #000000;"
                     >
-                      <input
-                        class="_input"
-                        disabled=""
-                        id="radix-react-use-id-2"
-                        name="themeSelector"
-                        title=""
-                        type="radio"
-                        value="dark"
+                      <i
+                        style="background: #d6d6d6;"
                       />
-                      <div
-                        class="_ui"
+                      <i
+                        style="background: #262626;"
                       />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
+                      <i
+                        style="background: #262626;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewList"
+                      style="background: #000000;"
+                    >
+                      <i
+                        style="background: #d6d6d6; opacity: 0.35; height: 12px;"
+                      />
+                      <i
+                        style="background: #262626; width: 70%;"
+                      />
+                      <i
+                        style="background: #262626; width: 55%;"
+                      />
+                      <i
+                        style="background: #262626; width: 75%;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewMain"
+                    >
+                      <i
+                        style="background: #d6d6d6; width: 34%;"
+                      />
+                      <i
+                        style="background: #bdbdbd; width: 72%;"
+                      />
+                      <i
+                        style="background: #bdbdbd; width: 50%;"
+                      />
+                      <span
+                        class="mx_BlapSkinPanel_previewComposer"
+                        style="border-color: #262626;"
+                      >
+                        <i
+                          style="background: #262626;"
+                        />
+                        <b
+                          style="background: #d6d6d6;"
+                        />
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardHead"
                   >
-                    <label
-                      class="_label mx_ThemeChoicePanel_themeSelector_Label"
-                      for="radix-react-use-id-2"
+                    <span
+                      class="mx_BlapSkinPanel_cardName"
                     >
-                      Dark
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field mx_ThemeChoicePanel_themeSelector mx_ThemeChoicePanel_themeSelector_disabled cpd-theme-light"
+                      Terminal
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardDescription"
+                  >
+                    Pure black and light grey in monospace type. Red is kept only for warnings and mentions.
+                  </span>
+                </button>
+                <button
+                  aria-checked="false"
+                  class="mx_BlapSkinPanel_card"
+                  role="radio"
+                  type="button"
                 >
-                  <div
-                    class="_inline-field-control"
+                  <span
+                    aria-hidden="true"
+                    class="mx_BlapSkinPanel_preview"
+                    style="background: #002b36;"
                   >
-                    <div
-                      class="_container"
+                    <span
+                      class="mx_BlapSkinPanel_previewRail"
+                      style="background: #00212b;"
                     >
-                      <input
-                        class="_input"
-                        disabled=""
-                        id="radix-react-use-id-3"
-                        name="themeSelector"
-                        title=""
-                        type="radio"
-                        value="light-high-contrast"
+                      <i
+                        style="background: #2aa198;"
                       />
-                      <div
-                        class="_ui"
+                      <i
+                        style="background: #0f4654;"
                       />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
+                      <i
+                        style="background: #0f4654;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewList"
+                      style="background: #002b36;"
+                    >
+                      <i
+                        style="background: #2aa198; opacity: 0.35; height: 12px;"
+                      />
+                      <i
+                        style="background: #0f4654; width: 70%;"
+                      />
+                      <i
+                        style="background: #0f4654; width: 55%;"
+                      />
+                      <i
+                        style="background: #0f4654; width: 75%;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewMain"
+                    >
+                      <i
+                        style="background: #2aa198; width: 34%;"
+                      />
+                      <i
+                        style="background: #a9b6b6; width: 72%;"
+                      />
+                      <i
+                        style="background: #a9b6b6; width: 50%;"
+                      />
+                      <span
+                        class="mx_BlapSkinPanel_previewComposer"
+                        style="border-color: #0f4654;"
+                      >
+                        <i
+                          style="background: #0f4654;"
+                        />
+                        <b
+                          style="background: #2aa198;"
+                        />
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardHead"
                   >
-                    <label
-                      class="_label mx_ThemeChoicePanel_themeSelector_Label"
-                      for="radix-react-use-id-3"
+                    <span
+                      class="mx_BlapSkinPanel_cardName"
                     >
-                      High contrast
-                    </label>
-                  </div>
+                      Solarized
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardDescription"
+                  >
+                    The classic blue-green dark palette with a teal accent.
+                  </span>
+                </button>
+                <button
+                  aria-checked="false"
+                  class="mx_BlapSkinPanel_card"
+                  role="radio"
+                  type="button"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="mx_BlapSkinPanel_preview"
+                    style="background: #170a0f;"
+                  >
+                    <span
+                      class="mx_BlapSkinPanel_previewRail"
+                      style="background: #0a0406;"
+                    >
+                      <i
+                        style="background: #c2183a;"
+                      />
+                      <i
+                        style="background: #341923;"
+                      />
+                      <i
+                        style="background: #341923;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewList"
+                      style="background: #11070b;"
+                    >
+                      <i
+                        style="background: #c2183a; opacity: 0.35; height: 12px;"
+                      />
+                      <i
+                        style="background: #341923; width: 70%;"
+                      />
+                      <i
+                        style="background: #341923; width: 55%;"
+                      />
+                      <i
+                        style="background: #341923; width: 75%;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewMain"
+                    >
+                      <i
+                        style="background: #c2183a; width: 34%;"
+                      />
+                      <i
+                        style="background: #cbb0b6; width: 72%;"
+                      />
+                      <i
+                        style="background: #cbb0b6; width: 50%;"
+                      />
+                      <span
+                        class="mx_BlapSkinPanel_previewComposer"
+                        style="border-color: #341923;"
+                      >
+                        <i
+                          style="background: #341923;"
+                        />
+                        <b
+                          style="background: #c2183a;"
+                        />
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardHead"
+                  >
+                    <span
+                      class="mx_BlapSkinPanel_cardName"
+                    >
+                      Vampire
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardDescription"
+                  >
+                    Near-black wine tones with a blood-red accent.
+                  </span>
+                </button>
+                <button
+                  aria-checked="false"
+                  class="mx_BlapSkinPanel_card"
+                  role="radio"
+                  type="button"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="mx_BlapSkinPanel_preview"
+                    style="background: #040805;"
+                  >
+                    <span
+                      class="mx_BlapSkinPanel_previewRail"
+                      style="background: #000000;"
+                    >
+                      <i
+                        style="background: #00ff66;"
+                      />
+                      <i
+                        style="background: #0f2616;"
+                      />
+                      <i
+                        style="background: #0f2616;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewList"
+                      style="background: #020503;"
+                    >
+                      <i
+                        style="background: #00ff66; opacity: 0.35; height: 12px;"
+                      />
+                      <i
+                        style="background: #0f2616; width: 70%;"
+                      />
+                      <i
+                        style="background: #0f2616; width: 55%;"
+                      />
+                      <i
+                        style="background: #0f2616; width: 75%;"
+                      />
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_previewMain"
+                    >
+                      <i
+                        style="background: #00ff66; width: 34%;"
+                      />
+                      <i
+                        style="background: #86dba0; width: 72%;"
+                      />
+                      <i
+                        style="background: #86dba0; width: 50%;"
+                      />
+                      <span
+                        class="mx_BlapSkinPanel_previewComposer"
+                        style="border-color: #0f2616;"
+                      >
+                        <i
+                          style="background: #0f2616;"
+                        />
+                        <b
+                          style="background: #00ff66;"
+                        />
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardHead"
+                  >
+                    <span
+                      class="mx_BlapSkinPanel_cardName"
+                    >
+                      Cyberpunk
+                    </span>
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardDescription"
+                  >
+                    Black and neon green, set in monospace type throughout.
+                  </span>
+                </button>
+                <div
+                  class="mx_BlapSkinPanel_more"
+                >
+                  <span
+                    class="mx_BlapSkinPanel_cardName"
+                  >
+                    More presets
+                  </span>
+                  <span
+                    class="mx_BlapSkinPanel_cardDescription"
+                  >
+                    Light themes follow in a later release.
+                  </span>
                 </div>
-              </form>
+              </div>
             </div>
             <div
               class="_separator"
@@ -170,7 +504,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                   <label
                     aria-label="Modern"
                     class="_label"
-                    for="radix-react-use-id-4"
+                    for="radix-react-use-id-1"
                   >
                     <div
                       class="mxLayoutSwitcher_LayoutSelector_LayoutRadio_inline"
@@ -181,7 +515,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                         <input
                           checked=""
                           class="_input"
-                          id="radix-react-use-id-4"
+                          id="radix-react-use-id-1"
                           name="layout"
                           title=""
                           type="radio"
@@ -205,7 +539,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                       <div
                         aria-atomic="true"
                         aria-live="off"
-                        class="_root mx_EventTile _stateOwnEvent _layoutGroup"
+                        class="_root mx_EventTile mx_EventTile_blapInlineSender _stateOwnEvent _layoutGroup"
                         data-event-id="$9999999999999999999999999999999999999999999"
                         data-scroll-tokens="$9999999999999999999999999999999999999999999"
                         data-testid="event-tile"
@@ -216,22 +550,26 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                           data-testid="event-tile-slot-sender"
                         >
                           <div
-                            class="mx_DisambiguatedProfile _disambiguatedProfile"
-                            data-event-density="default"
-                            data-event-layout="group"
-                            role="button"
-                            tabindex="0"
+                            class="mx_EventTile_senderRow"
                           >
-                            <span
-                              class="mx_Username_color2 _disambiguatedProfile_displayName mx_DisambiguatedProfile_displayName"
-                              dir="auto"
+                            <div
+                              class="mx_DisambiguatedProfile _disambiguatedProfile"
+                              data-event-density="default"
+                              data-event-layout="group"
+                              role="button"
+                              tabindex="0"
                             >
-                              @userId:matrix.org
-                            </span>
+                              <span
+                                class="mx_Username_color2 _disambiguatedProfile_displayName mx_DisambiguatedProfile_displayName"
+                                dir="auto"
+                              >
+                                @userId:matrix.org
+                              </span>
+                            </div>
                           </div>
                         </div>
                         <div
-                          class="_slotAvatar"
+                          class="_slotAvatar mx_EventTile_avatar"
                           data-testid="event-tile-slot-avatar"
                         >
                           <span
@@ -279,7 +617,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                   <label
                     aria-label="Message bubbles"
                     class="_label"
-                    for="radix-react-use-id-5"
+                    for="radix-react-use-id-2"
                   >
                     <div
                       class="mxLayoutSwitcher_LayoutSelector_LayoutRadio_inline"
@@ -289,7 +627,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                       >
                         <input
                           class="_input"
-                          id="radix-react-use-id-5"
+                          id="radix-react-use-id-2"
                           name="layout"
                           title=""
                           type="radio"
@@ -339,7 +677,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                           </div>
                         </div>
                         <div
-                          class="_slotAvatar"
+                          class="_slotAvatar mx_EventTile_avatar"
                           data-testid="event-tile-slot-avatar"
                         >
                           <span
@@ -387,7 +725,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                   <label
                     aria-label="IRC (experimental)"
                     class="_label"
-                    for="radix-react-use-id-6"
+                    for="radix-react-use-id-3"
                   >
                     <div
                       class="mxLayoutSwitcher_LayoutSelector_LayoutRadio_inline"
@@ -397,7 +735,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                       >
                         <input
                           class="_input"
-                          id="radix-react-use-id-6"
+                          id="radix-react-use-id-3"
                           name="layout"
                           title=""
                           type="radio"
@@ -428,7 +766,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                         tabindex="-1"
                       >
                         <div
-                          class="_slotTimestamp"
+                          class="_slotTimestamp mx_EventTile_timestampSlot"
                           data-testid="event-tile-slot-timestamp"
                         >
                           <span
@@ -436,7 +774,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                           />
                         </div>
                         <div
-                          class="_slotAvatar"
+                          class="_slotAvatar mx_EventTile_avatar"
                           data-testid="event-tile-slot-avatar"
                         >
                           <span
@@ -502,7 +840,7 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                 class="_root"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -511,9 +849,9 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
-                        aria-describedby="radix-react-use-id-7"
+                        aria-describedby="radix-react-use-id-4"
                         class="_input"
-                        id="radix-react-use-id-8"
+                        id="radix-react-use-id-5"
                         name="compactLayout"
                         role="switch"
                         title=""
@@ -529,15 +867,15 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                   >
                     <label
                       class="_label"
-                      for="radix-react-use-id-8"
+                      for="radix-react-use-id-5"
                     >
                       Show compact text and messages
                     </label>
                     <span
                       class="_message _help-message"
-                      id="radix-react-use-id-7"
+                      id="radix-react-use-id-4"
                     >
-                      Modern layout must be selected to use this feature.
+                      Fits more messages on screen by tightening the spacing. Works with the Modern layout only.
                     </span>
                   </div>
                 </div>

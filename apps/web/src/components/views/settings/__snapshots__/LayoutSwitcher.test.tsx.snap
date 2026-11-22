@@ -62,7 +62,7 @@ exports[`<LayoutSwitcher /> > should render 1`] = `
               <div
                 aria-atomic="true"
                 aria-live="off"
-                class="_root mx_EventTile _stateOwnEvent _layoutGroup"
+                class="_root mx_EventTile mx_EventTile_blapInlineSender _stateOwnEvent _layoutGroup"
                 data-event-id="$9999999999999999999999999999999999999999999"
                 data-scroll-tokens="$9999999999999999999999999999999999999999999"
                 data-testid="event-tile"
@@ -73,22 +73,26 @@ exports[`<LayoutSwitcher /> > should render 1`] = `
                   data-testid="event-tile-slot-sender"
                 >
                   <div
-                    class="mx_DisambiguatedProfile _disambiguatedProfile"
-                    data-event-density="default"
-                    data-event-layout="group"
-                    role="button"
-                    tabindex="0"
+                    class="mx_EventTile_senderRow"
                   >
-                    <span
-                      class="mx_Username_color2 _disambiguatedProfile_displayName mx_DisambiguatedProfile_displayName"
-                      dir="auto"
+                    <div
+                      class="mx_DisambiguatedProfile _disambiguatedProfile"
+                      data-event-density="default"
+                      data-event-layout="group"
+                      role="button"
+                      tabindex="0"
                     >
-                      Alice
-                    </span>
+                      <span
+                        class="mx_Username_color2 _disambiguatedProfile_displayName mx_DisambiguatedProfile_displayName"
+                        dir="auto"
+                      >
+                        Alice
+                      </span>
+                    </div>
                   </div>
                 </div>
                 <div
-                  class="_slotAvatar"
+                  class="_slotAvatar mx_EventTile_avatar"
                   data-testid="event-tile-slot-avatar"
                 >
                   <span
@@ -196,7 +200,7 @@ exports[`<LayoutSwitcher /> > should render 1`] = `
                   </div>
                 </div>
                 <div
-                  class="_slotAvatar"
+                  class="_slotAvatar mx_EventTile_avatar"
                   data-testid="event-tile-slot-avatar"
                 >
                   <span
@@ -285,7 +289,7 @@ exports[`<LayoutSwitcher /> > should render 1`] = `
                 tabindex="-1"
               >
                 <div
-                  class="_slotTimestamp"
+                  class="_slotTimestamp mx_EventTile_timestampSlot"
                   data-testid="event-tile-slot-timestamp"
                 >
                   <span
@@ -293,7 +297,7 @@ exports[`<LayoutSwitcher /> > should render 1`] = `
                   />
                 </div>
                 <div
-                  class="_slotAvatar"
+                  class="_slotAvatar mx_EventTile_avatar"
                   data-testid="event-tile-slot-avatar"
                 >
                   <span
@@ -359,7 +363,7 @@ exports[`<LayoutSwitcher /> > should render 1`] = `
         class="_root"
       >
         <div
-          class="_inline-field"
+          class="_inline-field mx_SettingsFlag_blapRow"
         >
           <div
             class="_inline-field-control"
@@ -394,7 +398,7 @@ exports[`<LayoutSwitcher /> > should render 1`] = `
               class="_message _help-message"
               id="radix-react-use-id-4"
             >
-              Modern layout must be selected to use this feature.
+              Fits more messages on screen by tightening the spacing. Works with the Modern layout only.
             </span>
           </div>
         </div>

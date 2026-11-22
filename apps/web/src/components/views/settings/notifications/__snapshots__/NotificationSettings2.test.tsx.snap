@@ -48,7 +48,7 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
             </div>
           </div>
           <div
-            class="_inline-field"
+            class="_inline-field mx_SettingsFlag_blapRow"
           >
             <div
               class="_inline-field-control"
@@ -74,12 +74,18 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
                 class="_label"
                 for="mx_SettingsFlag_vY7Q4uEh9K38"
               >
-                Enable desktop notifications for this device
+                Show desktop notifications
               </label>
+              <span
+                class="_message _help-message"
+                id="radix-react-use-id-2"
+              >
+                A pop-up from your operating system when a message arrives and Blap is not in front.
+              </span>
             </div>
           </div>
           <div
-            class="_inline-field"
+            class="_inline-field mx_SettingsFlag_blapRow"
           >
             <div
               class="_inline-field-control"
@@ -107,10 +113,16 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
               >
                 Show message preview in desktop notification
               </label>
+              <span
+                class="_message _help-message"
+                id="radix-react-use-id-3"
+              >
+                When off, the pop-up says who wrote but not what. Useful if others can see your screen.
+              </span>
             </div>
           </div>
           <div
-            class="_inline-field"
+            class="_inline-field mx_SettingsFlag_blapRow"
           >
             <div
               class="_inline-field-control"
@@ -137,8 +149,14 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
                 class="_label"
                 for="mx_SettingsFlag_6hpi3YEetmBG"
               >
-                Enable audible notifications for this device
+                Play a sound for notifications
               </label>
+              <span
+                class="_message _help-message"
+                id="radix-react-use-id-4"
+              >
+                Turn it off for silent notifications on this device.
+              </span>
             </div>
           </div>
         </form>
@@ -789,7 +807,7 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
                       class="_container"
                     >
                       <input
-                        aria-describedby="react-use-id-2"
+                        aria-describedby="react-use-id-5"
                         checked=""
                         class="_input"
                         disabled=""
@@ -829,7 +847,7 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
                     </label>
                     <span
                       class="_message _help-message"
-                      id="react-use-id-2"
+                      id="react-use-id-5"
                     >
                       Enter keywords here, or use for spelling variations or nicknames
                     </span>
@@ -880,7 +898,7 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
               class="_root"
             >
               <div
-                class="_inline-field"
+                class="_inline-field mx_SettingsFlag_blapRow"
               >
                 <div
                   class="_inline-field-control"
@@ -907,12 +925,18 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
                     class="_label"
                     for="mx_SettingsFlag_kNU64raTLcRs"
                   >
-                    Show all activity in the room list (dots or number of unread messages)
+                    Mark rooms with any new activity
                   </label>
+                  <span
+                    class="_message _help-message"
+                    id="radix-react-use-id-6"
+                  >
+                    Shows a dot or count on a room for every new message, not only the ones you are notified about.
+                  </span>
                 </div>
               </div>
               <div
-                class="_inline-field"
+                class="_inline-field mx_SettingsFlag_blapRow"
               >
                 <div
                   class="_inline-field-control"
@@ -938,40 +962,14 @@ exports[`<Notifications /> > correctly handles the loading/disabled state 1`] = 
                     class="_label"
                     for="mx_SettingsFlag_QRlYy75nfv5b"
                   >
-                    Consider all new activity as an unread message
+                    Count all new activity as unread
                   </label>
-                </div>
-              </div>
-              <div
-                class="_inline-field"
-              >
-                <div
-                  class="_inline-field-control"
-                >
-                  <div
-                    class="_container"
+                  <span
+                    class="_message _help-message"
+                    id="radix-react-use-id-7"
                   >
-                    <input
-                      checked=""
-                      class="_input"
-                      id="mx_SettingsFlag_OEPN1su1JYVt"
-                      role="switch"
-                      type="checkbox"
-                    />
-                    <div
-                      class="_ui"
-                    />
-                  </div>
-                </div>
-                <div
-                  class="_inline-field-body"
-                >
-                  <label
-                    class="_label"
-                    for="mx_SettingsFlag_OEPN1su1JYVt"
-                  >
-                    In the Other threads tab, only show notifications
-                  </label>
+                    Rooms with new messages are treated as unread even if those messages would not notify you.
+                  </span>
                 </div>
               </div>
             </form>
@@ -1106,7 +1104,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
             </div>
           </div>
           <div
-            class="_inline-field"
+            class="_inline-field mx_SettingsFlag_blapRow"
           >
             <div
               class="_inline-field-control"
@@ -1132,12 +1130,18 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                 class="_label"
                 for="mx_SettingsFlag_vY7Q4uEh9K38"
               >
-                Enable desktop notifications for this device
+                Show desktop notifications
               </label>
+              <span
+                class="_message _help-message"
+                id="radix-react-use-id-2"
+              >
+                A pop-up from your operating system when a message arrives and Blap is not in front.
+              </span>
             </div>
           </div>
           <div
-            class="_inline-field"
+            class="_inline-field mx_SettingsFlag_blapRow"
           >
             <div
               class="_inline-field-control"
@@ -1165,10 +1169,16 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
               >
                 Show message preview in desktop notification
               </label>
+              <span
+                class="_message _help-message"
+                id="radix-react-use-id-3"
+              >
+                When off, the pop-up says who wrote but not what. Useful if others can see your screen.
+              </span>
             </div>
           </div>
           <div
-            class="_inline-field"
+            class="_inline-field mx_SettingsFlag_blapRow"
           >
             <div
               class="_inline-field-control"
@@ -1195,8 +1205,14 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                 class="_label"
                 for="mx_SettingsFlag_6hpi3YEetmBG"
               >
-                Enable audible notifications for this device
+                Play a sound for notifications
               </label>
+              <span
+                class="_message _help-message"
+                id="radix-react-use-id-4"
+              >
+                Turn it off for silent notifications on this device.
+              </span>
             </div>
           </div>
         </form>
@@ -1332,7 +1348,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       <input
                         checked=""
                         class="_input"
-                        id="checkbox_OyR5kbu3pE"
+                        id="checkbox_OEPN1su1JY"
                         type="checkbox"
                       />
                       <div
@@ -1358,7 +1374,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_OyR5kbu3pE"
+                      for="checkbox_OEPN1su1JY"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1388,7 +1404,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       <input
                         checked=""
                         class="_input"
-                        id="checkbox_wuLn9EnnYu"
+                        id="checkbox_VtOyR5kbu3"
                         type="checkbox"
                       />
                       <div
@@ -1414,7 +1430,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_wuLn9EnnYu"
+                      for="checkbox_VtOyR5kbu3"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1444,7 +1460,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       <input
                         checked=""
                         class="_input"
-                        id="checkbox_xfFEpOsztW"
+                        id="checkbox_pEwuLn9Enn"
                         type="checkbox"
                       />
                       <div
@@ -1470,7 +1486,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_xfFEpOsztW"
+                      for="checkbox_pEwuLn9Enn"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1517,7 +1533,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       <input
                         checked=""
                         class="_input"
-                        id="checkbox_hQkBerF1ej"
+                        id="checkbox_YuxfFEpOsz"
                         type="checkbox"
                       />
                       <div
@@ -1543,7 +1559,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_hQkBerF1ej"
+                      for="checkbox_YuxfFEpOsz"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1572,7 +1588,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                     >
                       <input
                         class="_input"
-                        id="checkbox_c4GFes1UFz"
+                        id="checkbox_tWhQkBerF1"
                         type="checkbox"
                       />
                       <div
@@ -1598,7 +1614,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_c4GFes1UFz"
+                      for="checkbox_tWhQkBerF1"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1628,7 +1644,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       <input
                         checked=""
                         class="_input"
-                        id="checkbox_OK2nvfGFMl"
+                        id="checkbox_ejc4GFes1U"
                         type="checkbox"
                       />
                       <div
@@ -1654,7 +1670,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_OK2nvfGFMl"
+                      for="checkbox_ejc4GFes1U"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1725,7 +1741,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       <input
                         checked=""
                         class="_input"
-                        id="checkbox_dL2r2vbsSw"
+                        id="checkbox_FzOK2nvfGF"
                         type="checkbox"
                       />
                       <div
@@ -1751,7 +1767,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_dL2r2vbsSw"
+                      for="checkbox_FzOK2nvfGF"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1782,7 +1798,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       <input
                         checked=""
                         class="_input"
-                        id="checkbox_icmKUiOBdv"
+                        id="checkbox_MldL2r2vbs"
                         type="checkbox"
                       />
                       <div
@@ -1808,7 +1824,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_icmKUiOBdv"
+                      for="checkbox_MldL2r2vbs"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1836,10 +1852,10 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       class="_container"
                     >
                       <input
-                        aria-describedby="react-use-id-2"
+                        aria-describedby="react-use-id-5"
                         checked=""
                         class="_input"
-                        id="checkbox_qsxEaZtl3A"
+                        id="checkbox_SwicmKUiOB"
                         type="checkbox"
                       />
                       <div
@@ -1865,7 +1881,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                   >
                     <label
                       class="_label"
-                      for="checkbox_qsxEaZtl3A"
+                      for="checkbox_SwicmKUiOB"
                     >
                       <span
                         class="mx_LabelledCheckbox_label"
@@ -1875,7 +1891,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                     </label>
                     <span
                       class="_message _help-message"
-                      id="react-use-id-2"
+                      id="react-use-id-5"
                     >
                       Enter keywords here, or use for spelling variations or nicknames
                     </span>
@@ -2140,7 +2156,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
               class="_root"
             >
               <div
-                class="_inline-field"
+                class="_inline-field mx_SettingsFlag_blapRow"
               >
                 <div
                   class="_inline-field-control"
@@ -2167,12 +2183,18 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                     class="_label"
                     for="mx_SettingsFlag_kNU64raTLcRs"
                   >
-                    Show all activity in the room list (dots or number of unread messages)
+                    Mark rooms with any new activity
                   </label>
+                  <span
+                    class="_message _help-message"
+                    id="radix-react-use-id-6"
+                  >
+                    Shows a dot or count on a room for every new message, not only the ones you are notified about.
+                  </span>
                 </div>
               </div>
               <div
-                class="_inline-field"
+                class="_inline-field mx_SettingsFlag_blapRow"
               >
                 <div
                   class="_inline-field-control"
@@ -2198,40 +2220,14 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                     class="_label"
                     for="mx_SettingsFlag_QRlYy75nfv5b"
                   >
-                    Consider all new activity as an unread message
+                    Count all new activity as unread
                   </label>
-                </div>
-              </div>
-              <div
-                class="_inline-field"
-              >
-                <div
-                  class="_inline-field-control"
-                >
-                  <div
-                    class="_container"
+                  <span
+                    class="_message _help-message"
+                    id="radix-react-use-id-7"
                   >
-                    <input
-                      checked=""
-                      class="_input"
-                      id="mx_SettingsFlag_OEPN1su1JYVt"
-                      role="switch"
-                      type="checkbox"
-                    />
-                    <div
-                      class="_ui"
-                    />
-                  </div>
-                </div>
-                <div
-                  class="_inline-field-body"
-                >
-                  <label
-                    class="_label"
-                    for="mx_SettingsFlag_OEPN1su1JYVt"
-                  >
-                    In the Other threads tab, only show notifications
-                  </label>
+                    Rooms with new messages are treated as unread even if those messages would not notify you.
+                  </span>
                 </div>
               </div>
             </form>
@@ -2296,7 +2292,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                       >
                         <input
                           class="_input"
-                          id="checkbox_NIiWzqsApP"
+                          id="checkbox_dvqsxEaZtl"
                           type="checkbox"
                         />
                         <div
@@ -2322,7 +2318,7 @@ exports[`<Notifications /> > matches the snapshot 1`] = `
                     >
                       <label
                         class="_label"
-                        for="checkbox_NIiWzqsApP"
+                        for="checkbox_dvqsxEaZtl"
                       >
                         <span
                           class="mx_LabelledCheckbox_label"

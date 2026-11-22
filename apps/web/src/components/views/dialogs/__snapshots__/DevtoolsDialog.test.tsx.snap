@@ -169,7 +169,7 @@ exports[`DevtoolsDialog > renders the devtools dialog 1`] = `
           Options
         </h2>
         <div
-          class="_inline-field"
+          class="_inline-field mx_SettingsFlag_blapRow"
         >
           <div
             class="_inline-field-control"
@@ -200,7 +200,7 @@ exports[`DevtoolsDialog > renders the devtools dialog 1`] = `
           </div>
         </div>
         <div
-          class="_inline-field"
+          class="_inline-field mx_SettingsFlag_blapRow"
         >
           <div
             class="_inline-field-control"
@@ -231,7 +231,7 @@ exports[`DevtoolsDialog > renders the devtools dialog 1`] = `
           </div>
         </div>
         <div
-          class="_inline-field"
+          class="_inline-field mx_SettingsFlag_blapRow"
         >
           <div
             class="_inline-field-control"
@@ -262,7 +262,7 @@ exports[`DevtoolsDialog > renders the devtools dialog 1`] = `
           </div>
         </div>
         <div
-          class="_inline-field"
+          class="_inline-field mx_SettingsFlag_blapRow"
         >
           <div
             class="_inline-field-control"
@@ -306,7 +306,7 @@ exports[`DevtoolsDialog > renders the devtools dialog 1`] = `
           </div>
         </div>
         <div
-          class="_inline-field"
+          class="_inline-field mx_SettingsFlag_blapRow"
         >
           <div
             class="_inline-field-control"

@@ -20,6 +20,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           >
             <div
               class="mx_SettingsSubsection"
+              data-blap-part="general"
             >
               <div
                 class="mx_SettingsSubsectionHeading"
@@ -73,6 +74,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           >
             <div
               class="mx_SettingsSubsection"
+              data-blap-part="general"
             >
               <div
                 class="mx_SettingsSubsectionHeading"
@@ -80,14 +82,14 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 <h2
                   class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
                 >
-                  Room list
+                  Spaces
                 </h2>
               </div>
               <div
                 class="mx_SettingsSubsection_content"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -97,6 +99,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                     >
                       <input
                         class="_input"
+                        disabled=""
                         id="mx_SettingsFlag_vY7Q4uEh9K38"
                         role="switch"
                         type="checkbox"
@@ -112,125 +115,6 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                     <label
                       class="_label"
                       for="mx_SettingsFlag_vY7Q4uEh9K38"
-                    >
-                      Show message previews
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        checked=""
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_QgU2PomxwKpa"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_QgU2PomxwKpa"
-                    >
-                      Show sections
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        checked=""
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_6hpi3YEetmBG"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_6hpi3YEetmBG"
-                    >
-                      Show People as a section
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </form>
-          <form
-            class="_root"
-          >
-            <div
-              class="mx_SettingsSubsection"
-            >
-              <div
-                class="mx_SettingsSubsectionHeading"
-              >
-                <h2
-                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
-                >
-                  Spaces
-                </h2>
-              </div>
-              <div
-                class="mx_SettingsSubsection_content"
-              >
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_4yVCeEefiPqp"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_4yVCeEefiPqp"
                     >
                       Show all rooms in Home
                     </label>
@@ -250,6 +134,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           >
             <div
               class="mx_SettingsSubsection"
+              data-blap-part="general"
             >
               <div
                 class="mx_SettingsSubsectionHeading"
@@ -283,7 +168,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 class="mx_SettingsSubsection_content"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -294,7 +179,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       <input
                         class="_input"
                         disabled=""
-                        id="mx_SettingsFlag_MRMwbPDmfGtm"
+                        id="mx_SettingsFlag_QgU2PomxwKpa"
                         role="switch"
                         type="checkbox"
                       />
@@ -308,10 +193,16 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                   >
                     <label
                       class="_label"
-                      for="mx_SettingsFlag_MRMwbPDmfGtm"
+                      for="mx_SettingsFlag_QgU2PomxwKpa"
                     >
                       Use Ctrl + F to search timeline
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-2"
+                    >
+                      Opens message search for the chat you are in.
+                    </span>
                   </div>
                 </div>
               </div>
@@ -322,6 +213,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           >
             <div
               class="mx_SettingsSubsection"
+              data-blap-part="chat"
             >
               <div
                 class="mx_SettingsSubsectionHeading"
@@ -374,7 +266,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -383,6 +275,158 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
+                        class="_input"
+                        disabled=""
+                        id="mx_SettingsFlag_6hpi3YEetmBG"
+                        role="switch"
+                        type="checkbox"
+                      />
+                      <div
+                        class="_ui"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    class="_inline-field-body"
+                  >
+                    <label
+                      class="_label"
+                      for="mx_SettingsFlag_6hpi3YEetmBG"
+                    >
+                      Use a 12-hour clock
+                    </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-3"
+                    >
+                      Shows times as 2:30 pm instead of 14:30.
+                    </span>
+                  </div>
+                </div>
+                <div
+                  class="_inline-field mx_SettingsFlag_blapRow"
+                >
+                  <div
+                    class="_inline-field-control"
+                  >
+                    <div
+                      class="_container"
+                    >
+                      <input
+                        class="_input"
+                        disabled=""
+                        id="mx_SettingsFlag_4yVCeEefiPqp"
+                        role="switch"
+                        type="checkbox"
+                      />
+                      <div
+                        class="_ui"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    class="_inline-field-body"
+                  >
+                    <label
+                      class="_label"
+                      for="mx_SettingsFlag_4yVCeEefiPqp"
+                    >
+                      Always show the time
+                    </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-4"
+                    >
+                      Normally the time appears when you hover a message. Turn this on to see it on every message.
+                    </span>
+                  </div>
+                </div>
+                <div
+                  class="_inline-field mx_SettingsFlag_blapRow"
+                >
+                  <div
+                    class="_inline-field-control"
+                  >
+                    <div
+                      class="_container"
+                    >
+                      <input
+                        class="_input"
+                        disabled=""
+                        id="mx_SettingsFlag_MRMwbPDmfGtm"
+                        role="switch"
+                        type="checkbox"
+                      />
+                      <div
+                        class="_ui"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    class="_inline-field-body"
+                  >
+                    <label
+                      class="_label"
+                      for="mx_SettingsFlag_MRMwbPDmfGtm"
+                    >
+                      Show my timezone on my profile
+                    </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-5"
+                    >
+                      Lets others see your local time, so they know when you are likely to be around.
+                    </span>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-6"
+                    >
+                      Requires your server to support MSC4133
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+          <form
+            class="_root"
+          >
+            <div
+              class="mx_SettingsSubsection"
+              data-blap-part="chat"
+            >
+              <div
+                class="mx_SettingsSubsectionHeading"
+              >
+                <h2
+                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
+                >
+                  Presence
+                </h2>
+              </div>
+              <div
+                class="mx_SettingsSubsection_description"
+              >
+                <div
+                  class="mx_SettingsSubsection_text"
+                >
+                  Share your activity and status with others.
+                </div>
+              </div>
+              <div
+                class="mx_SettingsSubsection_content"
+              >
+                <div
+                  class="_inline-field mx_SettingsFlag_blapRow"
+                >
+                  <div
+                    class="_inline-field-control"
+                  >
+                    <div
+                      class="_container"
+                    >
+                      <input
+                        checked=""
                         class="_input"
                         disabled=""
                         id="mx_SettingsFlag_GQvdMWe954DV"
@@ -401,12 +445,24 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_GQvdMWe954DV"
                     >
-                      Show timestamps in 12 hour format (e.g. 2:30pm)
+                      Send read receipts
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-7"
+                    >
+                      Lets others see that you have read their messages. Turn it off to read without showing it.
+                    </span>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-8"
+                    >
+                      Your server doesn't support disabling sending read receipts.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -415,6 +471,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
+                        checked=""
                         class="_input"
                         disabled=""
                         id="mx_SettingsFlag_IAu5CsiHRD7n"
@@ -433,12 +490,40 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_IAu5CsiHRD7n"
                     >
-                      Always show message timestamps
+                      Show others when I am typing
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-9"
+                    >
+                      Turn it off to type without anyone seeing the “typing…” line.
+                    </span>
                   </div>
                 </div>
+              </div>
+            </div>
+          </form>
+          <form
+            class="_root"
+          >
+            <div
+              class="mx_SettingsSubsection"
+              data-blap-part="chat"
+            >
+              <div
+                class="mx_SettingsSubsectionHeading"
+              >
+                <h2
+                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
+                >
+                  Composer
+                </h2>
+              </div>
+              <div
+                class="mx_SettingsSubsection_content"
+              >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -465,48 +550,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_yrA2ohjWVJIP"
                     >
-                      Publish timezone on public profile
+                      Turn text smileys into emoji
                     </label>
                     <span
                       class="_message _help-message"
-                      id="radix-react-use-id-2"
+                      id="radix-react-use-id-10"
                     >
-                      Requires your server to support MSC4133
+                      Typing :) or :D replaces it with the matching emoji.
                     </span>
                   </div>
                 </div>
-              </div>
-            </div>
-          </form>
-          <form
-            class="_root"
-          >
-            <div
-              class="mx_SettingsSubsection"
-            >
-              <div
-                class="mx_SettingsSubsectionHeading"
-              >
-                <h2
-                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
-                >
-                  Presence
-                </h2>
-              </div>
-              <div
-                class="mx_SettingsSubsection_description"
-              >
                 <div
-                  class="mx_SettingsSubsection_text"
-                >
-                  Share your activity and status with others.
-                </div>
-              </div>
-              <div
-                class="mx_SettingsSubsection_content"
-              >
-                <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -534,18 +589,24 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_auy1OmnTidX4"
                     >
-                      Send read receipts
+                      Markdown formatting
                     </label>
                     <span
                       class="_message _help-message"
-                      id="radix-react-use-id-3"
+                      id="radix-react-use-id-11"
                     >
-                      Your server doesn't support disabling sending read receipts.
+                      <span>
+                        Start messages with 
+                        <code>
+                          /plain
+                        </code>
+                         to send without markdown.
+                      </span>
                     </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -573,33 +634,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_ePDS0OpWwAHG"
                     >
-                      Send typing notifications
+                      Suggest emoji while typing
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-12"
+                    >
+                      Start typing :smile and pick from a list.
+                    </span>
                   </div>
                 </div>
-              </div>
-            </div>
-          </form>
-          <form
-            class="_root"
-          >
-            <div
-              class="mx_SettingsSubsection"
-            >
-              <div
-                class="mx_SettingsSubsectionHeading"
-              >
-                <h2
-                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
-                >
-                  Composer
-                </h2>
-              </div>
-              <div
-                class="mx_SettingsSubsection_content"
-              >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -626,12 +672,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_75JNTNkNU64r"
                     >
-                      Automatically replace plain text Emoji
+                      Use Ctrl + Enter to send a message
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-13"
+                    >
+                      Enter then starts a new line instead of sending. Handy if you write long messages.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -640,7 +692,6 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
-                        checked=""
                         class="_input"
                         disabled=""
                         id="mx_SettingsFlag_aTLcRsQRlYy7"
@@ -659,24 +710,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_aTLcRsQRlYy7"
                     >
-                      Enable Markdown
+                      Wrap selected text with brackets and quotes
                     </label>
                     <span
                       class="_message _help-message"
-                      id="radix-react-use-id-4"
+                      id="radix-react-use-id-14"
                     >
-                      <span>
-                        Start messages with 
-                        <code>
-                          /plain
-                        </code>
-                         to send without markdown.
-                      </span>
+                      Select some text and type ( or " or * to put it on both sides instead of replacing the text.
                     </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -704,12 +749,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_5nfv5bOEPN1s"
                     >
-                      Enable Emoji suggestions while typing
+                      Show the stickers button
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-15"
+                    >
+                      Adds a stickers button to the message box. Sticker packs come from the integration manager.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -718,6 +769,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
+                        checked=""
                         class="_input"
                         disabled=""
                         id="mx_SettingsFlag_u1JYVtOyR5kb"
@@ -736,12 +788,40 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_u1JYVtOyR5kb"
                     >
-                      Use Ctrl + Enter to send a message
+                      Add a colon after a mention at the start
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-16"
+                    >
+                      Starting a message by mentioning someone writes “Alice:” instead of “Alice”.
+                    </span>
                   </div>
                 </div>
+              </div>
+            </div>
+          </form>
+          <form
+            class="_root"
+          >
+            <div
+              class="mx_SettingsSubsection"
+              data-blap-part="chat"
+            >
+              <div
+                class="mx_SettingsSubsectionHeading"
+              >
+                <h2
+                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
+                >
+                  Code blocks
+                </h2>
+              </div>
+              <div
+                class="mx_SettingsSubsection_content"
+              >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -768,12 +848,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_u3pEwuLn9Enn"
                     >
-                      Surround selected text when typing special characters
+                      Guess the language of code blocks
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-17"
+                    >
+                      Colours code even when the sender did not say which language it is. The guess can be wrong.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -782,7 +868,6 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
-                        checked=""
                         class="_input"
                         disabled=""
                         id="mx_SettingsFlag_YuxfFEpOsztW"
@@ -801,12 +886,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_YuxfFEpOsztW"
                     >
-                      Show stickers button
+                      Show long code blocks in full
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-18"
+                    >
+                      When off, long code blocks are cut short with a button to expand them.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -834,8 +925,14 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_hQkBerF1ejc4"
                     >
-                      Insert a trailing colon after user mentions at the start of a message
+                      Number the lines in code blocks
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-19"
+                    >
+                      Handy when you need to point someone at a specific line.
+                    </span>
                   </div>
                 </div>
               </div>
@@ -846,124 +943,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           >
             <div
               class="mx_SettingsSubsection"
-            >
-              <div
-                class="mx_SettingsSubsectionHeading"
-              >
-                <h2
-                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
-                >
-                  Code blocks
-                </h2>
-              </div>
-              <div
-                class="mx_SettingsSubsection_content"
-              >
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_GFes1UFzOK2n"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_GFes1UFzOK2n"
-                    >
-                      Enable automatic language detection for syntax highlighting
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_vfGFMldL2r2v"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_vfGFMldL2r2v"
-                    >
-                      Expand code blocks by default
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        checked=""
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_bsSwicmKUiOB"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_bsSwicmKUiOB"
-                    >
-                      Show line numbers in code blocks
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </form>
-          <form
-            class="_root"
-          >
-            <div
-              class="mx_SettingsSubsection"
+              data-blap-part="chat"
             >
               <div
                 class="mx_SettingsSubsectionHeading"
@@ -987,7 +967,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 class="mx_SettingsSubsection_content"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -998,6 +978,142 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       <input
                         checked=""
                         class="_input"
+                        id="mx_SettingsFlag_GFes1UFzOK2n"
+                        role="switch"
+                        type="checkbox"
+                      />
+                      <div
+                        class="_ui"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    class="_inline-field-body"
+                  >
+                    <label
+                      class="_label"
+                      for="mx_SettingsFlag_GFes1UFzOK2n"
+                    >
+                      Show link previews
+                    </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-20"
+                    >
+                      A title, description and picture under links. Your server fetches the page to build the preview.
+                    </span>
+                  </div>
+                </div>
+                <div
+                  class="_inline-field mx_SettingsFlag_blapRow"
+                >
+                  <div
+                    class="_inline-field-control"
+                  >
+                    <div
+                      class="_container"
+                    >
+                      <input
+                        checked=""
+                        class="_input"
+                        id="mx_SettingsFlag_vfGFMldL2r2v"
+                        role="switch"
+                        type="checkbox"
+                      />
+                      <div
+                        class="_ui"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    class="_inline-field-body"
+                  >
+                    <label
+                      class="_label"
+                      for="mx_SettingsFlag_vfGFMldL2r2v"
+                    >
+                      Show link previews in encrypted rooms
+                    </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-21"
+                    >
+                      To build a preview your server has to be told the link, even though the message itself is encrypted. Turn this off to keep links private from your server.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+          <form
+            class="_root"
+          >
+            <div
+              class="mx_SettingsSubsection"
+              data-blap-part="chat"
+            >
+              <div
+                class="mx_SettingsSubsectionHeading"
+              >
+                <h2
+                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
+                >
+                  Images, GIFs and videos
+                </h2>
+              </div>
+              <div
+                class="mx_SettingsSubsection_content"
+              >
+                <div
+                  class="_inline-field mx_SettingsFlag_blapRow"
+                >
+                  <div
+                    class="_inline-field-control"
+                  >
+                    <div
+                      class="_container"
+                    >
+                      <input
+                        class="_input"
+                        disabled=""
+                        id="mx_SettingsFlag_bsSwicmKUiOB"
+                        role="switch"
+                        type="checkbox"
+                      />
+                      <div
+                        class="_ui"
+                      />
+                    </div>
+                  </div>
+                  <div
+                    class="_inline-field-body"
+                  >
+                    <label
+                      class="_label"
+                      for="mx_SettingsFlag_bsSwicmKUiOB"
+                    >
+                      Play GIFs automatically
+                    </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-22"
+                    >
+                      When off, a GIF plays only while you hover it. Saves data and is calmer in busy rooms.
+                    </span>
+                  </div>
+                </div>
+                <div
+                  class="_inline-field mx_SettingsFlag_blapRow"
+                >
+                  <div
+                    class="_inline-field-control"
+                  >
+                    <div
+                      class="_container"
+                    >
+                      <input
+                        class="_input"
+                        disabled=""
                         id="mx_SettingsFlag_dvqsxEaZtl3A"
                         role="switch"
                         type="checkbox"
@@ -1014,12 +1130,40 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_dvqsxEaZtl3A"
                     >
-                      Enable previews
+                      Play videos automatically
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-23"
+                    >
+                      When off, videos wait for you to press play.
+                    </span>
                   </div>
                 </div>
+              </div>
+            </div>
+          </form>
+          <form
+            class="_root"
+          >
+            <div
+              class="mx_SettingsSubsection"
+              data-blap-part="chat"
+            >
+              <div
+                class="mx_SettingsSubsectionHeading"
+              >
+                <h2
+                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
+                >
+                  Timeline
+                </h2>
+              </div>
+              <div
+                class="mx_SettingsSubsection_content"
+              >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1028,7 +1172,9 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
+                        checked=""
                         class="_input"
+                        disabled=""
                         id="mx_SettingsFlag_NIiWzqsApP1c"
                         role="switch"
                         type="checkbox"
@@ -1045,33 +1191,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_NIiWzqsApP1c"
                     >
-                      Enable previews in encrypted rooms
+                      Show when others are typing
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-24"
+                    >
+                      The “someone is typing…” line above the message box.
+                    </span>
                   </div>
                 </div>
-              </div>
-            </div>
-          </form>
-          <form
-            class="_root"
-          >
-            <div
-              class="mx_SettingsSubsection"
-            >
-              <div
-                class="mx_SettingsSubsectionHeading"
-              >
-                <h2
-                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
-                >
-                  Images, GIFs and videos
-                </h2>
-              </div>
-              <div
-                class="mx_SettingsSubsection_content"
-              >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1080,6 +1211,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
+                        checked=""
                         class="_input"
                         disabled=""
                         id="mx_SettingsFlag_q1SIAPqLMVXh"
@@ -1098,12 +1230,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_q1SIAPqLMVXh"
                     >
-                      Autoplay GIFs
+                      Show a placeholder for deleted messages
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-25"
+                    >
+                      Leaves a “message deleted” line where a message was removed. Turn it off to hide them completely.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1112,6 +1250,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_container"
                     >
                       <input
+                        checked=""
                         class="_input"
                         disabled=""
                         id="mx_SettingsFlag_dXFDGgBsKXay"
@@ -1130,33 +1269,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_dXFDGgBsKXay"
                     >
-                      Autoplay videos
+                      Show who has read a message
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-26"
+                    >
+                      Small avatars under a message for everyone who has seen it.
+                    </span>
                   </div>
                 </div>
-              </div>
-            </div>
-          </form>
-          <form
-            class="_root"
-          >
-            <div
-              class="mx_SettingsSubsection"
-            >
-              <div
-                class="mx_SettingsSubsectionHeading"
-              >
-                <h2
-                  class="mx_Heading_h4 mx_SettingsSubsectionHeading_heading"
-                >
-                  Timeline
-                </h2>
-              </div>
-              <div
-                class="mx_SettingsSubsection_content"
-              >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1184,12 +1308,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_7Az0xw4Bs4Tt"
                     >
-                      Show typing notifications
+                      Show joins and leaves
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-27"
+                    >
+                      A line in the chat when someone joins or leaves. Turn it off in busy rooms to cut the noise. Invites, kicks and bans always show.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1217,12 +1347,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_8jmzPIlPoBCv"
                     >
-                      Show a placeholder for removed messages
+                      Show name changes
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-28"
+                    >
+                      A line in the chat when someone changes their display name.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1250,12 +1386,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_enFRaTjdsFou"
                     >
-                      Show read receipts sent by other users
+                      Play chat effects
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-29"
+                    >
+                      Full-screen animations such as confetti when someone sends one. Turn it off if they distract you.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1283,12 +1425,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_bfwnd5rz4XNX"
                     >
-                      Show join/leave messages (invites/removes/bans unaffected)
+                      Show profile picture changes
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-30"
+                    >
+                      A line in the chat when someone changes their profile picture.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1316,12 +1464,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_gs5uWEzYzZrS"
                     >
-                      Show display name changes
+                      Show avatars in mentions
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-31"
+                    >
+                      Puts a small picture next to the name when a person or room is mentioned.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1349,12 +1503,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_qWg7OgID1yRR"
                     >
-                      Show chat effects (animations when receiving e.g. confetti)
+                      Enlarge emoji-only messages
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-32"
+                    >
+                      A message that is nothing but emoji is shown bigger.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1382,12 +1542,18 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_pOPewl7rtMbV"
                     >
-                      Show profile picture changes
+                      Jump to the newest message when I send
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-33"
+                    >
+                      If you have scrolled up, sending a message takes you back to the bottom.
+                    </span>
                   </div>
                 </div>
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1415,107 +1581,14 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       class="_label"
                       for="mx_SettingsFlag_cmt3PZSyNp3v"
                     >
-                      Show avatars in user, room and event mentions
+                      Always show people’s current name and picture
                     </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-34"
                     >
-                      <input
-                        checked=""
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_dJJz3lHUv9XX"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_dJJz3lHUv9XX"
-                    >
-                      Enable big emoji in chat
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        checked=""
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_SBSSOZDRlzlA"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_SBSSOZDRlzlA"
-                    >
-                      Jump to the bottom of the timeline when you send a message
-                    </label>
-                  </div>
-                </div>
-                <div
-                  class="_inline-field"
-                >
-                  <div
-                    class="_inline-field-control"
-                  >
-                    <div
-                      class="_container"
-                    >
-                      <input
-                        checked=""
-                        class="_input"
-                        disabled=""
-                        id="mx_SettingsFlag_FLEpLCb0jpp6"
-                        role="switch"
-                        type="checkbox"
-                      />
-                      <div
-                        class="_ui"
-                      />
-                    </div>
-                  </div>
-                  <div
-                    class="_inline-field-body"
-                  >
-                    <label
-                      class="_label"
-                      for="mx_SettingsFlag_FLEpLCb0jpp6"
-                    >
-                      Show current profile picture and name for users in message history
-                    </label>
+                      Old messages normally keep the name and picture the sender had at the time. Turn this on to use their current ones everywhere.
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1523,6 +1596,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           </form>
           <div
             class="mx_SettingsSubsection mx_SettingsSubsection_newUi"
+            data-blap-part="general"
           >
             <div
               class="mx_SettingsSubsectionHeading"
@@ -1540,7 +1614,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 class="_root mx_MediaPreviewAccountSetting_Form"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1550,7 +1624,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                     >
                       <input
                         class="_input"
-                        id="react-use-id-5"
+                        id="react-use-id-35"
                         role="switch"
                         type="checkbox"
                       />
@@ -1564,10 +1638,16 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                   >
                     <label
                       class="_label"
-                      for="react-use-id-5"
+                      for="react-use-id-35"
                     >
                       Hide avatars of room and inviter
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-36"
+                    >
+                      Invites show a placeholder instead of the room's and the inviter's picture, in case a stranger uses an offensive one.
+                    </span>
                   </div>
                 </div>
                 <div
@@ -1578,13 +1658,13 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 >
                   <label
                     class="_label"
-                    for="radix-react-use-id-6"
+                    for="radix-react-use-id-37"
                   >
                     Show media in timeline
                   </label>
                   <span
                     class="_message _help-message mx_MediaPreviewAccountSetting_RadioHelp"
-                    id="radix-react-use-id-7"
+                    id="radix-react-use-id-38"
                   >
                     Hidden media can always be shown by selecting it
                   </span>
@@ -1685,7 +1765,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 class="_root mx_MediaPreviewAccountSetting_Form"
               >
                 <div
-                  class="_inline-field mx_MediaPreviewAccountSetting_ToggleSwitch"
+                  class="_inline-field mx_MediaPreviewAccountSetting_ToggleSwitch mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1697,7 +1777,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                         checked=""
                         class="_input"
                         disabled=""
-                        id="react-use-id-8"
+                        id="react-use-id-39"
                         role="switch"
                         type="checkbox"
                       />
@@ -1711,13 +1791,19 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                   >
                     <label
                       class="_label"
-                      for="react-use-id-8"
+                      for="react-use-id-39"
                     >
                       Allow users to invite you to rooms
                     </label>
                     <span
                       class="_message _help-message"
-                      id="radix-react-use-id-9"
+                      id="radix-react-use-id-40"
+                    >
+                      Turn this off to stop anyone from inviting you to rooms or starting a chat with you.
+                    </span>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-41"
                     >
                       Your account provider does not offer this feature.
                     </span>
@@ -1737,6 +1823,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           >
             <div
               class="mx_SettingsSubsection"
+              data-blap-part="general"
             >
               <div
                 class="mx_SettingsSubsectionHeading"
@@ -1751,7 +1838,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 class="mx_SettingsSubsection_content"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1762,7 +1849,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                       <input
                         class="_input"
                         disabled=""
-                        id="mx_SettingsFlag_NQFWldEwbV3q"
+                        id="mx_SettingsFlag_dJJz3lHUv9XX"
                         role="switch"
                         type="checkbox"
                       />
@@ -1776,10 +1863,16 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                   >
                     <label
                       class="_label"
-                      for="mx_SettingsFlag_NQFWldEwbV3q"
+                      for="mx_SettingsFlag_dJJz3lHUv9XX"
                     >
-                      Show NSFW content
+                      Show adult rooms when browsing public rooms
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-42"
+                    >
+                      Rooms their server has marked as adult content are hidden from the room directory unless this is on.
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1790,6 +1883,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
           >
             <div
               class="mx_SettingsSubsection"
+              data-blap-part="general"
             >
               <div
                 class="mx_SettingsSubsectionHeading"
@@ -1804,7 +1898,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 class="mx_SettingsSubsection_content mx_SettingsSubsection_contentStretch"
               >
                 <div
-                  class="_inline-field"
+                  class="_inline-field mx_SettingsFlag_blapRow"
                 >
                   <div
                     class="_inline-field-control"
@@ -1816,7 +1910,7 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                         checked=""
                         class="_input"
                         disabled=""
-                        id="mx_SettingsFlag_5ZjibYJT2HFm"
+                        id="mx_SettingsFlag_SBSSOZDRlzlA"
                         role="switch"
                         type="checkbox"
                       />
@@ -1830,10 +1924,16 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                   >
                     <label
                       class="_label"
-                      for="mx_SettingsFlag_5ZjibYJT2HFm"
+                      for="mx_SettingsFlag_SBSSOZDRlzlA"
                     >
-                      Prompt before sending invites to potentially invalid matrix IDs
+                      Warn before inviting an address that may not exist
                     </label>
+                    <span
+                      class="_message _help-message"
+                      id="radix-react-use-id-43"
+                    >
+                      Asks you to confirm when an invite goes to a username Blap could not find, in case of a typo.
+                    </span>
                   </div>
                 </div>
                 <div
@@ -1841,15 +1941,15 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 >
                   <input
                     id="mx_Field_1"
-                    label="Autocomplete delay (ms)"
-                    placeholder="Autocomplete delay (ms)"
+                    label="Delay before name and emoji suggestions appear (ms)"
+                    placeholder="Delay before name and emoji suggestions appear (ms)"
                     type="number"
                     value="200"
                   />
                   <label
                     for="mx_Field_1"
                   >
-                    Autocomplete delay (ms)
+                    Delay before name and emoji suggestions appear (ms)
                   </label>
                 </div>
                 <div
@@ -1857,15 +1957,15 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 >
                   <input
                     id="mx_Field_2"
-                    label="Read Marker lifetime (ms)"
-                    placeholder="Read Marker lifetime (ms)"
+                    label="Time a message must be on screen before it counts as read (ms)"
+                    placeholder="Time a message must be on screen before it counts as read (ms)"
                     type="number"
                     value="3000"
                   />
                   <label
                     for="mx_Field_2"
                   >
-                    Read Marker lifetime (ms)
+                    Time a message must be on screen before it counts as read (ms)
                   </label>
                 </div>
                 <div
@@ -1873,15 +1973,15 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 >
                   <input
                     id="mx_Field_3"
-                    label="Read Marker off-screen lifetime (ms)"
-                    placeholder="Read Marker off-screen lifetime (ms)"
+                    label="The same, while the read marker is scrolled out of view (ms)"
+                    placeholder="The same, while the read marker is scrolled out of view (ms)"
                     type="number"
                     value="30000"
                   />
                   <label
                     for="mx_Field_3"
                   >
-                    Read Marker off-screen lifetime (ms)
+                    The same, while the read marker is scrolled out of view (ms)
                   </label>
                 </div>
               </div>
