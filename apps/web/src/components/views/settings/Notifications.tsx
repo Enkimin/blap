@@ -223,7 +223,7 @@ const NotificationActivitySettings = (): JSX.Element => {
                 level={SettingLevel.DEVICE}
                 requires={["Notifications.showbold"]}
             />
-            <SettingsFlag name="Notifications.tac_only_notifications" level={SettingLevel.DEVICE} />
+            {/* Blap: the "Other threads tab" toggle is not shown; Blap has no threads activity centre. */}
         </Form.Root>
     );
 };

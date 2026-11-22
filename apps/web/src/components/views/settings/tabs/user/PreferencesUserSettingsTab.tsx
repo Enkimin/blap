@@ -275,16 +275,8 @@ export default class PreferencesUserSettingsTab extends React.Component<EmptyObj
                         </SettingsSubsection>
                     )}
 
-                    <SettingsSubsection heading={_t("settings|preferences|room_list_heading")} formWrap>
-                        <SettingsFlag name="RoomList.showMessagePreview" level={SettingLevel.DEVICE} />
-                        <SettingsFlag name="RoomList.showSections" level={SettingLevel.ACCOUNT} />
-                        <SettingsFlag
-                            name="RoomList.showPeopleSection"
-                            level={SettingLevel.ACCOUNT}
-                            requires={["RoomList.showSections"]}
-                        />
-                    </SettingsSubsection>
-
+                    {/* Blap: upstream's "Room list" toggles are not shown. Blap draws its own
+                        room list, which does not read them. */}
                     <SettingsSubsection heading={_t("common|spaces")} formWrap>
                         {this.renderGroup(PreferencesUserSettingsTab.SPACES_SETTINGS, SettingLevel.ACCOUNT)}
                     </SettingsSubsection>

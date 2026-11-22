@@ -355,7 +355,10 @@ export default class SecurityUserSettingsTab extends React.Component<EmptyObject
         }
 
         let discoverySection;
-        if (SettingsStore.getValue(UIFeature.ThirdPartyID)) {
+        // Blap: the identity server block follows its own switch, so it can be hidden
+        // (setting_defaults "UIFeature.identityServer": false) without also hiding the
+        // email and phone settings on the Account tab.
+        if (SettingsStore.getValue(UIFeature.IdentityServer)) {
             discoverySection = <DiscoverySettings />;
         }
 

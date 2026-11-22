@@ -31,7 +31,7 @@ describe("<LabsUserSettingsTab />", () => {
 
     it("renders settings marked as beta as beta cards", () => {
         render(getComponent());
-        expect(screen.getByText("Upcoming features").parentElement!).toMatchSnapshot();
+        expect(screen.getByText("Experiments that can break things").parentElement!).toMatchSnapshot();
     });
 
     it("does not render non-beta labs settings when disabled in config", () => {
