@@ -153,7 +153,7 @@ export default function UserSettingsDialog(props: IProps): JSX.Element {
         tabs.push(
             new Tab(
                 UserTab.Appearance,
-                _td("common|appearance"),
+                _td("settings|appearance|blap_themes_title"),
                 <VisibilityOnIcon />,
                 <AppearanceUserSettingsTab />,
                 "UserSettingsAppearance",

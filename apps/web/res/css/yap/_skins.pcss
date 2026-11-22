@@ -1,0 +1,292 @@
+/*
+ * Blap skins: named sets of colour and font tokens chosen on the Themes tab.
+ *
+ * The default skin is the base token block in _yap.pcss. Every other skin is
+ * selected by `<html data-blap-skin="…">` (written by src/blap/BlapSkin.ts) and
+ * only sets the --yap-* tokens below; the block after them derives Compound's
+ * grey, alpha-grey and accent ramps from those tokens, so one skin restyles
+ * upstream components and Blap's own surfaces alike.
+ *
+ * All skins are dark. Blap's surface overlays are white-alpha, which only works
+ * on a dark ground; light skins need those tokenised first.
+ *
+ * Selector shape: tokens must be declared on <html> AND on every element
+ * carrying a cpd-theme-* class (body and nested wrappers), because Compound
+ * re-declares its tokens there and the nearest declaration wins.
+ */
+@layer yap {
+    html[data-blap-skin="terminal"],
+    html[data-blap-skin="terminal"] [class*="cpd-theme-"] {
+        --yap-font-sans: "JetBrains Mono", "Courier New", monospace;
+        --yap-surface-titlebar: #000000;
+        --yap-surface-rail: #000000;
+        --yap-surface-roomlist: #000000;
+        --yap-surface-main: #000000;
+        --yap-surface-userpanel: #000000;
+        --yap-surface-composer: #101010;
+        --yap-surface-card: rgba(255, 255, 255, 0.045);
+        --yap-surface-card-hover: rgba(255, 255, 255, 0.09);
+        --yap-hairline: rgba(255, 255, 255, 0.14);
+        --yap-text-primary: #e8e8e8;
+        --yap-text-secondary: #bdbdbd;
+        --yap-text-muted: #949494;
+        --yap-text-faint: #767676;
+        --yap-accent: #d6d6d6;
+        --yap-on-accent: #000000;
+        --yap-accent-2: #9a9a9a;
+    }
+
+    html[data-blap-skin="solarized"],
+    html[data-blap-skin="solarized"] [class*="cpd-theme-"] {
+        --yap-surface-titlebar: #00212b;
+        --yap-surface-rail: #00212b;
+        --yap-surface-roomlist: #002b36;
+        --yap-surface-main: #002b36;
+        --yap-surface-userpanel: #00212b;
+        --yap-surface-composer: #073642;
+        --yap-surface-card: rgba(147, 161, 161, 0.07);
+        --yap-surface-card-hover: rgba(147, 161, 161, 0.13);
+        --yap-hairline: rgba(147, 161, 161, 0.18);
+        --yap-text-primary: #eee8d5;
+        --yap-text-secondary: #a9b6b6;
+        --yap-text-muted: #8a9c9d;
+        --yap-text-faint: #657b83;
+        --yap-accent: #2aa198;
+        --yap-on-accent: #00212b;
+        --yap-accent-2: #268bd2;
+        --yap-success: #859900;
+        --yap-idle: #b58900;
+        --yap-danger: #e5564f;
+    }
+
+    html[data-blap-skin="vampire"],
+    html[data-blap-skin="vampire"] [class*="cpd-theme-"] {
+        --yap-surface-titlebar: #0a0406;
+        --yap-surface-rail: #0a0406;
+        --yap-surface-roomlist: #11070b;
+        --yap-surface-main: #170a0f;
+        --yap-surface-userpanel: #0a0406;
+        --yap-surface-composer: #241118;
+        --yap-surface-card: rgba(255, 205, 215, 0.04);
+        --yap-surface-card-hover: rgba(255, 205, 215, 0.08);
+        --yap-hairline: rgba(255, 205, 215, 0.09);
+        --yap-text-primary: #f3e6e8;
+        --yap-text-secondary: #cbb0b6;
+        --yap-text-muted: #a58b92;
+        --yap-text-faint: #80676e;
+        --yap-accent: #c2183a;
+        --yap-on-accent: #ffffff;
+        --yap-accent-2: #7a1f5c;
+        --yap-danger: #ffb347;
+    }
+
+    html[data-blap-skin="cyberpunk"],
+    html[data-blap-skin="cyberpunk"] [class*="cpd-theme-"] {
+        --yap-font-sans: "JetBrains Mono", "Courier New", monospace;
+        --yap-surface-titlebar: #000000;
+        --yap-surface-rail: #000000;
+        --yap-surface-roomlist: #020503;
+        --yap-surface-main: #040805;
+        --yap-surface-userpanel: #000000;
+        --yap-surface-composer: #0b150e;
+        --yap-surface-card: rgba(0, 255, 102, 0.045);
+        --yap-surface-card-hover: rgba(0, 255, 102, 0.09);
+        --yap-hairline: rgba(0, 255, 102, 0.16);
+        --yap-text-primary: #c9fbd5;
+        --yap-text-secondary: #86dba0;
+        --yap-text-muted: #62b47d;
+        --yap-text-faint: #44875a;
+        --yap-accent: #00ff66;
+        --yap-on-accent: #001a08;
+        --yap-accent-2: #00c2ff;
+        --yap-success: #00ff66;
+        --yap-idle: #ffe14a;
+        --yap-danger: #ff4d7a;
+    }
+
+    /* ---- Derived ramps, shared by every non-default skin ----
+       !important because Compound declares these tokens itself and the base
+       block in _yap.pcss already overrides some of them with !important. */
+    html[data-blap-skin],
+    html[data-blap-skin] [class*="cpd-theme-"] {
+        --yap-accent-hover: color-mix(in srgb, var(--yap-accent) 86%, var(--yap-text-primary));
+        --yap-accent-pressed: color-mix(in srgb, var(--yap-accent) 84%, var(--yap-surface-main));
+
+        --cpd-color-theme-bg: var(--yap-surface-main) !important;
+        --cpd-color-gray-100: color-mix(in srgb, var(--yap-text-primary) 2%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-200: color-mix(in srgb, var(--yap-text-primary) 4%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-300: color-mix(in srgb, var(--yap-text-primary) 6%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-400: color-mix(in srgb, var(--yap-text-primary) 10%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-500: color-mix(in srgb, var(--yap-text-primary) 15%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-600: color-mix(in srgb, var(--yap-text-primary) 20%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-700: color-mix(in srgb, var(--yap-text-primary) 27%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-800: color-mix(in srgb, var(--yap-text-primary) 41%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-900: color-mix(in srgb, var(--yap-text-primary) 54%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-1000: color-mix(in srgb, var(--yap-text-primary) 61%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-1100: color-mix(in srgb, var(--yap-text-primary) 68%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-1200: color-mix(in srgb, var(--yap-text-primary) 79%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-1300: color-mix(in srgb, var(--yap-text-primary) 89%, var(--yap-surface-main)) !important;
+        --cpd-color-gray-1400: var(--yap-text-primary) !important;
+        --cpd-color-alpha-gray-100: color-mix(in srgb, var(--yap-text-primary) 2%, transparent) !important;
+        --cpd-color-alpha-gray-200: color-mix(in srgb, var(--yap-text-primary) 4%, transparent) !important;
+        --cpd-color-alpha-gray-300: color-mix(in srgb, var(--yap-text-primary) 6%, transparent) !important;
+        --cpd-color-alpha-gray-400: color-mix(in srgb, var(--yap-text-primary) 10%, transparent) !important;
+        --cpd-color-alpha-gray-500: color-mix(in srgb, var(--yap-text-primary) 15%, transparent) !important;
+        --cpd-color-alpha-gray-600: color-mix(in srgb, var(--yap-text-primary) 20%, transparent) !important;
+        --cpd-color-alpha-gray-700: color-mix(in srgb, var(--yap-text-primary) 27%, transparent) !important;
+        --cpd-color-alpha-gray-800: color-mix(in srgb, var(--yap-text-primary) 41%, transparent) !important;
+        --cpd-color-alpha-gray-900: color-mix(in srgb, var(--yap-text-primary) 54%, transparent) !important;
+        --cpd-color-alpha-gray-1000: color-mix(in srgb, var(--yap-text-primary) 61%, transparent) !important;
+        --cpd-color-alpha-gray-1100: color-mix(in srgb, var(--yap-text-primary) 68%, transparent) !important;
+        --cpd-color-alpha-gray-1200: color-mix(in srgb, var(--yap-text-primary) 79%, transparent) !important;
+        --cpd-color-alpha-gray-1300: color-mix(in srgb, var(--yap-text-primary) 89%, transparent) !important;
+        --cpd-color-alpha-gray-1400: color-mix(in srgb, var(--yap-text-primary) 95%, transparent) !important;
+        --cpd-color-green-100: color-mix(in srgb, var(--yap-accent) 5%, var(--yap-surface-main)) !important;
+        --cpd-color-green-200: color-mix(in srgb, var(--yap-accent) 9%, var(--yap-surface-main)) !important;
+        --cpd-color-green-300: color-mix(in srgb, var(--yap-accent) 15%, var(--yap-surface-main)) !important;
+        --cpd-color-green-400: color-mix(in srgb, var(--yap-accent) 22%, var(--yap-surface-main)) !important;
+        --cpd-color-green-500: color-mix(in srgb, var(--yap-accent) 32%, var(--yap-surface-main)) !important;
+        --cpd-color-green-600: color-mix(in srgb, var(--yap-accent) 45%, var(--yap-surface-main)) !important;
+        --cpd-color-green-700: color-mix(in srgb, var(--yap-accent) 62%, var(--yap-surface-main)) !important;
+        --cpd-color-green-800: color-mix(in srgb, var(--yap-accent) 82%, var(--yap-surface-main)) !important;
+        --cpd-color-green-900: var(--yap-accent) !important;
+        --cpd-color-green-1000: color-mix(in srgb, var(--yap-accent) 86%, var(--yap-text-primary)) !important;
+        --cpd-color-green-1100: color-mix(in srgb, var(--yap-accent) 70%, var(--yap-text-primary)) !important;
+        --cpd-color-green-1200: color-mix(in srgb, var(--yap-accent) 52%, var(--yap-text-primary)) !important;
+        --cpd-color-green-1300: color-mix(in srgb, var(--yap-accent) 34%, var(--yap-text-primary)) !important;
+        --cpd-color-green-1400: color-mix(in srgb, var(--yap-accent) 18%, var(--yap-text-primary)) !important;
+
+        --cpd-color-text-on-solid-primary: var(--yap-on-accent) !important;
+        --cpd-color-icon-on-solid-primary: var(--yap-on-accent) !important;
+        --cpd-color-icon-accent-tertiary: var(--yap-accent-hover) !important;
+        --cpd-color-bg-canvas-disabled: var(--yap-surface-roomlist) !important;
+        --cpd-color-bg-subtle-primary: color-mix(in srgb, var(--yap-text-primary) 6%, var(--yap-surface-main)) !important;
+    }
+}
+
+/* ---- Themes tab: preset picker (src/components/views/settings/BlapSkinPanel.tsx) ---- */
+@layer yap {
+    .mx_BlapSkinPanel_grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+    .mx_BlapSkinPanel_card,
+    .mx_BlapSkinPanel_more {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 14px;
+        text-align: start;
+        font: inherit;
+        color: var(--cpd-color-text-primary);
+    }
+    .mx_BlapSkinPanel_card {
+        border: 2px solid var(--yap-hairline);
+        background: var(--yap-surface-card);
+        cursor: pointer;
+    }
+    .mx_BlapSkinPanel_card:hover {
+        background: var(--yap-surface-card-hover);
+    }
+    .mx_BlapSkinPanel_card:focus-visible {
+        outline: 2px solid var(--yap-accent);
+        outline-offset: 2px;
+    }
+    .mx_BlapSkinPanel_card_selected {
+        border-color: var(--yap-accent);
+    }
+    .mx_BlapSkinPanel_more {
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        border: 1px dashed var(--cpd-color-border-interactive-secondary);
+        min-height: 120px;
+    }
+    .mx_BlapSkinPanel_cardHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .mx_BlapSkinPanel_cardName {
+        font-size: 15px;
+        font-weight: 600;
+    }
+    .mx_BlapSkinPanel_inUse {
+        padding: 2px 9px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--yap-accent);
+        color: var(--yap-on-accent);
+    }
+    .mx_BlapSkinPanel_cardDescription {
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--cpd-color-text-secondary);
+    }
+
+    /* the miniature app drawing; its colours are set inline from the skin */
+    .mx_BlapSkinPanel_preview {
+        display: flex;
+        height: 112px;
+        border-radius: 9px;
+        overflow: hidden;
+        border: 1px solid var(--yap-hairline);
+    }
+    .mx_BlapSkinPanel_preview i,
+    .mx_BlapSkinPanel_preview b {
+        display: block;
+        height: 5px;
+        border-radius: 3px;
+    }
+    .mx_BlapSkinPanel_previewRail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        width: 24px;
+        padding-top: 9px;
+    }
+    .mx_BlapSkinPanel_previewRail i {
+        width: 12px;
+        height: 12px;
+        border-radius: 4px;
+    }
+    .mx_BlapSkinPanel_previewList {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        width: 58px;
+        padding: 11px 8px;
+        box-sizing: border-box;
+    }
+    .mx_BlapSkinPanel_previewMain {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 10px 9px;
+    }
+    .mx_BlapSkinPanel_previewComposer {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 18px;
+        margin-top: auto;
+        padding: 0 5px 0 9px;
+        border: 1px solid;
+        border-radius: 10px;
+    }
+    .mx_BlapSkinPanel_previewComposer i {
+        flex: 1;
+        height: 4px;
+    }
+    .mx_BlapSkinPanel_previewComposer b {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+}

@@ -46,6 +46,12 @@
 
         /* ---- Accent (themeable) ---- */
         --yap-accent: #7c66e0;
+        /* text and icons drawn on top of a solid accent fill */
+        --yap-on-accent: #fff;
+        --yap-accent-hover: #8b78e8;
+        --yap-accent-pressed: #6e58d0;
+        /* second stop of the accent gradient (login logo, sign-in button) */
+        --yap-accent-2: #b16ae0;
         --yap-accent-soft: color-mix(in srgb, var(--yap-accent) 16%, transparent);
 
         /* ---- Status / semantic ---- */
@@ -78,8 +84,8 @@
            E2E verify dialogs) render Element-default white instead of accent.
            Note the canonical name is `-hovered`, not `-hover`. */
         --cpd-color-bg-action-primary-rest: var(--yap-accent) !important;
-        --cpd-color-bg-action-primary-hovered: #8b78e8 !important;
-        --cpd-color-bg-action-primary-pressed: #6e58d0 !important;
+        --cpd-color-bg-action-primary-hovered: var(--yap-accent-hover) !important;
+        --cpd-color-bg-action-primary-pressed: var(--yap-accent-pressed) !important;
         --cpd-color-border-interactive-primary: var(--yap-accent) !important;
 
         /* Remap the WHOLE Compound green scale → purple. Element's brand accent is
@@ -432,7 +438,7 @@
         padding: 1px 7px;
         border-radius: 8px;
         background-color: var(--yap-accent);
-        color: #fff;
+        color: var(--yap-on-accent);
         font-size: 10.5px;
         font-weight: 700;
         text-transform: uppercase;
@@ -495,7 +501,7 @@
         padding: 0 5px;
         border-radius: 9px;
         background-color: var(--yap-accent);
-        color: #fff;
+        color: var(--yap-on-accent);
         font-size: 11px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
@@ -1769,10 +1775,10 @@
         width: 58px;
         height: 58px;
         border-radius: 17px;
-        background: linear-gradient(135deg, #7c66e0, #b16ae0);
+        background: linear-gradient(135deg, var(--yap-accent), var(--yap-accent-2));
         padding: 11px;
         object-fit: contain;
-        box-shadow: 0 8px 24px rgba(124, 102, 224, 0.4);
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--yap-accent) 40%, transparent);
         margin-bottom: 8px;
     }
     .mx_AuthBody .mx_AuthBody_blapWelcome_title {
@@ -1801,12 +1807,12 @@
     .mx_AuthBody .mx_Login_submit {
         width: 100%;
         margin-top: 6px;
-        background: linear-gradient(135deg, #7c66e0, #b16ae0) !important;
+        background: linear-gradient(135deg, var(--yap-accent), var(--yap-accent-2)) !important;
         border: none !important;
         border-radius: 12px !important;
         padding: 11px !important;
         font-weight: 700 !important;
-        color: #fff !important;
+        color: var(--yap-on-accent) !important;
     }
     .mx_AuthBody .mx_Login_submit:hover {
         filter: brightness(1.07);

@@ -297,6 +297,7 @@ export interface Settings {
     "webrtc_audio_echoCancellation": IBaseSetting<boolean>;
     "webrtc_audio_noiseSuppression": IBaseSetting<boolean>;
     "blapJoinCameraOff": IBaseSetting<boolean>;
+    "blapSkin": IBaseSetting<string>;
     "language": IBaseSetting<string>;
     "breadcrumb_rooms": IBaseSetting<string[]>;
     "recent_emoji": IBaseSetting<RecentEmojiData>;
@@ -1053,6 +1054,11 @@ export const SETTINGS: Settings = {
         // label is provided directly on the SettingsFlag (avoids needing an i18n key)
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
         default: true,
+    },
+    "blapSkin": {
+        // The Blap skin (colours and fonts) chosen on the Themes tab. See src/blap/BlapSkin.ts.
+        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
+        default: "blap",
     },
     "language": {
         supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG,

@@ -25,6 +25,9 @@ interface ThemeWatcherEventHandlerMap {
     [ThemeWatcherEvent.Change]: (theme: string) => void;
 }
 
+/** Blap ships dark skins only for now. See `getEffectiveTheme`. */
+const BLAP_DARK_ONLY = true;
+
 export default class ThemeWatcher extends TypedEventEmitter<ThemeWatcherEvent, ThemeWatcherEventHandlerMap> {
     private themeWatchRef?: string;
     private systemThemeWatchRef?: string;
@@ -85,6 +88,11 @@ export default class ThemeWatcher extends TypedEventEmitter<ThemeWatcherEvent, T
     }
 
     public getEffectiveTheme(): string {
+        // Blap: the skins are all built on the dark theme. Light, high contrast and "match
+        // system" leave Blap's dark surfaces under dark text, so they are not offered until
+        // the light themes are done. Remove this line to bring upstream's logic back.
+        if (BLAP_DARK_ONLY) return "dark";
+
         // Dev note: Much of this logic is replicated in the AppearanceUserSettingsTab
 
         // If the user has specifically enabled the system matching option (excluding default),

@@ -34,6 +34,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 
 import { _t } from "./languageHandler";
 import SettingsStore from "./settings/SettingsStore";
+import { watchBlapSkin } from "./blap/BlapSkin";
 import ThemeWatcher from "./settings/watchers/ThemeWatcher";
 import { FontWatcher } from "./settings/watchers/FontWatcher";
 
@@ -334,6 +335,8 @@ export function getCustomTheme(themeName: string): CustomTheme {
  * @param {string} theme new theme
  */
 export async function setTheme(theme?: string): Promise<void> {
+    // Blap: the skin sits on top of the theme, so it is applied (and watched) from the same place.
+    watchBlapSkin();
     if (!theme) {
         const themeWatcher = new ThemeWatcher();
         theme = themeWatcher.getEffectiveTheme();
