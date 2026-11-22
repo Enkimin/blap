@@ -141,8 +141,8 @@ describe("<UserSettingsDialog />", () => {
     it("renders with appearance tab selected", () => {
         const { container } = render(getComponent({ initialTabId: UserTab.Appearance }));
 
-        expect(getActiveTabLabel(container)).toEqual("Appearance");
-        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Settings: Appearance");
+        expect(getActiveTabLabel(container)).toEqual("Themes");
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Settings: Themes");
     });
 
     it("renders with notifications tab selected", () => {

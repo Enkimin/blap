@@ -290,3 +290,78 @@
         border-radius: 50%;
     }
 }
+
+/* ---- Settings dialog: grouped navigation and setting rows ---- */
+@layer yap {
+    /* group heading in the tab list ("You", "App", "Advanced") */
+    .mx_TabbedView_blapSection {
+        list-style: none;
+        margin: 18px 0 6px;
+        padding: 0 12px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--cpd-color-text-secondary);
+    }
+    .mx_TabbedView_blapSection:first-child {
+        margin-top: 0;
+    }
+
+    /* A toggle setting: label and explanation on the left, switch on the right.
+       Rows that follow each other join into one card. */
+    .mx_SettingsFlag_blapRow {
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 16px;
+        background: var(--yap-surface-card);
+        border: 1px solid var(--yap-hairline);
+        border-radius: 14px;
+    }
+    .mx_SettingsFlag_blapRow > [class*="_inline-field-body_"] {
+        flex: 1;
+        min-width: 0;
+    }
+    .mx_SettingsFlag_blapRow > [class*="_inline-field-control_"] {
+        flex-shrink: 0;
+    }
+    .mx_SettingsFlag_blapRow + .mx_SettingsFlag_blapRow {
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        border-top-color: transparent;
+    }
+    .mx_SettingsFlag_blapRow:has(+ .mx_SettingsFlag_blapRow) {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+    /* the form that holds a run of rows normally spaces its children apart;
+       rows sit flush, anything else in the same form keeps a gap */
+    [class*="_root_"]:has(> .mx_SettingsFlag_blapRow),
+    .mx_SettingsSubsection_content:has(> .mx_SettingsFlag_blapRow) {
+        gap: 0;
+    }
+    :has(> .mx_SettingsFlag_blapRow) > :not(.mx_SettingsFlag_blapRow) {
+        margin-block: 8px;
+    }
+
+    /* floating field labels sit on the field's border: give them the dialog
+       surface so the border does not cut through the text */
+    .mx_SettingsTab .mx_Field input:focus + label,
+    .mx_SettingsTab .mx_Field input:not(:placeholder-shown) + label,
+    .mx_SettingsTab .mx_Field textarea:focus + label,
+    .mx_SettingsTab .mx_Field textarea:not(:placeholder-shown) + label,
+    .mx_SettingsTab .mx_Field select + label,
+    .mx_SettingsTab .mx_Field_labelAlwaysTopLeft label {
+        background-color: var(--yap-surface-main);
+    }
+
+    /* a dropdown is a narrow control inside a wider box; only the control is drawn */
+    .mx_SettingsTab .mx_Dropdown {
+        background-color: transparent;
+    }
+}

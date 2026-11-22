@@ -255,7 +255,34 @@ export default function UserSettingsDialog(props: IProps): JSX.Element {
             ),
         );
 
-        return tabs as NonEmptyArray<Tab<UserTab>>;
+        // Blap: group the tabs under three headings, in this order. A tab that is not
+        // listed here (a new upstream one) lands at the end of "Advanced".
+        const groups: [string, UserTab[]][] = [
+            ["You", [UserTab.Account, UserTab.SessionManager, UserTab.Encryption]],
+            [
+                "App",
+                [
+                    UserTab.Appearance,
+                    UserTab.Notifications,
+                    UserTab.Preferences,
+                    UserTab.Voice,
+                    UserTab.Keyboard,
+                    UserTab.Sidebar,
+                ],
+            ],
+            ["Advanced", [UserTab.Security, UserTab.Labs, UserTab.Mjolnir, UserTab.Help]],
+        ];
+        const listed = new Set(groups.flatMap(([, ids]) => ids));
+        groups[groups.length - 1][1].push(...tabs.map((tab) => tab.id).filter((id) => !listed.has(id)));
+        const grouped = groups.flatMap(([section, ids]) =>
+            ids.flatMap((id) => {
+                const tab = tabs.find((candidate) => candidate.id === id);
+                if (!tab) return [];
+                return [new Tab(tab.id, tab.label, tab.icon, tab.body, tab.screenName, tab.labelClassName, section)];
+            }),
+        );
+
+        return grouped as NonEmptyArray<Tab<UserTab>>;
     };
 
     const [activeTabId, _setActiveTabId] = useActiveTabWithDefault(getTabs(), UserTab.Account, props.initialTabId);

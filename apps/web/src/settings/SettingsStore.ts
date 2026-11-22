@@ -40,6 +40,7 @@ import PlatformSettingsHandler from "./handlers/PlatformSettingsHandler";
 import ReloadOnChangeController from "./controllers/ReloadOnChangeController";
 import { MatrixClientPeg } from "../MatrixClientPeg";
 import { MediaPreviewValue } from "../@types/media_preview";
+import { BLAP_SETTING_TEXT } from "../blap/BlapSettingHelp.ts";
 import SettingController, { getSettingDisabled, toControllers } from "./controllers/SettingController.ts";
 
 // Convert the settings to easier to manage objects for the handlers
@@ -284,6 +285,12 @@ export default class SettingsStore {
 
         const displayName = SETTINGS[settingName].displayName;
 
+        // Blap: a plainer label where upstream's is jargon. Per-room labels are left alone,
+        // because they say something different ("... for this room").
+        const blapLabel = BLAP_SETTING_TEXT[settingName]?.label;
+        const isRoomLevel = [SettingLevel.ROOM, SettingLevel.ROOM_ACCOUNT, SettingLevel.ROOM_DEVICE].includes(atLevel);
+        if (blapLabel && !isRoomLevel) return blapLabel;
+
         if (typeof displayName === "string") {
             return _t(displayName);
         }
@@ -304,7 +311,8 @@ export default class SettingsStore {
      */
     public static getDescription(settingName: SettingKey): string | ReactNode {
         const description = SETTINGS[settingName]?.description;
-        if (!description) return null;
+        // Blap: settings upstream leaves unexplained get Blap's one-line "why".
+        if (!description) return BLAP_SETTING_TEXT[settingName]?.why ?? null;
         if (typeof description !== "string") return description();
         return _t(description);
     }

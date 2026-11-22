@@ -38,6 +38,8 @@ export class Tab<T extends string> {
         public readonly body: JSX.Element,
         public readonly screenName?: ScreenName,
         public readonly labelClassName?: string,
+        /** Blap: heading of the group this tab belongs to. Shown once, above the group's first tab. */
+        public readonly section?: string,
     ) {}
 }
 
@@ -154,15 +156,22 @@ export default function TabbedView<T extends string>(props: IProps<T>): JSX.Elem
 
     const windowWidth = useWindowWidth();
 
-    const labels = props.tabs.map((tab) => (
-        <TabLabel
-            key={"tab_label_" + tab.id}
-            tab={tab}
-            isActive={tab.id === props.activeTabId}
-            onClick={() => props.onChange(tab.id)}
-            // This should be the same as the the CSS breakpoint at which the tab labels are hidden
-            showToolip={windowWidth < 1024 && tabLocation == TabLocation.LEFT}
-        />
+    const labels = props.tabs.map((tab, index) => (
+        <React.Fragment key={"tab_label_" + tab.id}>
+            {/* Blap: a group heading above the first tab of each section */}
+            {tab.section && tab.section !== props.tabs[index - 1]?.section && (
+                <li className="mx_TabbedView_blapSection" role="presentation">
+                    {tab.section}
+                </li>
+            )}
+            <TabLabel
+                tab={tab}
+                isActive={tab.id === props.activeTabId}
+                onClick={() => props.onChange(tab.id)}
+                // This should be the same as the the CSS breakpoint at which the tab labels are hidden
+                showToolip={windowWidth < 1024 && tabLocation == TabLocation.LEFT}
+            />
+        </React.Fragment>
     ));
     const tab = getTabById(props.activeTabId);
     const panel = tab ? <TabPanel tab={tab} /> : null;

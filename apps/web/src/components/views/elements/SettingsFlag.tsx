@@ -133,6 +133,8 @@ export default class SettingsFlag extends React.Component<IProps, IState> {
         const disabledMessage = SettingsStore.disabledMessage(this.props.name);
         return (
             <SettingsToggleInput
+                // Blap: hook for the "label and explanation left, switch right" row style
+                className="mx_SettingsFlag_blapRow"
                 id={this.id}
                 checked={this.state.value}
                 onChange={disabledMessage ? undefined : this.onChange}
