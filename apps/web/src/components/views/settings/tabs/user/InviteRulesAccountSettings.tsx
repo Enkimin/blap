@@ -69,7 +69,8 @@ export const InviteRulesAccountSetting: FC = () => {
                 label={_t("settings|invite_controls|default_label")}
                 checked={!invitesBlocked}
                 onChange={onChange}
-                className="mx_MediaPreviewAccountSetting_ToggleSwitch"
+                className="mx_MediaPreviewAccountSetting_ToggleSwitch mx_SettingsFlag_blapRow"
+                helpMessage="Turn this off to stop anyone from inviting you to rooms or starting a chat with you."
                 disabled={!!disabledMessage || busy}
                 disabledMessage={disabledMessage}
             />

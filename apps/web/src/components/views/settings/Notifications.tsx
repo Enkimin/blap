@@ -691,6 +691,7 @@ export default class Notifications extends React.PureComponent<EmptyObject, ISta
     private renderTopSection(): JSX.Element {
         const masterSwitch = (
             <SettingsToggleInput
+                className="mx_SettingsFlag_blapRow"
                 checked={!this.isInhibited}
                 name="notif-master-switch"
                 label={_t("settings|notifications|enable_notifications_account")}
@@ -709,6 +710,8 @@ export default class Notifications extends React.PureComponent<EmptyObject, ISta
             .filter((t) => t.medium === ThreepidMedium.Email)
             .map((e) => (
                 <SettingsToggleInput
+                    className="mx_SettingsFlag_blapRow"
+                    helpMessage="Sends a summary to this address when you have missed messages."
                     name="notif-email-switch"
                     key={e.address}
                     checked={!!this.state.pushers?.some((p) => p.kind === "email" && p.pushkey === e.address)}
@@ -875,6 +878,11 @@ export default class Notifications extends React.PureComponent<EmptyObject, ISta
         return (
             <>
                 {this.renderTopSection()}
+                {/* Blap: say what the three columns of the grid below mean */}
+                <p className="mx_UserNotifSettings_blapLegend">
+                    For each kind of message below: <b>Off</b> never notifies you, <b>On</b> shows a notification, and{" "}
+                    <b>Noisy</b> shows a notification and plays a sound.
+                </p>
                 {this.renderCategory(RuleClass.VectorGlobal)}
                 {this.renderCategory(RuleClass.VectorMentions)}
                 {this.renderCategory(RuleClass.VectorOther)}

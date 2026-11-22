@@ -145,6 +145,7 @@ function ToggleCompactLayout(): JSX.Element {
             }}
         >
             <InlineField
+                className="mx_SettingsFlag_blapRow"
                 name="compactLayout"
                 control={
                     <ToggleControl

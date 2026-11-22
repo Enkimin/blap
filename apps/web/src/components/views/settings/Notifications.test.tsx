@@ -386,10 +386,10 @@ describe("<Notifications />", () => {
             await getComponentAndWait();
 
             expect(screen.getByLabelText("Enable notifications for this account")).toBeInTheDocument();
-            expect(screen.getByLabelText("Enable notifications for this device")).toBeInTheDocument();
-            expect(screen.getByLabelText("Enable desktop notifications for this device")).toBeInTheDocument();
-            expect(screen.getByLabelText("Show message in desktop notification")).toBeInTheDocument();
-            expect(screen.getByLabelText("Enable audible notifications for this device")).toBeInTheDocument();
+            expect(screen.getByLabelText("Notifications on this device")).toBeInTheDocument();
+            expect(screen.getByLabelText("Show desktop notifications")).toBeInTheDocument();
+            expect(screen.getByLabelText("Show the message text in notifications")).toBeInTheDocument();
+            expect(screen.getByLabelText("Play a sound for notifications")).toBeInTheDocument();
         });
 
         describe("email switches", () => {
@@ -493,7 +493,7 @@ describe("<Notifications />", () => {
             let audioNotifsToggle!: HTMLInputElement;
 
             const update = () => {
-                audioNotifsToggle = screen.getByLabelText("Enable audible notifications for this device");
+                audioNotifsToggle = screen.getByLabelText("Play a sound for notifications");
             };
             update();
 

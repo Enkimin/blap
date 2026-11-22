@@ -83,6 +83,8 @@ export const MediaPreviewAccountSettings: React.FC<{ roomId?: string }> = ({ roo
         <Root className="mx_MediaPreviewAccountSetting_Form">
             {!roomId && (
                 <SettingsToggleInput
+                    className="mx_SettingsFlag_blapRow"
+                    helpMessage="Invites show a placeholder instead of the room's and the inviter's picture, in case a stranger uses an offensive one."
                     name="hide_avatars"
                     label={_t("settings|media_preview|hide_avatars")}
                     checked={currentMediaPreview.invite_avatars === MediaPreviewValue.Off}
