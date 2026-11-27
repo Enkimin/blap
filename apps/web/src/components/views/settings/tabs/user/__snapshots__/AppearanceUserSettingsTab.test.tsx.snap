@@ -642,6 +642,334 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                       The light half of Solarized: warm cream with a teal accent.
                     </span>
                   </button>
+                  <button
+                    aria-checked="false"
+                    class="mx_BlapSkinPanel_card"
+                    role="radio"
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="mx_BlapSkinPanel_preview"
+                      style="background: #f6f6f7;"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_previewRail"
+                        style="background: #e1e1e4;"
+                      >
+                        <i
+                          style="background: #3f3f46;"
+                        />
+                        <i
+                          style="background: #cfcfd4;"
+                        />
+                        <i
+                          style="background: #cfcfd4;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewList"
+                        style="background: #ececee;"
+                      >
+                        <i
+                          style="background: #3f3f46; opacity: 0.35; height: 12px;"
+                        />
+                        <i
+                          style="background: #cfcfd4; width: 70%;"
+                        />
+                        <i
+                          style="background: #cfcfd4; width: 55%;"
+                        />
+                        <i
+                          style="background: #cfcfd4; width: 75%;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewMain"
+                      >
+                        <i
+                          style="background: #3f3f46; width: 34%;"
+                        />
+                        <i
+                          style="background: #45454b; width: 72%;"
+                        />
+                        <i
+                          style="background: #45454b; width: 50%;"
+                        />
+                        <span
+                          class="mx_BlapSkinPanel_previewComposer"
+                          style="border-color: #cfcfd4;"
+                        >
+                          <i
+                            style="background: #cfcfd4;"
+                          />
+                          <b
+                            style="background: #3f3f46;"
+                          />
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardHead"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_cardName"
+                      >
+                        Graphite
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardDescription"
+                    >
+                      Neutral greys with a dark graphite accent. No colour, just contrast.
+                    </span>
+                  </button>
+                  <button
+                    aria-checked="false"
+                    class="mx_BlapSkinPanel_card"
+                    role="radio"
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="mx_BlapSkinPanel_preview"
+                      style="background: #fff7f8;"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_previewRail"
+                        style="background: #f4dce2;"
+                      >
+                        <i
+                          style="background: #c2336a;"
+                        />
+                        <i
+                          style="background: #ecc9d3;"
+                        />
+                        <i
+                          style="background: #ecc9d3;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewList"
+                        style="background: #fbeaee;"
+                      >
+                        <i
+                          style="background: #c2336a; opacity: 0.35; height: 12px;"
+                        />
+                        <i
+                          style="background: #ecc9d3; width: 70%;"
+                        />
+                        <i
+                          style="background: #ecc9d3; width: 55%;"
+                        />
+                        <i
+                          style="background: #ecc9d3; width: 75%;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewMain"
+                      >
+                        <i
+                          style="background: #c2336a; width: 34%;"
+                        />
+                        <i
+                          style="background: #5a3f49; width: 72%;"
+                        />
+                        <i
+                          style="background: #5a3f49; width: 50%;"
+                        />
+                        <span
+                          class="mx_BlapSkinPanel_previewComposer"
+                          style="border-color: #ecc9d3;"
+                        >
+                          <i
+                            style="background: #ecc9d3;"
+                          />
+                          <b
+                            style="background: #c2336a;"
+                          />
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardHead"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_cardName"
+                      >
+                        Rose
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardDescription"
+                    >
+                      Warm blush pinks with a deep rose accent.
+                    </span>
+                  </button>
+                  <button
+                    aria-checked="false"
+                    class="mx_BlapSkinPanel_card"
+                    role="radio"
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="mx_BlapSkinPanel_preview"
+                      style="background: #f6f2ff;"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_previewRail"
+                        style="background: #ded4f6;"
+                      >
+                        <i
+                          style="background: #7548cc;"
+                        />
+                        <i
+                          style="background: #cfc3ee;"
+                        />
+                        <i
+                          style="background: #cfc3ee;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewList"
+                        style="background: #ebe4fb;"
+                      >
+                        <i
+                          style="background: #7548cc; opacity: 0.35; height: 12px;"
+                        />
+                        <i
+                          style="background: #cfc3ee; width: 70%;"
+                        />
+                        <i
+                          style="background: #cfc3ee; width: 55%;"
+                        />
+                        <i
+                          style="background: #cfc3ee; width: 75%;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewMain"
+                      >
+                        <i
+                          style="background: #7548cc; width: 34%;"
+                        />
+                        <i
+                          style="background: #4b3f6b; width: 72%;"
+                        />
+                        <i
+                          style="background: #4b3f6b; width: 50%;"
+                        />
+                        <span
+                          class="mx_BlapSkinPanel_previewComposer"
+                          style="border-color: #cfc3ee;"
+                        >
+                          <i
+                            style="background: #cfc3ee;"
+                          />
+                          <b
+                            style="background: #7548cc;"
+                          />
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardHead"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_cardName"
+                      >
+                        Lavender
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardDescription"
+                    >
+                      Soft purple all the way through, stronger than Blap Light.
+                    </span>
+                  </button>
+                  <button
+                    aria-checked="false"
+                    class="mx_BlapSkinPanel_card"
+                    role="radio"
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="mx_BlapSkinPanel_preview"
+                      style="background: #f3f9ff;"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_previewRail"
+                        style="background: #d4e6f8;"
+                      >
+                        <i
+                          style="background: #1a70c7;"
+                        />
+                        <i
+                          style="background: #bfd9f1;"
+                        />
+                        <i
+                          style="background: #bfd9f1;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewList"
+                        style="background: #e3f0fc;"
+                      >
+                        <i
+                          style="background: #1a70c7; opacity: 0.35; height: 12px;"
+                        />
+                        <i
+                          style="background: #bfd9f1; width: 70%;"
+                        />
+                        <i
+                          style="background: #bfd9f1; width: 55%;"
+                        />
+                        <i
+                          style="background: #bfd9f1; width: 75%;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewMain"
+                      >
+                        <i
+                          style="background: #1a70c7; width: 34%;"
+                        />
+                        <i
+                          style="background: #3a5068; width: 72%;"
+                        />
+                        <i
+                          style="background: #3a5068; width: 50%;"
+                        />
+                        <span
+                          class="mx_BlapSkinPanel_previewComposer"
+                          style="border-color: #bfd9f1;"
+                        >
+                          <i
+                            style="background: #bfd9f1;"
+                          />
+                          <b
+                            style="background: #1a70c7;"
+                          />
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardHead"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_cardName"
+                      >
+                        Sky
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardDescription"
+                    >
+                      Pale blue with a clear sky-blue accent.
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
