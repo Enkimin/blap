@@ -27,15 +27,41 @@ const LINUX_RELEASE_NOTES =
     "or the Flatpak sandbox). Click Update to open the one-command instructions for " +
     "your format.";
 
-/** Resolve the newest published release via the API. Returns its tag and numeric version. */
-async function getLatestRelease(): Promise<{ tag: string; version: string } | null> {
+/**
+ * The release's notes as written on the forge, minus the "Install" section: that one
+ * lists installer file names, which mean nothing inside the app.
+ */
+export function notesForApp(body: string | undefined): string {
+    if (!body) return "";
+    const lines = body.replace(/\r\n/g, "\n").split("\n");
+    const kept: string[] = [];
+    let skipping = false;
+    for (const line of lines) {
+        const heading = /^#{1,6}\s+(.*)$/.exec(line);
+        if (heading) skipping = /^install\b/i.test(heading[1].trim());
+        if (!skipping) kept.push(line);
+    }
+    return kept.join("\n").trim();
+}
+
+/** What the Linux "update ready" dialog shows: what's new, then how to get it. */
+function linuxReleaseNotes(notes: string): string {
+    return `${notes ? notes + "\n\n" : ""}### How to update\n${LINUX_RELEASE_NOTES}`;
+}
+
+/** The newest release's notes, kept for the Windows path, whose installer feed carries none. */
+let latestReleaseNotes = "";
+
+/** Resolve the newest published release via the API. Returns its tag, numeric version and notes. */
+async function getLatestRelease(): Promise<{ tag: string; version: string; notes: string } | null> {
     try {
         const res = await fetch(`${FORGE_API}/releases/latest?t=${Date.now()}`);
         if (!res.ok) return null;
-        const rel = (await res.json()) as { tag_name?: string };
+        const rel = (await res.json()) as { tag_name?: string; body?: string };
         const tag = rel.tag_name;
         if (!tag) return null;
-        return { tag, version: tag.replace(/^v/, "") };
+        latestReleaseNotes = notesForApp(rel.body);
+        return { tag, version: tag.replace(/^v/, ""), notes: latestReleaseNotes };
     } catch (e) {
         console.log("Couldn't resolve latest release", e);
         return null;
@@ -142,7 +168,7 @@ async function checkLinuxUpdate(manual = false): Promise<void> {
             ipcChannelSendUpdateStatus(false);
             return;
         }
-        ipcChannelSendUpdateReady(latest.version, LINUX_RELEASE_NOTES);
+        ipcChannelSendUpdateReady(latest.version, linuxReleaseNotes(latest.notes));
         const windowVisible = global.mainWindow?.isVisible() && global.mainWindow?.isFocused();
         if (!manual && !windowVisible && latest.version !== lastLinuxNotifiedVersion && Notification.isSupported()) {
             lastLinuxNotifiedVersion = latest.version;
@@ -203,7 +229,8 @@ export async function start(): Promise<void> {
             // ElectronPlatform's existing "New update" toast keeps working.
             ipcChannelSendUpdateReady(
                 info.version,
-                typeof info.releaseNotes === "string" ? info.releaseNotes : "",
+                // latest.yml carries no notes; use the ones read from the release itself
+                typeof info.releaseNotes === "string" && info.releaseNotes ? info.releaseNotes : latestReleaseNotes,
                 info.releaseDate,
             );
         });

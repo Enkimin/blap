@@ -16,6 +16,7 @@ import QuestionDialog from "../components/views/dialogs/QuestionDialog";
 import ChangelogDialog, { checkVersion } from "../components/views/dialogs/ChangelogDialog";
 import PlatformPeg from "../PlatformPeg";
 import Modal from "../Modal";
+import { BlapReleaseNotes, releaseSummary } from "../blap/BlapReleaseNotes";
 
 const TOAST_KEY = "update";
 
@@ -34,7 +35,8 @@ export const showToast = (version: string, newVersion: string, releaseNotes?: st
         onAccept = () => {
             const { finished } = Modal.createDialog(QuestionDialog, {
                 title: _t("update|release_notes_toast_title"),
-                description: <pre>{releaseNotes}</pre>,
+                // Blap: wrapped, formatted notes; upstream's <pre> never wraps, so long lines ran off the side
+                description: <BlapReleaseNotes notes={releaseNotes} />,
                 button: _t("action|update"),
             });
             void finished.then(([update]) => {
@@ -65,7 +67,8 @@ export const showToast = (version: string, newVersion: string, releaseNotes?: st
         key: TOAST_KEY,
         title: _t("update|toast_title", { brand }),
         props: {
-            description: _t("update|toast_description", { brand }),
+            // Blap: say what the update is, when the release notes open with a summary line
+            description: releaseSummary(releaseNotes) ?? _t("update|toast_description", { brand }),
             primaryLabel: acceptLabel,
             onPrimaryClick: onAccept,
             secondaryLabel: _t("action|dismiss"),
