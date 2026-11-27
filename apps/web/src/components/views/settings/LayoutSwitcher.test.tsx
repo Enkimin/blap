@@ -32,9 +32,7 @@ describe("<LayoutSwitcher />", () => {
             </MatrixClientContext.Provider>,
         );
 
-        // Wait for the profile info to be displayed in the event tile preview
-        // Also avoid act warning
-        await waitFor(() => expect(screen.getAllByText(profileInfo.displayname).length).toBe(3));
+        // Blap: the layout cards are drawings, not live message previews, so there is no profile to wait for.
         return renderResult;
     }
 
@@ -86,16 +84,6 @@ describe("<LayoutSwitcher />", () => {
             await SettingsStore.setValue("layout", null, SettingLevel.DEVICE, Layout.Bubble);
             await renderLayoutSwitcher();
             expect(screen.getByRole("switch", { name: "Show compact text and messages" })).toBeDisabled();
-        });
-
-        it("should keep layout previews at the default density", async () => {
-            await SettingsStore.setValue("useCompactLayout", null, SettingLevel.DEVICE, true);
-            const { container } = await renderLayoutSwitcher();
-
-            const groupPreviewSender = container.querySelector(
-                '[data-testid="event-tile-slot-sender"] [data-event-layout="group"]',
-            );
-            expect(groupPreviewSender).toHaveAttribute("data-event-density", "default");
         });
     });
 });

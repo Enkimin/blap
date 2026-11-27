@@ -387,3 +387,229 @@
         color: var(--cpd-color-text-secondary);
     }
 }
+
+/* ---- Message bubbles layout ----
+   Upstream's bubble rules live in shared-components (EventTileView, hashed class
+   names, unlayered), so everything here matches on the stable part of the class
+   and needs !important to win. */
+@layer yap {
+    .mx_EventTile[class*="_layoutBubble_"] {
+        /* upstream paints bubbles from Compound's grey and green ramps, which the
+           skins derive to almost the chat background; use the skin's own colours */
+        --event-tile-bubble-other-background: color-mix(
+            in srgb,
+            var(--yap-text-primary) 8%,
+            var(--yap-surface-main)
+        ) !important;
+        --event-tile-bubble-self-background: color-mix(
+            in srgb,
+            var(--yap-accent) 24%,
+            var(--yap-surface-main)
+        ) !important;
+        --event-tile-bubble-hover-background: color-mix(in srgb, var(--yap-text-primary) 3%, transparent) !important;
+        --event-tile-bubble-corner-radius: 16px !important;
+        /* room for the avatar to sit beside the bubble instead of on its corner */
+        --event-tile-bubble-margin-inline-start: 58px !important;
+    }
+
+    /* other people's avatar: in the gutter, level with the top of their first bubble */
+    .mx_EventTile[class*="_layoutBubble_"] > .mx_EventTile_avatar {
+        inset-block-start: 0 !important;
+        inset-inline-start: -49px !important;
+        border: none !important;
+        border-radius: 0 !important;
+    }
+    .mx_EventTile[class*="_layoutBubble_"] > .mx_EventTile_avatar > * {
+        box-shadow: none !important;
+    }
+    /* your own avatar: the right-hand side already says the message is yours */
+    .mx_EventTile[class*="_layoutBubble_"][class*="_stateOwnEvent_"] > .mx_EventTile_avatar {
+        display: none !important;
+    }
+
+    /* the font-size sample on the Themes tab: keep the bubble clear of the box's edges */
+    .mx_FontScalingPanel_preview .mx_EventTile[class*="_layoutBubble_"] {
+        margin-block: 12px !important;
+        margin-inline-end: 24px !important;
+    }
+
+    /* sender name above the first bubble, lined up with the bubble's text */
+    .mx_EventTile[class*="_layoutBubble_"] > [class*="_slotSender_"] {
+        inset-inline-start: 0 !important;
+        margin-block-end: 2px;
+        font-size: 13px !important;
+    }
+}
+
+/* ---- Themes tab: message layout cards (src/components/views/settings/LayoutSwitcher.tsx) ----
+   Same card as the presets above. Upstream's _LayoutSwitcher.pcss is unlayered,
+   hence the !important on what it also sets. */
+@layer yap {
+    .mx_LayoutSwitcher_LayoutSelector {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px !important;
+        margin-block-end: 16px;
+    }
+    .mx_LayoutSwitcher_LayoutSelector .mx_BlapLayoutCard {
+        border: 2px solid var(--yap-hairline) !important;
+        border-radius: 14px !important;
+        background: var(--yap-surface-card);
+        cursor: pointer;
+    }
+    .mx_LayoutSwitcher_LayoutSelector .mx_BlapLayoutCard:hover {
+        background: var(--yap-surface-card-hover);
+    }
+    .mx_LayoutSwitcher_LayoutSelector .mx_BlapLayoutCard:has(input:checked) {
+        border-color: var(--yap-accent) !important;
+    }
+    .mx_LayoutSwitcher_LayoutSelector .mx_BlapLayoutCard:has(input:focus-visible) {
+        outline: 2px solid var(--yap-accent);
+        outline-offset: 2px;
+    }
+    .mx_BlapLayoutCard > label {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        height: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        cursor: pointer;
+    }
+    .mx_LayoutSwitcher_LayoutSelector .mx_BlapLayoutCard .mxLayoutSwitcher_LayoutSelector_LayoutRadio_inline {
+        justify-content: space-between;
+        gap: 8px !important;
+        margin: 0 !important;
+    }
+    /* the radio stays for keyboard and screen readers; the card shows the choice */
+    .mx_BlapLayoutCard .mxLayoutSwitcher_LayoutSelector_LayoutRadio_inline > :first-child {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .mx_BlapLayoutCard .mx_BlapSkinPanel_inUse {
+        flex: none;
+        white-space: nowrap;
+    }
+    /* wide enough for "16 (default)" in the monospace skins */
+    .mx_FontScalingPanel_Dropdown {
+        min-width: 170px;
+    }
+    .mx_BlapLayoutCard_name {
+        font-size: 15px;
+        font-weight: 600;
+    }
+    .mx_BlapLayoutCard_description {
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.45;
+        color: var(--cpd-color-text-secondary);
+    }
+
+    /* the miniature: i = avatar, b = name, u = a line of text */
+    .mx_BlapLayoutCard_drawing {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 9px;
+        height: 112px;
+        box-sizing: border-box;
+        padding: 12px;
+        border-radius: 9px;
+        overflow: hidden;
+        background: var(--yap-surface-main);
+        border: 1px solid var(--yap-hairline);
+    }
+    .mx_BlapLayoutCard_drawing i,
+    .mx_BlapLayoutCard_drawing b,
+    .mx_BlapLayoutCard_drawing u {
+        display: block;
+        flex: none;
+        height: 5px;
+        border-radius: 3px;
+    }
+    .mx_BlapLayoutCard_drawing i {
+        width: 16px;
+        height: 16px;
+        border-radius: 5px;
+        background: var(--yap-accent-2, var(--yap-accent));
+    }
+    .mx_BlapLayoutCard_msg_own i {
+        background: var(--yap-accent);
+    }
+    .mx_BlapLayoutCard_drawing b {
+        width: 26%;
+        background: var(--yap-accent);
+        opacity: 0.85;
+    }
+    .mx_BlapLayoutCard_drawing u {
+        background: var(--yap-text-muted);
+        opacity: 0.6;
+    }
+
+    /* Modern: avatar on the left, name then text stacked beside it */
+    .mx_BlapLayoutCard_drawing[data-layout="group"] .mx_BlapLayoutCard_msg {
+        display: grid;
+        grid-template-columns: 16px 1fr;
+        column-gap: 8px;
+        row-gap: 4px;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="group"] i {
+        grid-row: 1 / span 3;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="group"] .mx_BlapLayoutCard_msg:last-child {
+        display: none;
+    }
+
+    /* Bubbles: text inside a rounded box, yours pushed right, no names */
+    .mx_BlapLayoutCard_drawing[data-layout="bubble"] {
+        gap: 6px;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="bubble"] .mx_BlapLayoutCard_msg {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 62%;
+        box-sizing: border-box;
+        padding: 7px 9px;
+        border-radius: 9px 9px 9px 3px;
+        background: color-mix(in srgb, var(--yap-text-primary) 10%, var(--yap-surface-main));
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="bubble"] .mx_BlapLayoutCard_msg_own {
+        align-self: flex-end;
+        width: 50%;
+        border-radius: 9px 9px 3px 9px;
+        background: color-mix(in srgb, var(--yap-accent) 30%, var(--yap-surface-main));
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="bubble"] i,
+    .mx_BlapLayoutCard_drawing[data-layout="bubble"] b {
+        display: none;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="bubble"] u {
+        width: 100% !important;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="bubble"] u + u {
+        width: 60% !important;
+    }
+
+    /* IRC: one row per message, name column then text */
+    .mx_BlapLayoutCard_drawing[data-layout="irc"] {
+        gap: 12px;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="irc"] .mx_BlapLayoutCard_msg {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="irc"] i {
+        width: 7px;
+        height: 7px;
+        border-radius: 2px;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="irc"] b {
+        width: 20%;
+    }
+    .mx_BlapLayoutCard_drawing[data-layout="irc"] u + u {
+        display: none;
+    }
+}
