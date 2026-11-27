@@ -7,8 +7,10 @@
  * grey, alpha-grey and accent ramps from those tokens, so one skin restyles
  * upstream components and Blap's own surfaces alike.
  *
- * All skins are dark. Blap's surface overlays are white-alpha, which only works
- * on a dark ground; light skins need those tokenised first.
+ * A skin is dark or light (`base` in BlapSkin.ts). A light skin loads on Element's
+ * built-in Light theme, so everything upstream colours for itself (reds, blues,
+ * code highlighting, form controls) is the light version; it also sets --yap-ink
+ * dark, which turns Blap's overlays and hairlines from white-alpha to dark-alpha.
  *
  * Selector shape: tokens must be declared on <html> AND on every element
  * carrying a cpd-theme-* class (body and nested wrappers), because Compound
@@ -24,9 +26,9 @@
         --yap-surface-main: #000000;
         --yap-surface-userpanel: #000000;
         --yap-surface-composer: #101010;
-        --yap-surface-card: rgba(255, 255, 255, 0.045);
-        --yap-surface-card-hover: rgba(255, 255, 255, 0.09);
-        --yap-hairline: rgba(255, 255, 255, 0.14);
+        --yap-surface-card: rgba(var(--yap-ink), 0.045);
+        --yap-surface-card-hover: rgba(var(--yap-ink), 0.09);
+        --yap-hairline: rgba(var(--yap-ink), 0.14);
         --yap-text-primary: #e8e8e8;
         --yap-text-secondary: #bdbdbd;
         --yap-text-muted: #949494;
@@ -104,6 +106,56 @@
         --yap-danger: #ff4d7a;
     }
 
+    html[data-blap-skin="blap-light"],
+    html[data-blap-skin="blap-light"] [class*="cpd-theme-"] {
+        --yap-ink: 29, 26, 41;
+        --yap-surface-titlebar: #e7e3f1;
+        --yap-surface-rail: #e7e3f1;
+        --yap-surface-roomlist: #f0edf7;
+        --yap-surface-main: #fbfaff;
+        --yap-surface-userpanel: #e9e6f2;
+        --yap-surface-composer: #ffffff;
+        --yap-surface-card: rgba(var(--yap-ink), 0.03);
+        --yap-surface-card-hover: rgba(var(--yap-ink), 0.065);
+        --yap-hairline: rgba(var(--yap-ink), 0.11);
+        --yap-divider-heavy: rgba(var(--yap-ink), 0.12);
+        --yap-text-primary: #1d1a29;
+        --yap-text-secondary: #474357;
+        --yap-text-muted: #696579;
+        --yap-text-faint: #8e8a9e;
+        --yap-accent: #6750d6;
+        --yap-on-accent: #ffffff;
+        --yap-accent-2: #a04fd6;
+        --yap-success: #1c8f61;
+        --yap-idle: #a8730f;
+        --yap-danger: #cc3550;
+    }
+
+    html[data-blap-skin="solarized-light"],
+    html[data-blap-skin="solarized-light"] [class*="cpd-theme-"] {
+        --yap-ink: 7, 54, 66;
+        --yap-surface-titlebar: #e6dfc8;
+        --yap-surface-rail: #e6dfc8;
+        --yap-surface-roomlist: #eee8d5;
+        --yap-surface-main: #fdf6e3;
+        --yap-surface-userpanel: #e6dfc8;
+        --yap-surface-composer: #fffbef;
+        --yap-surface-card: rgba(var(--yap-ink), 0.04);
+        --yap-surface-card-hover: rgba(var(--yap-ink), 0.08);
+        --yap-hairline: rgba(var(--yap-ink), 0.14);
+        --yap-divider-heavy: rgba(var(--yap-ink), 0.14);
+        --yap-text-primary: #073642;
+        --yap-text-secondary: #43606a;
+        --yap-text-muted: #5f777e;
+        --yap-text-faint: #839496;
+        --yap-accent: #1a827a;
+        --yap-on-accent: #fdf6e3;
+        --yap-accent-2: #268bd2;
+        --yap-success: #6c7c00;
+        --yap-idle: #9a7400;
+        --yap-danger: #dc322f;
+    }
+
     /* ---- Derived ramps, shared by every non-default skin ----
        !important because Compound declares these tokens itself and the base
        block in _yap.pcss already overrides some of them with !important. */
@@ -170,6 +222,23 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
+    }
+    /* Dark and Light sections of the preset picker */
+    .mx_BlapSkinPanel_groupHeading {
+        margin: 20px 0 10px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--cpd-color-text-secondary);
+    }
+    .mx_BlapSkinPanel_groupHeading:first-child {
+        margin-top: 0;
+    }
+    .mx_BlapSkinPanel_groupNote {
+        margin: -4px 0 12px;
+        font-size: 13px;
+        color: var(--cpd-color-text-secondary);
     }
     .mx_BlapSkinPanel_card,
     .mx_BlapSkinPanel_more {

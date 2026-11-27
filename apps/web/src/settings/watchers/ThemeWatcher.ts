@@ -11,6 +11,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 import { TypedEventEmitter } from "matrix-js-sdk/src/matrix";
 
 import SettingsStore from "../SettingsStore";
+import { getBlapSkinBase } from "../../blap/BlapSkin";
 import dis from "../../dispatcher/dispatcher";
 import { Action } from "../../dispatcher/actions";
 import { findHighContrastTheme, getCustomTheme } from "../../theme";
@@ -25,12 +26,13 @@ interface ThemeWatcherEventHandlerMap {
     [ThemeWatcherEvent.Change]: (theme: string) => void;
 }
 
-/** Blap ships dark skins only for now. See `getEffectiveTheme`. */
-const BLAP_DARK_ONLY = true;
+/** Blap's skins decide the theme. See `getEffectiveTheme`. */
+const BLAP_SKIN_DECIDES_THEME = true;
 
 export default class ThemeWatcher extends TypedEventEmitter<ThemeWatcherEvent, ThemeWatcherEventHandlerMap> {
     private themeWatchRef?: string;
     private systemThemeWatchRef?: string;
+    private blapSkinWatchRef?: string;
     private dispatcherRef?: string;
 
     private preferDark: MediaQueryList;
@@ -53,6 +55,7 @@ export default class ThemeWatcher extends TypedEventEmitter<ThemeWatcherEvent, T
     public start(): void {
         this.themeWatchRef = SettingsStore.watchSetting("theme", null, this.onChange);
         this.systemThemeWatchRef = SettingsStore.watchSetting("use_system_theme", null, this.onChange);
+        this.blapSkinWatchRef = SettingsStore.watchSetting("blapSkin", null, this.onChange);
         this.preferDark.addEventListener("change", this.onChange);
         this.preferLight.addEventListener("change", this.onChange);
         this.preferHighContrast.addEventListener("change", this.onChange);
@@ -64,6 +67,7 @@ export default class ThemeWatcher extends TypedEventEmitter<ThemeWatcherEvent, T
         this.preferLight.removeEventListener("change", this.onChange);
         this.preferHighContrast.removeEventListener("change", this.onChange);
         SettingsStore.unwatchSetting(this.systemThemeWatchRef);
+        SettingsStore.unwatchSetting(this.blapSkinWatchRef);
         SettingsStore.unwatchSetting(this.themeWatchRef);
         dis.unregister(this.dispatcherRef);
     }
@@ -88,10 +92,11 @@ export default class ThemeWatcher extends TypedEventEmitter<ThemeWatcherEvent, T
     }
 
     public getEffectiveTheme(): string {
-        // Blap: the skins are all built on the dark theme. Light, high contrast and "match
-        // system" leave Blap's dark surfaces under dark text, so they are not offered until
-        // the light themes are done. Remove this line to bring upstream's logic back.
-        if (BLAP_DARK_ONLY) return "dark";
+        // Blap: the chosen skin says which built-in theme it sits on ("dark" or "light").
+        // Upstream's own theme, high contrast and "match system" settings are not offered:
+        // a skin picked for a dark ground would end up under the light theme, or the reverse.
+        // Remove this line to bring upstream's logic back.
+        if (BLAP_SKIN_DECIDES_THEME) return getBlapSkinBase();
 
         // Dev note: Much of this logic is replicated in the AppearanceUserSettingsTab
 

@@ -22,6 +22,9 @@ import { SettingsSection } from "../../shared/SettingsSection";
 import { SettingsSubsection, SettingsSubsectionText } from "../../shared/SettingsSubsection";
 import SettingsTab from "../SettingsTab";
 
+/** Blap: features never offered on the Labs tab, as experiments or as betas. */
+export const BLAP_HIDDEN_FEATURES: string[] = ["feature_element_call_react", "feature_notification_settings2"];
+
 export const showLabsFlags = (): boolean => {
     return SdkConfig.get("show_labs_settings") || SettingsStore.getValue("developerMode");
 };
@@ -36,8 +39,8 @@ export default class LabsUserSettingsTab extends React.Component<EmptyObject> {
         // Blap: hide flags that would bypass the Blap fork. feature_element_call_react mounts the
         // stock Element Call component instead of our forked widget build (and with it the call
         // pop-out window, which is only offered in that mode).
-        const blapHiddenFeatures: string[] = ["feature_element_call_react"];
-        const features = SettingsStore.getFeatureSettingNames().filter((f) => !blapHiddenFeatures.includes(f));
+        // feature_notification_settings2 swaps Blap's reworked Notifications tab for upstream's own.
+        const features = SettingsStore.getFeatureSettingNames().filter((f) => !BLAP_HIDDEN_FEATURES.includes(f));
         const [labs, betas] = features.reduce(
             (arr, f) => {
                 arr[SettingsStore.getBetaInfo(f) ? 1 : 0].push(f as FeatureSettingKey);

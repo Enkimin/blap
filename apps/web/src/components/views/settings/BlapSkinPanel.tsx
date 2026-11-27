@@ -51,37 +51,46 @@ export function BlapSkinPanel(): JSX.Element {
     const stored = useSettingValue("blapSkin");
     const current = BLAP_SKINS.some((skin) => skin.id === stored) ? stored : DEFAULT_BLAP_SKIN;
 
+    const card = (skin: BlapSkin): JSX.Element => {
+        const selected = skin.id === current;
+        return (
+            <button
+                key={skin.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className={classNames("mx_BlapSkinPanel_card", {
+                    mx_BlapSkinPanel_card_selected: selected,
+                })}
+                onClick={() => void SettingsStore.setValue("blapSkin", null, SettingLevel.DEVICE, skin.id)}
+            >
+                <SkinPreview skin={skin} />
+                <span className="mx_BlapSkinPanel_cardHead">
+                    <span className="mx_BlapSkinPanel_cardName">{skin.name}</span>
+                    {selected && <span className="mx_BlapSkinPanel_inUse">In use</span>}
+                </span>
+                <span className="mx_BlapSkinPanel_cardDescription">{skin.description}</span>
+            </button>
+        );
+    };
+
     return (
         <SettingsSubsection heading="Presets" legacy={false} data-testid="blapSkinPanel">
             <SettingsSubsectionText>
                 Pick how Blap looks. A theme changes colours everywhere, straight away, on this device only.
             </SettingsSubsectionText>
-            <div className="mx_BlapSkinPanel_grid" role="radiogroup" aria-label="Theme presets">
-                {BLAP_SKINS.map((skin) => {
-                    const selected = skin.id === current;
-                    return (
-                        <button
-                            key={skin.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            className={classNames("mx_BlapSkinPanel_card", {
-                                mx_BlapSkinPanel_card_selected: selected,
-                            })}
-                            onClick={() => void SettingsStore.setValue("blapSkin", null, SettingLevel.DEVICE, skin.id)}
-                        >
-                            <SkinPreview skin={skin} />
-                            <span className="mx_BlapSkinPanel_cardHead">
-                                <span className="mx_BlapSkinPanel_cardName">{skin.name}</span>
-                                {selected && <span className="mx_BlapSkinPanel_inUse">In use</span>}
-                            </span>
-                            <span className="mx_BlapSkinPanel_cardDescription">{skin.description}</span>
-                        </button>
-                    );
-                })}
-                <div className="mx_BlapSkinPanel_more">
-                    <span className="mx_BlapSkinPanel_cardName">More presets</span>
-                    <span className="mx_BlapSkinPanel_cardDescription">Light themes follow in a later release.</span>
+            {/* one radio group: a single preset is in use across both sections */}
+            <div className="mx_BlapSkinPanel_groups" role="radiogroup" aria-label="Theme presets">
+                <h4 className="mx_BlapSkinPanel_groupHeading">Dark</h4>
+                <div className="mx_BlapSkinPanel_grid">
+                    {BLAP_SKINS.filter((skin) => skin.base === "dark").map(card)}
+                </div>
+                <h4 className="mx_BlapSkinPanel_groupHeading">Light</h4>
+                <p className="mx_BlapSkinPanel_groupNote">
+                    For the insane only. Who really likes light themes anyway?
+                </p>
+                <div className="mx_BlapSkinPanel_grid">
+                    {BLAP_SKINS.filter((skin) => skin.base === "light").map(card)}
                 </div>
             </div>
         </SettingsSubsection>

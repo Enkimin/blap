@@ -11,7 +11,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { SettingLevel } from "../settings/SettingLevel";
 import SettingsStore from "../settings/SettingsStore";
-import { applyBlapSkin, BLAP_SKINS, getBlapSkin, watchBlapSkin } from "./BlapSkin";
+import ThemeWatcher from "../settings/watchers/ThemeWatcher";
+import { applyBlapSkin, BLAP_SKINS, getBlapSkin, getBlapSkinBase, watchBlapSkin } from "./BlapSkin";
 
 describe("BlapSkin", () => {
     afterEach(async () => {
@@ -49,5 +50,21 @@ describe("BlapSkin", () => {
     it("gives every skin a unique id", () => {
         const ids = BLAP_SKINS.map((skin) => skin.id);
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("sits a dark skin on the dark theme and a light skin on the light theme", async () => {
+        expect(getBlapSkinBase()).toBe("dark");
+        expect(new ThemeWatcher().getEffectiveTheme()).toBe("dark");
+        await SettingsStore.setValue("blapSkin", null, SettingLevel.DEVICE, "blap-light");
+        expect(getBlapSkinBase()).toBe("light");
+        expect(new ThemeWatcher().getEffectiveTheme()).toBe("light");
+        await SettingsStore.setValue("blapSkin", null, SettingLevel.DEVICE, "cyberpunk");
+        expect(new ThemeWatcher().getEffectiveTheme()).toBe("dark");
+    });
+
+    it("ignores upstream's own theme setting: the skin decides", async () => {
+        await SettingsStore.setValue("theme", null, SettingLevel.DEVICE, "light");
+        expect(new ThemeWatcher().getEffectiveTheme()).toBe("dark");
+        await SettingsStore.setValue("theme", null, SettingLevel.DEVICE, null);
     });
 });

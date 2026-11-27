@@ -30,7 +30,7 @@ import TabbedView, { Tab, useActiveTabWithDefault } from "../../structures/Tabbe
 import { _t, _td } from "../../../languageHandler";
 import AccountUserSettingsTab from "../settings/tabs/user/AccountUserSettingsTab";
 import SettingsStore from "../../../settings/SettingsStore";
-import LabsUserSettingsTab, { showLabsFlags } from "../settings/tabs/user/LabsUserSettingsTab";
+import LabsUserSettingsTab, { BLAP_HIDDEN_FEATURES, showLabsFlags } from "../settings/tabs/user/LabsUserSettingsTab";
 import AppearanceUserSettingsTab from "../settings/tabs/user/AppearanceUserSettingsTab";
 import SecurityUserSettingsTab from "../settings/tabs/user/SecurityUserSettingsTab";
 import NotificationUserSettingsTab from "../settings/tabs/user/NotificationUserSettingsTab";
@@ -241,7 +241,13 @@ export default function UserSettingsDialog(props: IProps): JSX.Element {
             ),
         );
 
-        if (showLabsFlags() || SettingsStore.getFeatureSettingNames().some((k) => SettingsStore.getBetaInfo(k))) {
+        // Blap: no Labs tab when the only betas are ones Blap hides, or it would open empty.
+        if (
+            showLabsFlags() ||
+            SettingsStore.getFeatureSettingNames().some(
+                (k) => !BLAP_HIDDEN_FEATURES.includes(k) && SettingsStore.getBetaInfo(k),
+            )
+        ) {
             tabs.push(
                 new Tab(UserTab.Labs, _td("common|labs"), <LabsIcon />, <LabsUserSettingsTab />, "UserSettingsLabs"),
             );

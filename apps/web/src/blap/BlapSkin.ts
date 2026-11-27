@@ -15,6 +15,11 @@ export interface BlapSkin {
     name: string;
     /** One line shown under the name on the Themes tab. */
     description: string;
+    /**
+     * The built-in Element theme the skin sits on. It decides everything the skin's
+     * own tokens do not: status colours, code highlighting, form controls, scrollbars.
+     */
+    base: "dark" | "light";
     /** Colours for the small preview on the Themes tab. They mirror the skin's tokens. */
     preview: { rail: string; list: string; main: string; text: string; muted: string; accent: string };
 }
@@ -27,6 +32,7 @@ export const BLAP_SKINS: BlapSkin[] = [
         id: "blap",
         name: "Blap",
         description: "The default. Deep purple-grey with a violet accent.",
+        base: "dark",
         preview: {
             rail: "#101017",
             list: "#1a1922",
@@ -40,6 +46,7 @@ export const BLAP_SKINS: BlapSkin[] = [
         id: "terminal",
         name: "Terminal",
         description: "Pure black and light grey in monospace type. Red is kept only for warnings and mentions.",
+        base: "dark",
         preview: {
             rail: "#000000",
             list: "#000000",
@@ -53,6 +60,7 @@ export const BLAP_SKINS: BlapSkin[] = [
         id: "solarized",
         name: "Solarized",
         description: "The classic blue-green dark palette with a teal accent.",
+        base: "dark",
         preview: {
             rail: "#00212b",
             list: "#002b36",
@@ -66,6 +74,7 @@ export const BLAP_SKINS: BlapSkin[] = [
         id: "vampire",
         name: "Vampire",
         description: "Near-black wine tones with a blood-red accent.",
+        base: "dark",
         preview: {
             rail: "#0a0406",
             list: "#11070b",
@@ -76,9 +85,38 @@ export const BLAP_SKINS: BlapSkin[] = [
         },
     },
     {
+        id: "blap-light",
+        name: "Blap Light",
+        description: "The Blap look on a light ground: soft lavender-white with the violet accent.",
+        base: "light",
+        preview: {
+            rail: "#e7e3f1",
+            list: "#f0edf7",
+            main: "#fbfaff",
+            text: "#474357",
+            muted: "#d5d0e2",
+            accent: "#6750d6",
+        },
+    },
+    {
+        id: "solarized-light",
+        name: "Solarized Light",
+        description: "The light half of Solarized: warm cream with a teal accent.",
+        base: "light",
+        preview: {
+            rail: "#e6dfc8",
+            list: "#eee8d5",
+            main: "#fdf6e3",
+            text: "#43606a",
+            muted: "#d6cfb8",
+            accent: "#1a827a",
+        },
+    },
+    {
         id: "cyberpunk",
         name: "Cyberpunk",
         description: "Black and neon green, set in monospace type throughout.",
+        base: "dark",
         preview: {
             rail: "#000000",
             list: "#020503",
@@ -89,6 +127,12 @@ export const BLAP_SKINS: BlapSkin[] = [
         },
     },
 ];
+
+/** The built-in theme the chosen skin sits on: what `ThemeWatcher` reports as the effective theme. */
+export function getBlapSkinBase(): "dark" | "light" {
+    const chosen = getBlapSkin();
+    return BLAP_SKINS.find((skin) => skin.id === chosen)?.base ?? "dark";
+}
 
 /** The skin currently chosen on this device, falling back to the default for an unknown value. */
 export function getBlapSkin(): string {
@@ -108,10 +152,18 @@ export function applyBlapSkin(): void {
 
 let watching = false;
 
-/** Apply the skin now and again whenever the setting changes. Safe to call more than once. */
-export function watchBlapSkin(): void {
+/**
+ * Apply the skin now and again whenever the setting changes. Safe to call more than once.
+ *
+ * @param onChange called after a change of skin, so the caller can load the other
+ *   built-in theme when the new skin sits on a different one. Only the first call's is kept.
+ */
+export function watchBlapSkin(onChange?: () => void): void {
     applyBlapSkin();
     if (watching) return;
     watching = true;
-    SettingsStore.watchSetting("blapSkin", null, () => applyBlapSkin());
+    SettingsStore.watchSetting("blapSkin", null, () => {
+        applyBlapSkin();
+        onChange?.();
+    });
 }

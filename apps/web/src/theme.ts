@@ -336,7 +336,8 @@ export function getCustomTheme(themeName: string): CustomTheme {
  */
 export async function setTheme(theme?: string): Promise<void> {
     // Blap: the skin sits on top of the theme, so it is applied (and watched) from the same place.
-    watchBlapSkin();
+    // A change of skin can mean a change of built-in theme (dark skin to light skin), so load again.
+    watchBlapSkin(() => void setTheme());
     if (!theme) {
         const themeWatcher = new ThemeWatcher();
         theme = themeWatcher.getEffectiveTheme();

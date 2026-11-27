@@ -33,9 +33,13 @@
         --yap-surface-main: #201e29;
         --yap-surface-userpanel: #131219;
         --yap-surface-composer: #2a2735;
-        --yap-surface-card: rgba(255, 255, 255, 0.025);
-        --yap-surface-card-hover: rgba(255, 255, 255, 0.06);
-        --yap-hairline: rgba(255, 255, 255, 0.06);
+        /* "Ink": the colour overlays, hairlines and hover tints are drawn in, as R, G, B.
+           White on dark skins; light skins set it dark (see _skins.pcss). Use it as
+           rgba(var(--yap-ink), 0.06), never a literal white. */
+        --yap-ink: 255, 255, 255;
+        --yap-surface-card: rgba(var(--yap-ink), 0.025);
+        --yap-surface-card-hover: rgba(var(--yap-ink), 0.06);
+        --yap-hairline: rgba(var(--yap-ink), 0.06);
         --yap-divider-heavy: rgba(0, 0, 0, 0.25);
 
         /* ---- Text ---- */
@@ -141,11 +145,11 @@
         height: 8px;
     }
     ::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.07);
+        background: rgba(var(--yap-ink), 0.07);
         border-radius: 8px;
     }
     ::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.14);
+        background: rgba(var(--yap-ink), 0.14);
     }
 
     /* ============================================================
@@ -274,7 +278,7 @@
         min-width: 240px;
         max-width: 320px;
         background-color: var(--yap-surface-composer, var(--cpd-color-bg-canvas-default));
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(var(--yap-ink), 0.08);
         border-radius: 14px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
         overflow: visible; /* let option tooltips escape the menu box */
@@ -300,13 +304,13 @@
     .mx_ImageView_panel {
         background: rgba(20, 18, 26, 0.82);
         backdrop-filter: blur(8px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid rgba(var(--yap-ink), 0.06);
     }
     .mx_ImageView_button svg {
         color: var(--yap-text-primary) !important;
     }
     .mx_ImageView_button:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(var(--yap-ink), 0.1);
         border-radius: 8px;
     }
     .mx_ImageView_info_sender,
@@ -319,7 +323,7 @@
        "Update" button picks up the accent fix automatically. */
     .mx_Toast_toast {
         background-color: var(--yap-surface-composer) !important;
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(var(--yap-ink), 0.07);
         border-radius: 14px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
     }
@@ -359,7 +363,7 @@
         user-select: none;
     }
     .mx_YapRoomRow:hover {
-        background-color: rgba(255, 255, 255, 0.04);
+        background-color: rgba(var(--yap-ink), 0.04);
         color: var(--yap-text-secondary);
     }
     .mx_YapRoomRow_unread {
@@ -490,7 +494,7 @@
         cursor: pointer;
     }
     .mx_YapBrowseRooms:hover {
-        background-color: rgba(255, 255, 255, 0.04);
+        background-color: rgba(var(--yap-ink), 0.04);
     }
     /* "N new rooms since you last looked" count badge */
     .mx_YapBrowseRooms_count {
@@ -615,7 +619,7 @@
     }
     .mx_YapRoomList_header_action:hover {
         color: var(--yap-text-primary);
-        background: rgba(255, 255, 255, 0.06);
+        background: rgba(var(--yap-ink), 0.06);
     }
     .mx_YapRoomList_header_input {
         flex: 1;
@@ -624,7 +628,7 @@
         letter-spacing: inherit;
         text-transform: inherit;
         color: var(--yap-text-primary);
-        background: rgba(255, 255, 255, 0.06);
+        background: rgba(var(--yap-ink), 0.06);
         border: 1px solid var(--yap-accent);
         border-radius: 4px;
         padding: 1px 4px;
@@ -651,7 +655,7 @@
     }
     .mx_YapRoomList_newGroup:hover {
         color: var(--yap-text-secondary);
-        background-color: rgba(255, 255, 255, 0.04);
+        background-color: rgba(var(--yap-ink), 0.04);
     }
     .mx_YapRoomList_newGroup_plus {
         font-size: 15px;
@@ -806,7 +810,7 @@
         font-size: 14px;
     }
     .mx_YapVoiceMember:hover {
-        background-color: rgba(255, 255, 255, 0.04);
+        background-color: rgba(var(--yap-ink), 0.04);
     }
     .mx_YapVoiceMember_name {
         overflow: hidden;
@@ -945,7 +949,7 @@
         cursor: pointer;
     }
     .mx_YapUserPanel_btn:hover {
-        background-color: rgba(255, 255, 255, 0.06);
+        background-color: rgba(var(--yap-ink), 0.06);
         color: var(--yap-text-primary);
     }
 
@@ -954,7 +958,7 @@
         margin-inline: 6px;
     }
     .mx_RoomListItemView:hover {
-        background-color: rgba(255, 255, 255, 0.04);
+        background-color: rgba(var(--yap-ink), 0.04);
     }
     .mx_RoomListItemView_selected {
         background-color: var(--yap-accent-soft) !important;
@@ -1009,7 +1013,7 @@
         font-size: 14px;
         color: var(--yap-text-primary);
         background: var(--yap-surface-composer);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(var(--yap-ink), 0.08);
         border-radius: 10px;
         outline: none;
     }
@@ -1043,7 +1047,7 @@
     }
     /* subtle per-message hover */
     .mx_EventTile:not([data-layout="bubble"]):hover .mx_EventTile_line {
-        background-color: rgba(255, 255, 255, 0.02);
+        background-color: rgba(var(--yap-ink), 0.02);
         border-radius: 6px;
     }
     /* comfortable message vertical rhythm */
@@ -1086,7 +1090,7 @@
     }
     .mx_MessageComposer_wrapper {
         background-color: var(--yap-surface-composer);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(var(--yap-ink), 0.05);
         border-radius: 13px;
         margin: 0 16px 6px;
         padding: 2px 10px;
@@ -1249,7 +1253,7 @@
        2px username-colored border.
        ============================================================ */
     .mx_ReplyChain {
-        background-color: rgba(255, 255, 255, 0.035);
+        background-color: rgba(var(--yap-ink), 0.035);
         border-left: 3px solid var(--yap-accent);
         border-radius: 10px;
         padding: 5px 10px;
@@ -1270,7 +1274,7 @@
     /* composer reply preview ("Replying to …") gets the same card */
     .mx_ReplyPreview {
         background-color: var(--yap-surface-composer);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(var(--yap-ink), 0.05);
         border-radius: 13px 13px 0 0;
         margin: 0 16px;
     }
@@ -1280,7 +1284,7 @@
     /* markdown blockquotes match the quote language too */
     .mx_EventTile_content blockquote {
         border-left: 3px solid var(--yap-accent);
-        background-color: rgba(255, 255, 255, 0.03);
+        background-color: rgba(var(--yap-ink), 0.03);
         border-radius: 0 8px 8px 0;
         margin: 4px 0;
         padding: 4px 10px;
@@ -1290,7 +1294,7 @@
        Thread summary — chip
        ============================================================ */
     .mx_ThreadSummary {
-        background-color: rgba(255, 255, 255, 0.035);
+        background-color: rgba(var(--yap-ink), 0.035);
         border-radius: 12px;
     }
     .mx_ThreadSummary_replyCount,
@@ -1756,7 +1760,7 @@
         width: 384px !important;
         box-sizing: border-box;
         background-color: var(--yap-surface-main) !important;
-        border: 1px solid rgba(255, 255, 255, 0.07) !important;
+        border: 1px solid rgba(var(--yap-ink), 0.07) !important;
         border-radius: 20px !important;
         box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55) !important;
         padding: 30px 30px 24px !important;
@@ -1794,7 +1798,7 @@
     /* server picker → boxed homeserver field */
     .mx_AuthBody .mx_ServerPicker {
         background-color: rgba(0, 0, 0, 0.22);
-        border: 1px solid rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(var(--yap-ink), 0.05);
         border-radius: 11px;
         padding: 9px 14px;
         margin: 0 0 16px !important;
