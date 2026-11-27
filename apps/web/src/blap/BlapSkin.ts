@@ -85,6 +85,20 @@ export const BLAP_SKINS: BlapSkin[] = [
         },
     },
     {
+        id: "midnight",
+        name: "Midnight",
+        description: "Deep navy blues with a bright blue accent.",
+        base: "dark",
+        preview: {
+            rail: "#080d18",
+            list: "#0c1322",
+            main: "#111a2c",
+            text: "#b0bdd2",
+            muted: "#24324f",
+            accent: "#4c8dff",
+        },
+    },
+    {
         id: "blap-light",
         name: "Blap Light",
         description: "The Blap look on a light ground: soft lavender-white with the violet accent.",

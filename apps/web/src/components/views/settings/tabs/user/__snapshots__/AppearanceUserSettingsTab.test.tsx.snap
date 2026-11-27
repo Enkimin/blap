@@ -391,6 +391,88 @@ exports[`AppearanceUserSettingsTab > should render 1`] = `
                     <span
                       aria-hidden="true"
                       class="mx_BlapSkinPanel_preview"
+                      style="background: #111a2c;"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_previewRail"
+                        style="background: #080d18;"
+                      >
+                        <i
+                          style="background: #4c8dff;"
+                        />
+                        <i
+                          style="background: #24324f;"
+                        />
+                        <i
+                          style="background: #24324f;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewList"
+                        style="background: #0c1322;"
+                      >
+                        <i
+                          style="background: #4c8dff; opacity: 0.35; height: 12px;"
+                        />
+                        <i
+                          style="background: #24324f; width: 70%;"
+                        />
+                        <i
+                          style="background: #24324f; width: 55%;"
+                        />
+                        <i
+                          style="background: #24324f; width: 75%;"
+                        />
+                      </span>
+                      <span
+                        class="mx_BlapSkinPanel_previewMain"
+                      >
+                        <i
+                          style="background: #4c8dff; width: 34%;"
+                        />
+                        <i
+                          style="background: #b0bdd2; width: 72%;"
+                        />
+                        <i
+                          style="background: #b0bdd2; width: 50%;"
+                        />
+                        <span
+                          class="mx_BlapSkinPanel_previewComposer"
+                          style="border-color: #24324f;"
+                        >
+                          <i
+                            style="background: #24324f;"
+                          />
+                          <b
+                            style="background: #4c8dff;"
+                          />
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardHead"
+                    >
+                      <span
+                        class="mx_BlapSkinPanel_cardName"
+                      >
+                        Midnight
+                      </span>
+                    </span>
+                    <span
+                      class="mx_BlapSkinPanel_cardDescription"
+                    >
+                      Deep navy blues with a bright blue accent.
+                    </span>
+                  </button>
+                  <button
+                    aria-checked="false"
+                    class="mx_BlapSkinPanel_card"
+                    role="radio"
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="mx_BlapSkinPanel_preview"
                       style="background: #040805;"
                     >
                       <span
