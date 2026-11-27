@@ -21,6 +21,8 @@ import { SettingsSection } from "../../shared/SettingsSection";
 import { SettingsSubsection, SettingsSubsectionText } from "../../shared/SettingsSubsection";
 import ExternalLink from "../../../elements/ExternalLink";
 import MatrixClientContext from "../../../../../contexts/MatrixClientContext";
+import SettingsStore from "../../../../../settings/SettingsStore";
+import { UIFeature } from "../../../../../settings/UIFeature";
 import { BugReportDialogButton } from "../../../elements/BugReportDialogButton";
 
 interface IState {
@@ -278,7 +280,8 @@ export default class HelpUserSettingsTab extends React.Component<EmptyObject, IS
                                 },
                             )}
                         </SettingsSubsectionText>
-                        {this.context.getIdentityServerUrl() && (
+                        {/* Blap: not shown while identity servers are switched off; it named one Blap never contacts */}
+                        {SettingsStore.getValue(UIFeature.IdentityServer) && this.context.getIdentityServerUrl() && (
                             <SettingsSubsectionText>
                                 {_t(
                                     "setting|help_about|identity_server",

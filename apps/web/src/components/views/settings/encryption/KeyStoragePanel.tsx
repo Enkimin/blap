@@ -60,6 +60,8 @@ export const KeyStoragePanel: React.FC = () => {
         >
             <Root className="mx_KeyStoragePanel_toggleRow">
                 <SettingsToggleInput
+                    // Blap: same row style as every other switch
+                    className="mx_SettingsFlag_blapRow"
                     name="keyStorage"
                     checked={isEnabled}
                     disabled={busy}

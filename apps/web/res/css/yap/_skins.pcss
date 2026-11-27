@@ -565,6 +565,12 @@
         margin-block: 8px;
     }
 
+    /* a form holding rows fills its section, so every tab's cards are the same width
+       (the Sidebar tab's form shrank to its text) */
+    form:has(> .mx_SettingsFlag_blapRow) {
+        width: 100%;
+    }
+
     /* floating field labels sit on the field's border: give them the dialog
        surface so the border does not cut through the text */
     .mx_SettingsTab .mx_Field input:focus + label,
@@ -697,9 +703,21 @@
         gap: 8px !important;
         margin: 0 !important;
     }
-    /* the radio stays for keyboard and screen readers; the card shows the choice */
+    /* The radio stays for keyboard and screen readers; the card shows the choice.
+       It must stay INSIDE its card (position: relative below): an absolutely placed
+       input with no positioned ancestor lands far outside the dialog, and focusing it
+       (which a click on the card does) makes the browser scroll the dialog's content
+       out of sight. */
+    .mx_LayoutSwitcher_LayoutSelector .mx_BlapLayoutCard {
+        position: relative;
+    }
     .mx_BlapLayoutCard .mxLayoutSwitcher_LayoutSelector_LayoutRadio_inline > :first-child {
         position: absolute;
+        inset-block-start: 12px;
+        inset-inline-start: 12px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
         opacity: 0;
         pointer-events: none;
     }

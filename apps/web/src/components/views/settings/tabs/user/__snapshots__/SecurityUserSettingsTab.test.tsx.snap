@@ -75,7 +75,7 @@ exports[`<SecurityUserSettingsTab /> > renders security section 1`] = `
           Integration managers receive configuration data, and can modify widgets, send room invites, and set power levels on your behalf.
         </div>
         <div
-          class="_inline-field"
+          class="_inline-field mx_SettingsFlag_blapRow"
         >
           <div
             class="_inline-field-control"

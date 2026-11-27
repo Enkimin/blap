@@ -128,6 +128,8 @@ function OtherSettings(): JSX.Element | null {
         >
             <h3 className="mx_OtherSettings_title">{_t("settings|encryption|advanced|other_people_device_title")}</h3>
             <InlineField
+                // Blap: same row style as every other switch
+                className="mx_SettingsFlag_blapRow"
                 name="neverSendEncrypted"
                 control={<ToggleControl name="neverSendEncrypted" defaultChecked={blacklistUnverifiedDevices} />}
             >

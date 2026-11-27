@@ -223,6 +223,7 @@ export default class VoiceUserSettingsTab extends React.Component<EmptyObject, I
                 <SettingsSubsection heading={_t("settings|voip|voice_section")} stretchContent>
                     {speakerDropdown}
                     <SettingsToggleInput
+                        className="mx_SettingsFlag_blapRow"
                         name="voice-auto-gain"
                         label={_t("settings|voip|voice_agc")}
                         checked={this.state.audioAutoGainControl}
@@ -281,6 +282,7 @@ export default class VoiceUserSettingsTab extends React.Component<EmptyObject, I
                     {(allowLegacyCalls || elementCallEnabled) && (
                         <SettingsSection heading={_t("settings|voip|voice_processing")}>
                             <SettingsToggleInput
+                                className="mx_SettingsFlag_blapRow"
                                 name="voice-noise-suppression"
                                 label={_t("settings|voip|noise_suppression")}
                                 helpMessage={_t("settings|voip|noise_suppression_description")}
@@ -288,6 +290,7 @@ export default class VoiceUserSettingsTab extends React.Component<EmptyObject, I
                                 onChange={this.onNoiseSuppressionChanged}
                             />
                             <SettingsToggleInput
+                                className="mx_SettingsFlag_blapRow"
                                 name="voice-echo-cancellation"
                                 label={_t("settings|voip|echo_cancellation")}
                                 helpMessage={_t("settings|voip|echo_cancellation_description")}

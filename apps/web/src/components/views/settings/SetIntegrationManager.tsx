@@ -87,6 +87,8 @@ export default class SetIntegrationManager extends React.Component<EmptyObject, 
                 <SettingsSubsectionText id="mx_SetIntegrationManager_BodyText">{bodyText}</SettingsSubsectionText>
                 <SettingsSubsectionText>{_t("integration_manager|explainer")}</SettingsSubsectionText>
                 <SettingsToggleInput
+                    // Blap: same row style as every other switch
+                    className="mx_SettingsFlag_blapRow"
                     name="enable_im"
                     label={_t("integration_manager|toggle_label")}
                     checked={this.state.provisioningEnabled}

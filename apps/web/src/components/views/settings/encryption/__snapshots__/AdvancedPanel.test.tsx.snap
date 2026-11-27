@@ -210,7 +210,7 @@ exports[`<AdvancedPanel /> > <OtherSettings /> > should display the blacklist of
     Other people’s devices
   </h3>
   <div
-    class="_inline-field"
+    class="_inline-field mx_SettingsFlag_blapRow"
   >
     <div
       class="_inline-field-control"
