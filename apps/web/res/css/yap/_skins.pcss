@@ -367,7 +367,8 @@
 @layer yap {
     .mx_BlapSkinPanel_grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        /* as many columns as fit: three in a full-size dialog, fewer in a narrow window */
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
         gap: 16px;
     }
     /* Dark and Light sections of the preset picker */
@@ -669,7 +670,7 @@
 @layer yap {
     .mx_LayoutSwitcher_LayoutSelector {
         display: grid !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
         gap: 16px !important;
         margin-block-end: 16px;
     }
@@ -886,5 +887,66 @@
         border-radius: 5px;
         background: var(--yap-surface-card-hover);
         font-size: 0.92em;
+    }
+}
+
+/* ---- Settings dialog in a narrow window ----
+   Below 1024px upstream hides the tab names and shows icons only. Blap's group
+   headings ("You", "App", "Advanced") are wider than an icon and spilled over the
+   content there, so they become thin dividers; the alert dot is pinned to its icon. */
+@layer yap {
+    .mx_TabbedView_tabLabel {
+        position: relative;
+    }
+    @media (max-width: 1024px) {
+        .mx_TabbedView_responsive .mx_TabbedView_blapSection {
+            height: 1px;
+            margin: 10px 8px;
+            padding: 0;
+            overflow: hidden;
+            font-size: 0;
+            background: var(--yap-hairline);
+        }
+        .mx_TabbedView_responsive .mx_TabbedView_blapSection:first-child {
+            display: none;
+        }
+        .mx_TabbedView_responsive .mx_SettingsDialog_tabLabelsAlert::after {
+            top: 6px !important;
+            right: 6px !important;
+        }
+    }
+}
+
+/* ---- IRC layout, tightened ----
+   Upstream's IRC rows keep a wide empty band on both sides: 18px of list padding and a
+   46px timestamp column before the avatar, and a 90px receipt column plus a 34px margin
+   after the text. In a half-width window that left the message about 190px to wrap in. */
+@layer yap {
+    .mx_IRCLayout {
+        --RoomView_MessageList-padding: 6px;
+        --MessageTimestamp-width: 38px;
+    }
+    .mx_IRCLayout .mx_EventTile[class*="_layoutIrc_"] {
+        --event-tile-content-inline-end: 6px !important;
+    }
+    .mx_IRCLayout .mx_EventTile[class*="_layoutIrc_"] > [class*="_slotReceipt_"] {
+        width: 38px !important;
+        min-width: 0 !important;
+        flex: 0 0 38px !important;
+    }
+    /* the message bar: one line of text with a little air, not a tall card */
+    .mx_RoomView:has(.mx_IRCLayout) .mx_MessageComposer_wrapper {
+        margin: 0 6px 4px;
+        padding: 0 8px;
+        border-radius: 9px;
+    }
+    .mx_RoomView:has(.mx_IRCLayout) .mx_MessageComposer {
+        padding-bottom: 6px !important;
+    }
+    .mx_RoomView:has(.mx_IRCLayout) .mx_BasicMessageComposer {
+        min-height: 36px !important;
+    }
+    .mx_RoomView:has(.mx_IRCLayout) .mx_BasicMessageComposer_input {
+        margin-block: 6px !important;
     }
 }
