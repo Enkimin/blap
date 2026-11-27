@@ -16,7 +16,9 @@ import {
     type IMarkedUnreadEvent,
     type EmptyObject,
     EventType,
+    type MatrixEvent,
 } from "matrix-js-sdk/src/matrix";
+import { logger } from "matrix-js-sdk/src/logger";
 import { type IndicatorIcon } from "@vector-im/compound-web";
 
 import SettingsStore from "../settings/SettingsStore";
@@ -88,10 +90,27 @@ export function localNotificationsAreSilenced(cli: MatrixClient): boolean {
  * @param client
  * @returns a promise that resolves when the room has been marked as read
  */
+/** Set the room's fully-read marker to an event the server knows about. Failures are logged, not thrown. */
+async function moveReadMarkerTo(room: Room, client: MatrixClient, event: MatrixEvent | undefined): Promise<void> {
+    const eventId = event?.getId();
+    // a message still being sent has no server-side id to point the marker at
+    if (!eventId || event?.status) return;
+    try {
+        await client.setRoomReadMarkers(room.roomId, eventId);
+    } catch (e) {
+        logger.warn(`Could not move the read marker in ${room.roomId}`, e);
+    }
+}
+
 export async function clearRoomNotification(room: Room, client: MatrixClient): Promise<EmptyObject | undefined> {
     const lastEvent = room.getLastLiveEvent();
 
     await setMarkedUnreadState(room, client, false);
+
+    // Blap: marking a room as read also moves the "read up to here" marker to the newest
+    // message. A read receipt alone leaves the marker where it was, and the room's
+    // "jump to first unread" button keys off the marker, so it lingered after mark as read.
+    void moveReadMarkerTo(room, client, lastEvent);
 
     try {
         if (lastEvent) {

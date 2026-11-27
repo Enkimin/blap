@@ -36,6 +36,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 import type { EventTileRenderingMode } from "@element-hq/web-shared-components";
 
 import SettingsStore from "../../settings/SettingsStore";
+import { clearRoomNotification } from "../../utils/notifications";
 import { type Layout } from "../../settings/enums/Layout";
 import { _t } from "../../languageHandler";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
@@ -877,9 +878,18 @@ class TimelinePanel extends React.Component<IProps, IState> {
 
         if (ev.getType() !== EventType.FullyRead) return;
 
-        // XXX: roomReadMarkerTsMap not updated here so it is now inconsistent. Replace
-        // this mechanism of determining where the RM is relative to the view-port with
-        // one supported by the server (the client needs more than an event ID).
+        // XXX: Replace this mechanism of determining where the RM is relative to the view-port
+        // with one supported by the server (the client needs more than an event ID).
+        // Blap: keep the stashed timestamp in step with the marker when we know the event.
+        // It was left stale here, so after the marker moved (mark as read from the room list,
+        // or from another device) a scrolled-up room still thought the marker was above it
+        // and kept showing the "jump to first unread" button.
+        const markerEvent = this.props.timelineSet.findEventById(ev.getContent().event_id);
+        if (markerEvent) {
+            TimelinePanel.roomReadMarkerTsMap[room.roomId] = markerEvent.getTs();
+        } else {
+            delete TimelinePanel.roomReadMarkerTsMap[room.roomId];
+        }
         this.setState(
             {
                 readMarkerEventId: ev.getContent().event_id,
@@ -1287,6 +1297,18 @@ class TimelinePanel extends React.Component<IProps, IState> {
      */
     public forgetReadMarker = async (): Promise<void> => {
         if (!this.props.manageReadMarkers) return;
+
+        // Blap: the button that calls this is labelled "Mark all read", so do exactly that:
+        // marker and receipt both go to the newest message. Upstream only moved the marker to
+        // the last receipt, which can still be above the screen, leaving the button in place.
+        const room = this.props.timelineSet.room;
+        const newest = room?.getLastLiveEvent();
+        const newestId = newest?.getId();
+        if (room && newest && newestId && !newest.status) {
+            await this.setReadMarker(newestId, newest.getTs());
+            await clearRoomNotification(room, MatrixClientPeg.safeGet());
+            return;
+        }
 
         // Find the read receipt - we will set the read marker to this
         const rmId = this.getCurrentReadReceipt();
