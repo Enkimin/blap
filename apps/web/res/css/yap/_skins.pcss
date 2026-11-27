@@ -917,6 +917,31 @@
     }
 }
 
+/* Upstream gives every settings tab a 580px minimum width. In a window narrower than
+   about 700px that is wider than the dialog, so the right edge of every tab (the
+   switches) was cut off. Let tabs shrink; rows already wrap their text. */
+@layer yap {
+    .mx_SettingsTab {
+        min-width: 0 !important;
+    }
+    /* the two image-size previews sit side by side at a fixed width: let them wrap */
+    .mx_ImageSizePanel_radios {
+        flex-wrap: wrap;
+        row-gap: 16px;
+    }
+    @media (max-width: 720px) {
+        /* less padding around the dialog's content, so the rows get the room */
+        .mx_Dialog:has(> .mx_UserSettingsDialog),
+        .mx_Dialog:has(> .mx_RoomSettingsDialog),
+        .mx_Dialog:has(> .mx_SpaceSettingsDialog) {
+            padding-inline: 20px !important;
+        }
+        .mx_TabbedView_tabsOnLeft.mx_TabbedView_responsive {
+            padding-inline-start: 12px !important;
+        }
+    }
+}
+
 /* ---- IRC layout, tightened ----
    Upstream's IRC rows keep a wide empty band on both sides: 18px of list padding and a
    46px timestamp column before the avatar, and a 90px receipt column plus a 34px margin
