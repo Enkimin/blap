@@ -896,32 +896,6 @@ exports[`KeyboardUserSettingsTab > renders list of keyboard shortcuts 1`] = `
                 <li
                   class="mx_KeyboardShortcut_shortcutRow"
                 >
-                  Toggle space panel
-                  <div
-                    class="mx_KeyboardShortcut"
-                  >
-                    <kbd>
-                       
-                      Ctrl
-                       
-                    </kbd>
-                    +
-                    <kbd>
-                       
-                      Shift
-                       
-                    </kbd>
-                    +
-                    <kbd>
-                       
-                      d
-                       
-                    </kbd>
-                  </div>
-                </li>
-                <li
-                  class="mx_KeyboardShortcut_shortcutRow"
-                >
                   Open this settings tab
                   <div
                     class="mx_KeyboardShortcut"

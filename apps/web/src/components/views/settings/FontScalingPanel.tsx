@@ -105,6 +105,7 @@ export default class FontScalingPanel extends React.Component<EmptyObject, IStat
         return (
             <SettingsSubsection
                 heading={_t("settings|appearance|font_size")}
+                description="Makes all text in Blap bigger or smaller. The sample message below shows the result."
                 stretchContent
                 data-testid="mx_FontScalingPanel"
             >

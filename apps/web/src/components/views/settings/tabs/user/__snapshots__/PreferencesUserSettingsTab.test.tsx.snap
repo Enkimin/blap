@@ -32,6 +32,15 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 </h2>
               </div>
               <div
+                class="mx_SettingsSubsection_description"
+              >
+                <div
+                  class="mx_SettingsSubsection_text"
+                >
+                  The language Blap’s own menus and buttons are written in. On the desktop app you can also pick which languages the spell checker looks for mistakes in.
+                </div>
+              </div>
+              <div
                 class="mx_SettingsSubsection_content"
               >
                 <div
@@ -223,6 +232,15 @@ exports[`PreferencesUserSettingsTab > should render 1`] = `
                 >
                   Displaying time
                 </h2>
+              </div>
+              <div
+                class="mx_SettingsSubsection_description"
+              >
+                <div
+                  class="mx_SettingsSubsection_text"
+                >
+                  Message times follow your computer’s timezone unless you pick another one here.
+                </div>
               </div>
               <div
                 class="mx_SettingsSubsection_content"

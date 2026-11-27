@@ -16,6 +16,15 @@ exports[`FontScalingPanel > renders the font scaling UI 1`] = `
       </h2>
     </div>
     <div
+      class="mx_SettingsSubsection_description"
+    >
+      <div
+        class="mx_SettingsSubsection_text"
+      >
+        Makes all text in Blap bigger or smaller. The sample message below shows the result.
+      </div>
+    </div>
+    <div
       class="mx_SettingsSubsection_content mx_SettingsSubsection_contentStretch"
     >
       <div

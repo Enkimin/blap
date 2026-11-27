@@ -267,6 +267,7 @@ export default class PreferencesUserSettingsTab extends React.Component<IProps, 
                     <SettingsSubsection
                         data-blap-part="general"
                         heading={_t("settings|general|language_section")}
+                        description="The language Blap’s own menus and buttons are written in. On the desktop app you can also pick which languages the spell checker looks for mistakes in."
                         formWrap
                     >
                         <LanguageSection />
@@ -277,6 +278,7 @@ export default class PreferencesUserSettingsTab extends React.Component<IProps, 
                         <SettingsSubsection
                             data-blap-part="general"
                             heading={_t("settings|preferences|startup_window_behaviour_label")}
+                            description="Whether Blap opens by itself when you log in to your computer, so you do not miss messages."
                             formWrap
                         >
                             <SettingsDropdown
@@ -316,6 +318,7 @@ export default class PreferencesUserSettingsTab extends React.Component<IProps, 
                     <SettingsSubsection
                         data-blap-part="chat"
                         heading={_t("settings|preferences|time_heading")}
+                        description="Message times follow your computer’s timezone unless you pick another one here."
                         formWrap
                     >
                         <div className="mx_SettingsSubsection_dropdown">

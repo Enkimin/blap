@@ -7,12 +7,11 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type ChangeEvent, useMemo } from "react";
-import { VideoCallSolidIcon, HomeSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Form, SettingsToggleInput } from "@vector-im/compound-web";
 
 import { _t } from "../../../../../languageHandler";
 import SettingsStore from "../../../../../settings/SettingsStore";
 import { SettingLevel } from "../../../../../settings/SettingLevel";
-import StyledCheckbox from "../../../elements/StyledCheckbox";
 import { useSettingValue } from "../../../../../hooks/useSettings";
 import { MetaSpace } from "../../../../../stores/spaces";
 import PosthogTrackers from "../../../../../PosthogTrackers";
@@ -64,50 +63,57 @@ const SidebarUserSettingsTab: React.FC = () => {
                     heading={_t("settings|sidebar|metaspaces_subsection")}
                     description={_t("settings|sidebar|spaces_explainer")}
                 >
-                    <StyledCheckbox
-                        checked={!!homeEnabled}
-                        onChange={onMetaSpaceChangeFactory(MetaSpace.Home, "WebSettingsSidebarTabSpacesCheckbox")}
-                        className="mx_SidebarUserSettingsTab_checkbox"
-                        disabled={homeEnabled}
-                        description={_t("settings|sidebar|metaspaces_home_description")}
+                    {/* Blap: drawn as switch rows, like every other setting. */}
+                    <Form.Root
+                        onSubmit={(evt) => {
+                            evt.preventDefault();
+                            evt.stopPropagation();
+                        }}
                     >
-                        <HomeSolidIcon className="mx_SidebarUserSettingsTab_icon" />
-                        {_t("common|home")}
-                    </StyledCheckbox>
-
-                    <StyledCheckbox
-                        checked={allRoomsInHome}
-                        disabled={!homeEnabled}
-                        onChange={onAllRoomsInHomeToggle}
-                        className="mx_SidebarUserSettingsTab_checkbox mx_SidebarUserSettingsTab_homeAllRoomsCheckbox"
-                        data-testid="mx_SidebarUserSettingsTab_homeAllRoomsCheckbox"
-                        description={_t("settings|sidebar|metaspaces_home_all_rooms_description")}
-                    >
-                        {_t("settings|sidebar|metaspaces_home_all_rooms")}
-                    </StyledCheckbox>
-
-                    <StyledCheckbox
-                        checked={!!orphansEnabled}
-                        onChange={onMetaSpaceChangeFactory(MetaSpace.Orphans, "WebSettingsSidebarTabSpacesCheckbox")}
-                        className="mx_SidebarUserSettingsTab_checkbox"
-                        description={_t("settings|sidebar|metaspaces_orphans_description")}
-                    >
-                        {_t("settings|sidebar|metaspaces_orphans")}
-                    </StyledCheckbox>
-                    {SettingsStore.getValue("feature_video_rooms") && (
-                        <StyledCheckbox
-                            checked={!!videoRoomsEnabled}
+                        <SettingsToggleInput
+                            className="mx_SettingsFlag_blapRow"
+                            name="sidebar-home"
+                            checked={!!homeEnabled}
+                            onChange={onMetaSpaceChangeFactory(MetaSpace.Home, "WebSettingsSidebarTabSpacesCheckbox")}
+                            disabled={homeEnabled}
+                            label={_t("common|home")}
+                            helpMessage={_t("settings|sidebar|metaspaces_home_description")}
+                        />
+                        <SettingsToggleInput
+                            className="mx_SettingsFlag_blapRow"
+                            name="sidebar-home-all-rooms"
+                            checked={allRoomsInHome}
+                            disabled={!homeEnabled}
+                            onChange={onAllRoomsInHomeToggle}
+                            data-testid="mx_SidebarUserSettingsTab_homeAllRoomsCheckbox"
+                            label={_t("settings|sidebar|metaspaces_home_all_rooms")}
+                            helpMessage={_t("settings|sidebar|metaspaces_home_all_rooms_description")}
+                        />
+                        <SettingsToggleInput
+                            className="mx_SettingsFlag_blapRow"
+                            name="sidebar-orphans"
+                            checked={!!orphansEnabled}
                             onChange={onMetaSpaceChangeFactory(
-                                MetaSpace.VideoRooms,
+                                MetaSpace.Orphans,
                                 "WebSettingsSidebarTabSpacesCheckbox",
                             )}
-                            className="mx_SidebarUserSettingsTab_checkbox"
-                            description={conferenceSubsectionText}
-                        >
-                            <VideoCallSolidIcon className="mx_SidebarUserSettingsTab_icon" />
-                            {_t("settings|sidebar|metaspaces_video_rooms")}
-                        </StyledCheckbox>
-                    )}
+                            label={_t("settings|sidebar|metaspaces_orphans")}
+                            helpMessage={_t("settings|sidebar|metaspaces_orphans_description")}
+                        />
+                        {SettingsStore.getValue("feature_video_rooms") && (
+                            <SettingsToggleInput
+                                className="mx_SettingsFlag_blapRow"
+                                name="sidebar-video-rooms"
+                                checked={!!videoRoomsEnabled}
+                                onChange={onMetaSpaceChangeFactory(
+                                    MetaSpace.VideoRooms,
+                                    "WebSettingsSidebarTabSpacesCheckbox",
+                                )}
+                                label={_t("settings|sidebar|metaspaces_video_rooms")}
+                                helpMessage={conferenceSubsectionText}
+                            />
+                        )}
+                    </Form.Root>
                 </SettingsSubsection>
             </SettingsSection>
         </SettingsTab>

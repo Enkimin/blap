@@ -2468,7 +2468,7 @@
             "clear_cache_reload": "Clear cache and reload",
             "crypto_version": "Crypto version:",
             "dialog_title": "<strong>Settings:</strong> Help & About",
-            "help_link": "For help with using %(brand)s, see <a>here</a>.",
+            "help_link": "Questions or problems? The <a>%(brand)s project page</a> has the documentation and the issue tracker.",
             "homeserver": "Account provider is <code>%(homeserverUrl)s</code>",
             "identity_server": "Identity server is <code>%(identityServerUrl)s</code>",
             "title": "Help & About",

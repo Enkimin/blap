@@ -297,7 +297,7 @@ export const CATEGORIES: Record<CategoryName, ICategory> = {
         settingNames: [
             KeyBindingAction.ToggleUserMenu,
             KeyBindingAction.ToggleRoomSidePanel,
-            KeyBindingAction.ToggleSpacePanel,
+            // Blap: no ToggleSpacePanel here. The spaces rail is always icon-only, so the shortcut does nothing.
             KeyBindingAction.ShowKeyboardSettings,
             KeyBindingAction.GoToHome,
             KeyBindingAction.FilterRooms,
