@@ -132,7 +132,7 @@ export function buildMenuTemplate(): Menu {
                 {
                     label: _t("common|brand_help", { brand: getConfig().brand }),
                     click(): void {
-                        void shell.openExternal(getConfig().help_url || "https://git.utn.lol/enki/blap");
+                        void shell.openExternal(getConfig().help_url || "https://github.com/Enkimin/blap");
                     },
                 },
             ],

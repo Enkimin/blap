@@ -14,13 +14,15 @@ const { autoUpdater } = electronUpdater;
 const UPDATE_POLL_INTERVAL_MS = 60 * 60 * 1000;
 const INITIAL_UPDATE_DELAY_MS = 30 * 1000;
 
-// Blap update source (git.utn.lol Gitea). NOTE: Gitea/Forgejo does NOT support the
-// `/releases/latest/download/<file>` alias (it 404s) — only tag-specific
-// `/releases/download/<tag>/<file>` URLs work. So we resolve "latest" via the API
-// and build tag-specific URLs from that, instead of relying on the broken alias.
-const FORGE_BASE = "https://git.utn.lol/enki/blap";
-const FORGE_API = "https://git.utn.lol/api/v1/repos/enki/blap";
-const HOWTO_UPDATE_URL = `${FORGE_BASE}/src/branch/main/HOW-TO-UPDATE.md`;
+// Blap update source: the GitHub releases of Enkimin/blap (moved off git.utn.lol in
+// 1.2.1 to take download traffic off the self-hosted forge). We resolve "latest" via
+// the API, because that also gives us the release notes, and point electron-updater
+// at that release's tag-specific download folder. If the API can't be reached (it is
+// rate-limited to 60 unauthenticated requests an hour per address), electron-updater
+// falls back to the feed baked into app-update.yml, GitHub's /releases/latest/download/.
+const FORGE_BASE = "https://github.com/Enkimin/blap";
+const FORGE_API = "https://api.github.com/repos/Enkimin/blap";
+const HOWTO_UPDATE_URL = `${FORGE_BASE}/blob/main/HOW-TO-UPDATE.md`;
 
 const LINUX_RELEASE_NOTES =
     "Blap can't update itself on Linux (the package is owned by your package manager " +
@@ -55,7 +57,10 @@ let latestReleaseNotes = "";
 /** Resolve the newest published release via the API. Returns its tag, numeric version and notes. */
 async function getLatestRelease(): Promise<{ tag: string; version: string; notes: string } | null> {
     try {
-        const res = await fetch(`${FORGE_API}/releases/latest?t=${Date.now()}`);
+        const res = await fetch(`${FORGE_API}/releases/latest`, {
+            headers: { "Accept": "application/vnd.github+json", "User-Agent": "Blap-Desktop" },
+            cache: "no-store",
+        });
         if (!res.ok) return null;
         const rel = (await res.json()) as { tag_name?: string; body?: string };
         const tag = rel.tag_name;
@@ -103,9 +108,9 @@ function installUpdate(): void {
 
 async function pollForUpdates(): Promise<void> {
     try {
-        // Point electron-updater at the latest release's tag-specific download folder
-        // (the baked app-update.yml uses the broken /latest/download/ alias, so we
-        // override it here each poll). electron-updater then fetches <url>/latest.yml.
+        // Point electron-updater at the latest release's tag-specific download folder;
+        // it then fetches <url>/latest.yml. When the API lookup fails we leave the feed
+        // alone, so the baked app-update.yml (/releases/latest/download/) is used.
         const latest = await getLatestRelease();
         if (latest) {
             autoUpdater.setFeedURL({
@@ -161,7 +166,7 @@ async function checkLinuxUpdate(manual = false): Promise<void> {
     try {
         const latest = await getLatestRelease();
         if (!latest) {
-            if (manual) ipcChannelSendUpdateStatus("couldn't reach git.utn.lol");
+            if (manual) ipcChannelSendUpdateStatus("couldn't reach GitHub");
             return;
         }
         if (!isNewer(latest.version, app.getVersion())) {

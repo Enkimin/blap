@@ -143,15 +143,14 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         electron_appId: variant.appId,
         electron_protocol: variant.protocols[0],
     },
-    // git.utn.lol release feed for electron-updater. electron-builder bakes this into
+    // GitHub release feed for electron-updater. electron-builder bakes this into
     // app-update.yml and generates the channel files (latest.yml / latest-linux.yml).
-    // "generic" = download-only (upload is handled by scripts/release-forge.mjs).
-    // Gitea/Forgejo has NO GitHub-style /releases/latest/download/ route (404s),
-    // so the feed is a rolling release on the fixed tag "updates" that
-    // release-forge.mjs re-points at every ship.
+    // "generic" = download-only (upload is handled by scripts/release-github.mjs).
+    // This is only the fallback: src/updater.ts normally resolves the newest release
+    // through the API and points the updater at its tag-specific folder.
     publish: {
         provider: "generic",
-        url: "https://git.utn.lol/enki/blap/releases/download/updates/",
+        url: "https://github.com/Enkimin/blap/releases/latest/download/",
         channel: "latest",
     },
     linux: {
@@ -224,6 +223,9 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         icon: "build/icon.ico",
     },
     nsis: {
+        // No spaces: GitHub renames "Blap Setup 1.2.3.exe" to "Blap.Setup.1.2.3.exe" on
+        // upload, and latest.yml would then name a file that is not there.
+        artifactName: "${productName}-Setup-${version}.${ext}",
         oneClick: false,
         perMachine: false,
         allowToChangeInstallationDirectory: true,

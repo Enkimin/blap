@@ -1,11 +1,11 @@
 # Updating Blap
 
-All builds are published on the **[Blap releases page](https://git.utn.lol/enki/blap/releases)**.
+All builds are published on the **[Blap releases page](https://github.com/Enkimin/blap/releases)**.
 Grab the newest file for your platform below.
 
 ## Windows
 Automatic — when a new version is out, Blap shows a **"New update"** prompt; click it and Blap
-updates itself. (Or download the latest `Blap Setup X.Y.Z.exe` and run it.)
+updates itself. (Or download the latest `Blap-Setup-X.Y.Z.exe` and run it.)
 
 ## Linux
 Blap can't update itself on Linux (packages are owned by your package manager / the flatpak
@@ -34,4 +34,4 @@ sudo pacman -U blap-X.Y.Z.pacman
 Extract the new tarball over your existing copy and run the `blap` executable — no install needed.
 
 ---
-_Replace `X.Y.Z` with the version from the [releases page](https://git.utn.lol/enki/blap/releases)._
+_Replace `X.Y.Z` with the version from the [releases page](https://github.com/Enkimin/blap/releases)._
