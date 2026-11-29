@@ -2,103 +2,167 @@
 
 A cozy, Discord-style social client for **[Matrix](https://matrix.org)**.
 
-Blap is a visual fork of [Element Web / Desktop](https://github.com/element-hq/element-web):
-the Matrix protocol, end-to-end encryption, and calling stack are untouched upstream code —
-the UI on top is rebuilt for people who grew up on Discord and want their chats, servers, and
-voice channels to feel that way, on infrastructure they control.
+Blap is a visual fork of [Element Web / Desktop](https://github.com/element-hq/element-web).
+The Matrix protocol and end-to-end encryption are untouched upstream code, and calls run on a
+lightly modified fork of Element Call. The UI on top is rebuilt for people who grew up on
+Discord and want their chats, servers, and voice channels to feel that way, on infrastructure
+they control.
 
-It works with any Matrix homeserver. Nothing is hardcoded to any particular server.
+It works with any Matrix homeserver. No homeserver is hardcoded.
 
-**Looking for the phone app?** → [Blap Android](https://git.utn.lol/enki/blap-android)
+**[Download for desktop](https://github.com/Enkimin/blap/releases)** ·
+**[Blap for Android](https://github.com/Enkimin/blap-android)**
 
 ## What's different from Element
 
-- **Discord-style layout** — server (space) rail on the left with root spaces only, channel
-  list with collapsible **Text / Voice / Direct Messages** sections, manual drag-and-drop
-  channel ordering per server.
-- **Your own sections** — create custom groups alongside Text / Voice / DMs, drag channels
-  into them, rename or delete them inline, and drag section headers to reorder the whole
-  list, per server or on Home.
-- **Voice channels** — video rooms presented Discord-style: see who's in a call from the
-  channel list before you join, join camera-off by default, screen-share-first call layout
-  (the share is the show — cameras ride in a strip).
-- **Threads, front and center** — threads open in the main pane (not a sidebar), and active
-  threads nest under their channel in the room list.
-- **Spoilers & media spoilers** — Discord's `||spoiler||` syntax works in both directions,
-  plus a spoiler toggle for image/video uploads (`SPOILER_` filename convention, interops
-  with the Android app).
-- **Bridge-aware DMs** — Telegram / Discord / WhatsApp / Signal DMs bridged via mautrix and
-  friends get network badges in the DM list.
-- **Search that finds things** — full-text search including encrypted rooms (local index),
-  with Discord-style **Text / Images / Links** filter tabs.
-- **Starred DMs** — a per-server "starred view" for the DM section: star the conversations
-  you care about, toggle the rest away.
-- **Pending invites pinned** — chat requests pin to the top of the DM section so they can't
-  be missed, whatever space you're looking at.
-- **No telemetry** — PostHog and Sentry are compiled out, not just disabled.
-- **Self-hosted updates** — releases and the auto-update feed live on this Gitea, no
-  third-party services involved.
+- **Discord-style layout**: a server rail on the left showing your top-level spaces, and a
+  channel list split into collapsible **Text Channels** and **Voice Channels**. Direct
+  messages live on Home.
+- **Arrange it your way**: drag channels to reorder them per server, create your own sections,
+  drag channels into them, rename or delete them inline, and drag section headers to reorder
+  the whole list.
+- **Voice channels**: Matrix video rooms presented Discord-style. You see who is in a call from
+  the channel list before you join, and you join with your camera off by default. The call
+  sits in a column beside the chat, and a "Voice Connected" card keeps mic, camera and hang-up
+  within reach while you browse other rooms.
+- **Screen-share-first calls**: when someone shares their screen, the share takes the main
+  view and cameras move to a strip.
+- **Threads in the channel list**: threads with unread messages nest under their channel, and
+  a thread can be opened as a full page in the main pane instead of the sidebar.
+- **Themes**: 12 built-in skins, six dark and six light, two of them monospace.
+- **Clearer settings**: tabs grouped into You / App / Advanced, with plain labels and a
+  one-line explanation on most options.
+- **Spoilers**: type Discord's `||spoiler||` and it is sent as a standard Matrix spoiler.
+  Image and video uploads have a spoiler toggle that blurs them in Blap on desktop and Android.
+- **Bridge-aware DMs**: chats bridged from Telegram, Discord, WhatsApp, Signal, Instagram and
+  Messenger (through mautrix and friends) get a network badge in the DM list.
+- **Search with filters**: **Text / Images / Links** tabs on room search. On Linux, search
+  also covers encrypted rooms through a local index.
+- **Starred DMs**: star the conversations you care about and switch the DM list to starred
+  only.
+- **Pending invites pinned**: invites sit at the top of the list so they can't be missed,
+  whatever server you're looking at.
+- **Small things**: right-click a channel to mark it read or unread, add a caption when you
+  upload a file, see what's new in the update prompt, and browse a server's rooms with a
+  count of ones added since you last looked.
+- **No telemetry**: PostHog and Sentry are never started, whatever the configuration says.
+
+## What to expect
+
+Blap is a small independent project. Before you install it, it helps to know:
+
+- **Platforms**: Windows (x64) and Linux (x86_64). There is no macOS build and no hosted web
+  version.
+- **Your layout stays on the device.** Channel order, custom sections, collapsed sections and
+  the starred-only view are saved locally. They don't sync to your other devices or to Android.
+- **Direct messages only appear on Home**, not inside a server.
+- **Making a new voice channel needs a beta.** Turn on video rooms under Settings → Labs
+  first. Joining existing voice channels works without it.
+- **Screen shares carry no system audio**, on any platform. See below for a Linux workaround.
+- **Encrypted-room search is Linux only for now.** The Windows build doesn't include the
+  local search index.
+- **Some Element features are gone**: picture-in-picture for calls, the room list's filter
+  chips and message previews, Element's own theme options (replaced by skins), and the
+  identity server settings.
+- **Blap's own text is English only**, even if the rest of the app is set to another language.
+- **The Windows installer is unsigned**, so SmartScreen warns you the first time you run it.
 
 ## Download
 
-Latest build for your platform on the **[Releases page](https://git.utn.lol/enki/blap/releases)**:
+### Desktop
 
-| Platform | File |
-|---|---|
-| Windows | `Blap Setup X.Y.Z.exe` |
+Get the latest build for your platform from the
+**[Releases page](https://github.com/Enkimin/blap/releases)**:
+
+| Platform                | File                        |
+| ----------------------- | --------------------------- |
+| Windows                 | `Blap-Setup-X.Y.Z.exe`      |
 | Flatpak (Bazzite, etc.) | `Blap-X.Y.Z-x86_64.flatpak` |
-| Debian / Ubuntu | `blap_X.Y.Z_amd64.deb` |
-| Arch | `blap-X.Y.Z.pacman` |
-| Portable | `blap-X.Y.Z.tar.gz` |
+| Debian / Ubuntu         | `blap_X.Y.Z_amd64.deb`      |
+| Arch                    | `blap-X.Y.Z.pacman`         |
+| Portable                | `blap-X.Y.Z.tar.gz`         |
+
+### Android
+
+The phone app lives in its own repo, **[blap-android](https://github.com/Enkimin/blap-android)**.
+Add it to [Obtainium](https://obtainium.imranr.dev) to install it and get updates automatically:
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22lol.utn.blap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FEnkimin%2Fblap-android%22%2C%22author%22%3A%22Enkimin%22%2C%22name%22%3A%22Blap%22%7D"><img src="docs/img/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
+
+Or download the APK directly from the
+[blap-android releases](https://github.com/Enkimin/blap-android/releases).
 
 ## Updating
 
-- **Windows** updates itself in place (a "New update" prompt appears when a new version is out).
-- **Linux** can't self-update (owned by the package manager / flatpak sandbox), so Blap **notifies**
-  you and you update with one command — see **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.
+Blap checks GitHub for new releases about once an hour.
+
+- **Windows** updates itself in place. A "New update" prompt appears when a new version is out.
+- **Linux** can't self-update, because the install is owned by the package manager or the
+  flatpak sandbox. Blap notifies you instead, and you update with one command. See
+  **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.
 
 Pre-release (`-devtest`) builds update to the matching full release like any other version.
 
 ## Screen sharing audio
 
-- **Windows / macOS** — system audio is shared with your screen automatically.
-- **Linux** — Electron can't capture system audio for screen shares (a longstanding
-  Electron/Chromium limitation, not specific to Blap). Workaround on PipeWire (Debian, Bazzite,
-  etc.): in the call, open the **mic device dropdown** (the ⌄ next to the mic button) and pick
-  **"Monitor of \<your output device\>"** as your input — your system audio then rides in on the
-  mic channel. Note this replaces your microphone, so you share audio *or* talk (use `qpwgraph` /
-  `pavucontrol` to combine both if you need it).
+Screen shares are video only: Blap doesn't capture system audio on any platform.
+
+On Linux with PipeWire (Debian, Bazzite, etc.) there is a workaround. In the call, open the
+**mic device dropdown** (the ⌄ next to the mic button) and pick **"Monitor of \<your output
+device\>"** as your input. Your system audio then rides in on the mic channel. This replaces
+your microphone, so you share audio _or_ talk; use `qpwgraph` or `pavucontrol` to combine both
+if you need to.
+
+## How Blap is built
+
+Blap's code is written with [Claude](https://claude.com/claude-code), Anthropic's AI coding
+assistant, directed by a human maintainer who decides what gets built and how it should work.
+
+- **Tested by a human.** Every release is used and checked by the maintainer on real devices
+  before it ships.
+- **Quality-checked by Claude.** Claude also reviews changes, runs builds, and drives scripted
+  UI checks against a local test server.
+- **Automated tests are a work in progress.** The test suites are inherited from Element, and
+  some of them still need revising to match Blap's changes.
+
+If something is broken, please [open an issue](https://github.com/Enkimin/blap/issues).
 
 ## Building
 
-Requires Node ≥ 22, pnpm, and (for encrypted-message search) a Rust toolchain. From the repo root:
+Requires Node ≥ 22.18 and pnpm. Two things are not in this repo and are needed for a build that
+matches the releases:
+
+- **The call UI.** Check out [blap-element-call](https://github.com/Enkimin/blap-element-call)
+  next to this repo as `element-call` and build it, so `../element-call/dist` exists. Without
+  it the stock Element Call is bundled instead, and the camera-off default and the
+  screen-share layout don't apply.
+- **A config file.** Create `apps/web/config.json` (see `apps/web/config.sample.json`) with at
+  least `"brand": "Blap"` and `"element_call": { "use_exclusively": true }`.
+
+Then, from the repo root:
 
 ```bash
 pnpm install
 # web bundle
 cd apps/web && pnpm run build
-# desktop (Blap variant) — Linux deb/flatpak/tar.gz + Windows exe
+# desktop (Blap variant): Linux deb/flatpak/tar.gz/pacman + Windows installer
 cd ../desktop
 pnpm exec asar p ../web/webapp webapp.asar
 VARIANT_PATH=blap/build.json pnpm run build -- --linux --win
 ```
 
-The native search index (Seshat) builds automatically as part of the desktop build
-(`SQLCIPHER_BUNDLED=1 pnpm run build:native` to run it by hand).
+## Source and mirrors
 
-Publishing a release (uploads the built artifacts to the git.utn.lol release —
-push the version tag first, `git push origin vX.Y.Z`):
+Downloads and issues live on GitHub: [Enkimin/blap](https://github.com/Enkimin/blap) (desktop)
+and [Enkimin/blap-android](https://github.com/Enkimin/blap-android) (Android). Development
+happens on [git.utn.lol/enki/blap](https://git.utn.lol/enki/blap), and the GitHub repos mirror it.
 
-```bash
-FORGE_TOKEN=xxxx node apps/desktop/scripts/release-forge.mjs
-```
+Related repos:
 
-## Related repos
+- **[blap-android](https://github.com/Enkimin/blap-android)**: the Android app (fork of Element X)
+- **[blap-element-call](https://github.com/Enkimin/blap-element-call)**: the in-call UI (fork of Element Call)
 
-- **[blap-android](https://git.utn.lol/enki/blap-android)** — the Android app (fork of Element X)
-- **[blap-element-call](https://git.utn.lol/enki/blap-element-call)** — the in-call UI (fork of Element Call)
-
-## License & credits
+## License and credits
 
 Blap is a fork of **element-web** (© New Vector Ltd and contributors) and keeps its
 **AGPL-3.0-only / GPL-3.0-only** licensing. This is an independent fork, not affiliated with or
