@@ -5,6 +5,18 @@ minimumReleaseAgeStrict: true
 dedupePeerDependents: true
 dedupePeers: true
 
+# Blap: the Windows installer is cross-built on Linux, so the prebuilt win32 binaries of optional
+# native dependencies (@matrix-org/seshat, the encrypted-search index) must be installed too.
+# Without this the Windows build ships with no search index. electron-builder's afterPack hook
+# keeps only the binary for the platform being packaged.
+supportedArchitectures:
+    os:
+        - current
+        - win32
+    cpu:
+        - current
+        - x64
+
 packages:
     - "apps/*"
     - "packages/*"
