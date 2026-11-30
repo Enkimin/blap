@@ -48,7 +48,14 @@ interface Props {
 
 // Blap: Discord-style filter tabs — classify a result's primary event.
 const BLAP_LINK_REGEX = /\bhttps?:\/\/\S+|\bwww\.\S+/i;
-function blapMatchesFilter(mxEv: MatrixEvent, filter: BlapSearchFilter): boolean {
+/**
+ * Whether a search result belongs under the given filter tab.
+ *
+ * @param mxEv - The event the search matched.
+ * @param filter - The tab: pictures, videos and stickers are "images"; other messages with a
+ * link in them are "links"; "text" is everything that is not an image.
+ */
+export function blapMatchesFilter(mxEv: MatrixEvent, filter: BlapSearchFilter): boolean {
     const msgtype = mxEv.getContent().msgtype;
     const isMedia = msgtype === "m.image" || msgtype === "m.video" || mxEv.getType() === "m.sticker";
     switch (filter) {

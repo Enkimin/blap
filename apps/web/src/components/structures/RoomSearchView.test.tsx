@@ -22,10 +22,10 @@ import {
 } from "matrix-js-sdk/src/matrix";
 
 import { clientAndSDKContextRenderOptions, stubClient, TestSDKContext } from "test-utils";
-import { RoomSearchView } from "./RoomSearchView";
+import { blapMatchesFilter, RoomSearchView } from "./RoomSearchView";
 import MatrixClientContext from "../../contexts/MatrixClientContext";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
-import { searchPagination, SearchScope } from "../../Searching";
+import { type BlapSearchFilter, searchPagination, SearchScope } from "../../Searching";
 import SettingsStore from "../../settings/SettingsStore.ts";
 import { SettingLevel } from "../../settings/SettingLevel.ts";
 import type * as Searching from "../../Searching";
@@ -594,5 +594,157 @@ describe("<RoomSearchView/>", () => {
             "href",
             `https://matrix.to/#/${room3.roomId}/$32`,
         );
+    });
+
+    // Blap: the Text / Images / Links tabs narrow the results on the client
+    describe("filter tabs", () => {
+        const mkResult = (eventId: string, type: string, content: Record<string, unknown>): SearchResult =>
+            SearchResult.fromJson(
+                {
+                    rank: 1,
+                    result: {
+                        room_id: room.roomId,
+                        event_id: eventId,
+                        sender: client.getSafeUserId(),
+                        origin_server_ts: 1,
+                        content,
+                        type,
+                    },
+                    context: { profile_info: {}, events_before: [], events_after: [] },
+                },
+                eventMapper,
+            );
+
+        const renderWithFilter = (blapFilter?: BlapSearchFilter): ReturnType<typeof render> =>
+            render(
+                <RoomSearchView
+                    inProgress={false}
+                    term="cat"
+                    scope={SearchScope.All}
+                    blapFilter={blapFilter}
+                    promise={Promise.resolve<ISearchResults>({
+                        results: [
+                            mkResult("$text", EventType.RoomMessage, { body: "plain cat words", msgtype: "m.text" }),
+                            mkResult("$image", EventType.RoomMessage, {
+                                body: "cat.png",
+                                msgtype: "m.image",
+                                url: "mxc://server/cat",
+                            }),
+                            mkResult("$video", EventType.RoomMessage, {
+                                body: "cat.mp4",
+                                msgtype: "m.video",
+                                url: "mxc://server/catvideo",
+                            }),
+                            mkResult("$sticker", EventType.Sticker, {
+                                body: "cat sticker",
+                                url: "mxc://server/sticker",
+                            }),
+                            mkResult("$file", EventType.RoomMessage, {
+                                body: "cat.pdf",
+                                msgtype: "m.file",
+                                url: "mxc://server/pdf",
+                            }),
+                        ],
+                        highlights: [],
+                        count: 5,
+                    })}
+                    className="someClass"
+                    onUpdate={vi.fn()}
+                />,
+                clientAndSDKContextRenderOptions(client, sdkContext),
+            );
+
+        /** Wait for exactly these results (by event id, in any order) to be on screen. */
+        const expectResults = (container: HTMLElement, expected: string[]): Promise<void> =>
+            vi.waitFor(() =>
+                expect(
+                    Array.from(container.querySelectorAll("[data-event-id]"))
+                        .map((tile) => tile.getAttribute("data-event-id")!)
+                        .sort(),
+                ).toEqual([...expected].sort()),
+            );
+
+        it("shows every result when no tab is given", async () => {
+            const { container } = renderWithFilter(undefined);
+            await expectResults(container, ["$file", "$image", "$sticker", "$text", "$video"]);
+        });
+
+        it("keeps everything but pictures, videos and stickers on the Text tab", async () => {
+            const { container } = renderWithFilter("text");
+            await expectResults(container, ["$file", "$text"]);
+            expect(container.querySelector(".mx_RoomView_searchResultsPanel")).not.toHaveClass(
+                "mx_BlapSearchImagesGrid",
+            );
+        });
+
+        it("keeps only pictures, videos and stickers on the Images tab, laid out as a grid", async () => {
+            const { container } = renderWithFilter("images");
+            await expectResults(container, ["$image", "$sticker", "$video"]);
+            expect(container.querySelector(".mx_RoomView_searchResultsPanel")).toHaveClass("mx_BlapSearchImagesGrid");
+        });
+
+        it("shows nothing on the Links tab when no result has a link", async () => {
+            const { container } = renderWithFilter("links");
+            // let the results arrive before concluding that none are shown
+            await screen.findByRole("list");
+            await expectResults(container, []);
+        });
+    });
+});
+
+// Blap: which tab a search result belongs under
+describe("blapMatchesFilter", () => {
+    const mkEvent = (type: string, content: Record<string, unknown>): MatrixEvent =>
+        new MatrixEvent({ type, content, event_id: "$event", room_id: "!room:server" });
+    const message = (body: unknown, msgtype = "m.text"): MatrixEvent =>
+        mkEvent(EventType.RoomMessage, { body, msgtype });
+
+    it.each([
+        ["a picture", message("cat.png", "m.image")],
+        ["a video", message("cat.mp4", "m.video")],
+        ["a sticker", mkEvent(EventType.Sticker, { body: "cat" })],
+        // media stays media even when its name or caption has a link in it
+        ["a picture captioned with a link", message("from https://example.org", "m.image")],
+    ])("puts %s under Images only", (_name, event) => {
+        expect(blapMatchesFilter(event, "images")).toBe(true);
+        expect(blapMatchesFilter(event, "text")).toBe(false);
+        expect(blapMatchesFilter(event, "links")).toBe(false);
+    });
+
+    it.each([
+        ["an https link", "see https://example.org/cat here"],
+        ["an http link", "http://example.org"],
+        ["a www address", "try www.example.org"],
+        ["a link in capitals", "HTTPS://EXAMPLE.ORG"],
+        ["a link after a line break", "first line\nhttps://example.org"],
+        ["a link in brackets", "(https://example.org)"],
+    ])("puts a message with %s under Links and Text", (_name, body) => {
+        const event = message(body);
+        expect(blapMatchesFilter(event, "links")).toBe(true);
+        expect(blapMatchesFilter(event, "text")).toBe(true);
+        expect(blapMatchesFilter(event, "images")).toBe(false);
+    });
+
+    it.each([
+        ["plain words", "plain cat words"],
+        ["a bare domain", "example.org is nice"],
+        ["the word http", "http is a protocol"],
+        ["an address with no www", "mail me at cat@example.org"],
+        ["a scheme glued to a word", "nothttps://example.org"],
+        ["no body at all", undefined],
+    ])("puts a message with %s under Text only", (_name, body) => {
+        const event = message(body);
+        expect(blapMatchesFilter(event, "text")).toBe(true);
+        expect(blapMatchesFilter(event, "links")).toBe(false);
+        expect(blapMatchesFilter(event, "images")).toBe(false);
+    });
+
+    it.each([
+        ["a file", "m.file"],
+        ["audio", "m.audio"],
+    ])("treats %s as text, not as an image", (_name, msgtype) => {
+        const event = message("recording.ogg", msgtype);
+        expect(blapMatchesFilter(event, "text")).toBe(true);
+        expect(blapMatchesFilter(event, "images")).toBe(false);
     });
 });
