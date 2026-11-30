@@ -234,31 +234,36 @@ export const RoomSearchView = ({ term, scope, promise, className, blapFilter, on
     let mergedTimeline: MatrixEvent[] = [];
     let ourEventsIndexes: number[] = [];
 
-    for (let i = (results?.results?.length || 0) - 1; i >= 0; i--) {
-        const result = results.results[i];
-
+    // Work out which results are shown before merging neighbours below. A result that is
+    // left out must not be merged with one that is shown: the shown one would go with it.
+    const shownResults = (results?.results ?? []).filter((result) => {
         const mxEv = result.context.getEvent();
         const roomId = mxEv.getRoomId()!;
-        const room = client.getRoom(roomId);
-        if (!room) {
+        if (!client.getRoom(roomId)) {
             // if we do not have the room in js-sdk stores then hide it as we cannot easily show it
             // As per the spec, an all rooms search can create this condition,
             // it happens with Seshat but not Synapse.
             // It will make the result count not match the displayed count.
             logger.log("Hiding search result from an unknown room", roomId);
-            continue;
+            return false;
         }
 
         if (!haveRendererForEvent(mxEv, client, roomContext.showHiddenEvents)) {
             // XXX: can this ever happen? It will make the result count
             // not match the displayed count.
-            continue;
+            return false;
         }
 
         // Blap: apply the active filter tab (count in the header is the unfiltered total).
-        if (blapFilter && !blapMatchesFilter(mxEv, blapFilter)) {
-            continue;
-        }
+        return !blapFilter || blapMatchesFilter(mxEv, blapFilter);
+    });
+
+    for (let i = shownResults.length - 1; i >= 0; i--) {
+        const result = shownResults[i];
+
+        const mxEv = result.context.getEvent();
+        const roomId = mxEv.getRoomId()!;
+        const room = client.getRoom(roomId)!;
 
         if (scope === SearchScope.All) {
             if (roomId !== lastRoomId) {
@@ -277,7 +282,7 @@ export const RoomSearchView = ({ term, scope, promise, className, blapFilter, on
 
         // merging two successive search result if the query is present in both of them
         const currentTimeline = result.context.getTimeline();
-        const nextTimeline = i > 0 ? results.results[i - 1].context.getTimeline() : [];
+        const nextTimeline = i > 0 ? shownResults[i - 1].context.getTimeline() : [];
 
         if (i > 0 && currentTimeline[currentTimeline.length - 1].getId() == nextTimeline[0].getId()) {
             // if this is the first searchResult we merge then add all values of the current searchResult
@@ -295,7 +300,7 @@ export const RoomSearchView = ({ term, scope, promise, className, blapFilter, on
 
             // add the index of the matching event of the next searchResult
             ourEventsIndexes.push(
-                ourEventsIndexes[ourEventsIndexes.length - 1] + results.results[i - 1].context.getOurEventIndex() + 1,
+                ourEventsIndexes[ourEventsIndexes.length - 1] + shownResults[i - 1].context.getOurEventIndex() + 1,
             );
 
             continue;

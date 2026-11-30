@@ -689,6 +689,91 @@ describe("<RoomSearchView/>", () => {
             await screen.findByRole("list");
             await expectResults(container, []);
         });
+
+        describe("when a message and a picture next to each other both match", () => {
+            type RawEvent = Parameters<typeof SearchResult.fromJson>[0]["result"];
+            const event = (eventId: string, content: Record<string, unknown>): RawEvent => ({
+                room_id: room.roomId,
+                event_id: eventId,
+                sender: client.getSafeUserId(),
+                origin_server_ts: 1,
+                content,
+                type: EventType.RoomMessage,
+            });
+
+            // Newest first, as the server returns them. The two neighbours share the message between them as
+            // context, which is what makes the results list merge them into one tile.
+            const renderNeighbours = (blapFilter?: BlapSearchFilter): ReturnType<typeof render> => {
+                const text = event("$words", { body: "cat words", msgtype: "m.text" });
+                const image = event("$picture", { body: "cat.png", msgtype: "m.image", url: "mxc://server/cat" });
+                const between = event("$between", { body: "something else", msgtype: "m.text" });
+                const earlier = event("$earlier", { body: "an earlier cat", msgtype: "m.text" });
+                return render(
+                    <RoomSearchView
+                        inProgress={false}
+                        term="cat"
+                        scope={SearchScope.Room}
+                        blapFilter={blapFilter}
+                        promise={Promise.resolve<ISearchResults>({
+                            results: [
+                                SearchResult.fromJson(
+                                    {
+                                        rank: 1,
+                                        result: image,
+                                        context: { profile_info: {}, events_before: [between], events_after: [] },
+                                    },
+                                    eventMapper,
+                                ),
+                                SearchResult.fromJson(
+                                    {
+                                        rank: 1,
+                                        result: text,
+                                        context: { profile_info: {}, events_before: [], events_after: [between] },
+                                    },
+                                    eventMapper,
+                                ),
+                                SearchResult.fromJson(
+                                    {
+                                        rank: 1,
+                                        result: earlier,
+                                        context: { profile_info: {}, events_before: [], events_after: [] },
+                                    },
+                                    eventMapper,
+                                ),
+                            ],
+                            highlights: [],
+                            count: 3,
+                        })}
+                        className="someClass"
+                        onUpdate={vi.fn()}
+                    />,
+                    clientAndSDKContextRenderOptions(client, sdkContext),
+                );
+            };
+
+            /** The event ids on screen, one list per result tile. */
+            const tiles = (container: HTMLElement): string[][] =>
+                Array.from(container.querySelectorAll("li[data-scroll-tokens] > ol")).map((tile) =>
+                    Array.from(tile.querySelectorAll("[data-event-id]")).map((ev) => ev.getAttribute("data-event-id")!),
+                );
+
+            it("merges them into one tile when no tab is given", async () => {
+                const { container } = renderNeighbours(undefined);
+                await vi.waitFor(() =>
+                    expect(tiles(container)).toEqual([["$earlier"], ["$words", "$between", "$picture"]]),
+                );
+            });
+
+            it("still shows the message on the Text tab", async () => {
+                const { container } = renderNeighbours("text");
+                await vi.waitFor(() => expect(tiles(container)).toEqual([["$earlier"], ["$words", "$between"]]));
+            });
+
+            it("shows only the picture's own result on the Images tab", async () => {
+                const { container } = renderNeighbours("images");
+                await vi.waitFor(() => expect(tiles(container)).toEqual([["$between", "$picture"]]));
+            });
+        });
     });
 });
 
