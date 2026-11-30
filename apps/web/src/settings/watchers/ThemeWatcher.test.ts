@@ -61,141 +61,50 @@ function makeGetValueAt(values: any) {
     };
 }
 
+// Blap: the chosen skin decides the built-in theme (see `getEffectiveTheme`). Upstream's
+// "theme", "use_system_theme" and high-contrast handling are not offered, so every case
+// upstream tested here now has the same answer: the base of the skin.
 describe("ThemeWatcher", function () {
-    it("should choose a light theme by default", () => {
-        // Given no system settings
+    const systemPreferences: [string, Record<string, boolean>][] = [
+        ["nothing", {}],
+        ["light", { "(prefers-color-scheme: light)": true }],
+        ["dark", { "(prefers-color-scheme: dark)": true }],
+        ["light high contrast", { "(prefers-contrast: more)": true, "(prefers-color-scheme: light)": true }],
+        ["dark high contrast", { "(prefers-contrast: more)": true, "(prefers-color-scheme: dark)": true }],
+    ];
+    const themeSettings: Record<string, unknown>[] = [
+        {},
+        { theme: "light" },
+        { theme: "dark" },
+        { theme: "light-high-contrast" },
+        { use_system_theme: true },
+        { use_system_theme: true, theme: "light" },
+    ];
+
+    describe.each(systemPreferences)("when the system prefers %s", (_name, mediaQueries) => {
+        it.each(themeSettings)("should sit the default skin on the dark theme with settings %j", (settings) => {
+            global.matchMedia = makeMatchMedia(mediaQueries);
+            SettingsStore.getValueAt = makeGetValueAt(settings);
+            SettingsStore.getValue = makeGetValue(settings);
+
+            const themeWatcher = tearDownAfterTest(new ThemeWatcher());
+            expect(themeWatcher.getEffectiveTheme()).toBe("dark");
+            expect(themeWatcher.isUserOnDarkTheme()).toBe(true);
+        });
+
+        it.each(themeSettings)("should sit a light skin on the light theme with settings %j", (settings) => {
+            global.matchMedia = makeMatchMedia(mediaQueries);
+            SettingsStore.getValueAt = makeGetValueAt(settings);
+            SettingsStore.getValue = makeGetValue({ ...settings, blapSkin: "blap-light" });
+
+            const themeWatcher = tearDownAfterTest(new ThemeWatcher());
+            expect(themeWatcher.getEffectiveTheme()).toBe("light");
+            expect(themeWatcher.isUserOnDarkTheme()).toBe(false);
+        });
+    });
+
+    it("should not hand out a custom theme even if one is selected", () => {
         global.matchMedia = makeMatchMedia({});
-
-        // Then getEffectiveTheme returns light
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("light");
-    });
-
-    it("should choose default theme if system settings are inconclusive", () => {
-        // Given no system settings but we asked to use them
-        global.matchMedia = makeMatchMedia({});
-        SettingsStore.getValue = makeGetValue({
-            use_system_theme: true,
-            theme: "light",
-        });
-
-        // Then getEffectiveTheme returns light
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("light");
-    });
-
-    it("should choose a dark theme if that is selected", () => {
-        // Given system says light high contrast but theme is set to dark
-        global.matchMedia = makeMatchMedia({
-            "(prefers-contrast: more)": true,
-            "(prefers-color-scheme: light)": true,
-        });
-        SettingsStore.getValueAt = makeGetValueAt({ theme: "dark" });
-
-        // Then getEffectiveTheme returns dark
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("dark");
-    });
-
-    it("should choose a light theme if that is selected", () => {
-        // Given system settings say dark high contrast but theme set to light
-        global.matchMedia = makeMatchMedia({
-            "(prefers-contrast: more)": true,
-            "(prefers-color-scheme: dark)": true,
-        });
-        SettingsStore.getValueAt = makeGetValueAt({ theme: "light" });
-
-        // Then getEffectiveTheme returns light
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("light");
-    });
-
-    it("should choose a light-high-contrast theme if that is selected", () => {
-        // Given system settings say dark and theme set to light-high-contrast
-        global.matchMedia = makeMatchMedia({ "(prefers-color-scheme: dark)": true });
-        SettingsStore.getValueAt = makeGetValueAt({ theme: "light-high-contrast" });
-
-        // Then getEffectiveTheme returns light-high-contrast
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("light-high-contrast");
-    });
-
-    it("should choose a light theme if system prefers it (via default)", () => {
-        // Given system prefers lightness, even though we did not
-        // click "Use system theme" or choose a theme explicitly
-        global.matchMedia = makeMatchMedia({ "(prefers-color-scheme: light)": true });
-        SettingsStore.getValueAt = makeGetValueAt({});
-        SettingsStore.getValue = makeGetValue({ use_system_theme: true });
-
-        // Then getEffectiveTheme returns light
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("light");
-    });
-
-    it("should choose a dark theme if system prefers it (via default)", () => {
-        // Given system prefers darkness, even though we did not
-        // click "Use system theme" or choose a theme explicitly
-        global.matchMedia = makeMatchMedia({ "(prefers-color-scheme: dark)": true });
-        SettingsStore.getValueAt = makeGetValueAt({});
-        SettingsStore.getValue = makeGetValue({ use_system_theme: true });
-
-        // Then getEffectiveTheme returns dark
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("dark");
-    });
-
-    it("should choose a light theme if system prefers it (explicit)", () => {
-        // Given system prefers lightness
-        global.matchMedia = makeMatchMedia({ "(prefers-color-scheme: light)": true });
-        SettingsStore.getValueAt = makeGetValueAt({ use_system_theme: true });
-        SettingsStore.getValue = makeGetValue({ use_system_theme: true });
-
-        // Then getEffectiveTheme returns light
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("light");
-    });
-
-    it("should choose a dark theme if system prefers it (explicit)", () => {
-        // Given system prefers darkness
-        global.matchMedia = makeMatchMedia({ "(prefers-color-scheme: dark)": true });
-        SettingsStore.getValueAt = makeGetValueAt({ use_system_theme: true });
-        SettingsStore.getValue = makeGetValue({ use_system_theme: true });
-
-        // Then getEffectiveTheme returns dark
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("dark");
-    });
-
-    it("should choose a high-contrast theme if system prefers it", () => {
-        // Given system prefers high contrast and light
-        global.matchMedia = makeMatchMedia({
-            "(prefers-contrast: more)": true,
-            "(prefers-color-scheme: light)": true,
-        });
-        SettingsStore.getValueAt = makeGetValueAt({ use_system_theme: true });
-        SettingsStore.getValue = makeGetValue({ use_system_theme: true });
-
-        // Then getEffectiveTheme returns light-high-contrast
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("light-high-contrast");
-    });
-
-    it("should not choose a high-contrast theme if not available", () => {
-        // Given system prefers high contrast and dark, but we don't (yet)
-        // have a high-contrast dark theme
-        global.matchMedia = makeMatchMedia({
-            "(prefers-contrast: more)": true,
-            "(prefers-color-scheme: dark)": true,
-        });
-        SettingsStore.getValueAt = makeGetValueAt({ use_system_theme: true });
-        SettingsStore.getValue = makeGetValue({ use_system_theme: true });
-
-        // Then getEffectiveTheme returns dark
-        const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("dark");
-    });
-
-    it("should identify custom dark themes as dark", () => {
         SettingsStore.getValueAt = makeGetValueAt({ use_system_theme: false, theme: "custom-darkula" });
         SettingsStore.getValue = makeGetValue({
             custom_themes: [
@@ -207,7 +116,7 @@ describe("ThemeWatcher", function () {
         });
 
         const themeWatcher = tearDownAfterTest(new ThemeWatcher());
-        expect(themeWatcher.getEffectiveTheme()).toBe("custom-darkula");
+        expect(themeWatcher.getEffectiveTheme()).toBe("dark");
         expect(themeWatcher.isUserOnDarkTheme()).toBe(true);
     });
 });

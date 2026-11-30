@@ -152,8 +152,9 @@ describe("RoomHeader", () => {
         expect(setCardSpy).toHaveBeenCalledWith({ phase: RightPanelPhases.RoomSummary });
     });
 
-    it("shows a face pile for rooms", async () => {
-        const user = userEvent.setup();
+    // Blap: the member face pile is removed from the header (the member list is always a click
+    // away in the right panel), so a room with members shows neither the pile nor the count.
+    it("does not show a face pile for rooms", () => {
         const members = [
             {
                 userId: "@me:example.org",
@@ -195,16 +196,32 @@ describe("RoomHeader", () => {
         room.currentState.setJoinedMemberCount(members.length);
         room.getJoinedMembers = vi.fn().mockReturnValue(members);
 
+        render(<RoomHeader room={room} />, getWrapper());
+
+        expect(queryByLabelText(document.body, "4 members")).not.toBeInTheDocument();
+        expect(document.querySelector(".mx_RoomHeader_members")).not.toBeInTheDocument();
+    });
+
+    // Blap: rooms carry a "#" before the name and their topic underneath.
+    it("marks a room with a hash and shows its topic", () => {
+        room.currentState.setStateEvents([
+            new MatrixEvent({
+                type: EventType.RoomTopic,
+                room_id: room.roomId,
+                state_key: "",
+                sender: "@alice:example.org",
+                content: { topic: "All about testing" },
+            }),
+        ]);
         const { container } = render(<RoomHeader room={room} />, getWrapper());
 
-        expect(container).toHaveTextContent("4");
+        expect(container.querySelector(".mx_YapHeader_hash")).toHaveTextContent("#");
+        expect(container.querySelector(".mx_YapHeader_topic")).toHaveTextContent("All about testing");
+    });
 
-        const facePile = getByLabelText(document.body, "4 members");
-        expect(facePile).toHaveTextContent("4");
-
-        await user.click(facePile);
-
-        expect(setCardSpy).toHaveBeenCalledWith({ phase: RightPanelPhases.MemberList });
+    it("shows no topic line for a room without a topic", () => {
+        const { container } = render(<RoomHeader room={room} />, getWrapper());
+        expect(container.querySelector(".mx_YapHeader_topic")).not.toBeInTheDocument();
     });
 
     it("has room info icon that opens the room info panel", async () => {
@@ -215,12 +232,10 @@ describe("RoomHeader", () => {
         expect(setCardSpy).toHaveBeenCalledWith({ phase: RightPanelPhases.RoomSummary });
     });
 
-    it("opens the thread panel", async () => {
-        const user = userEvent.setup();
+    // Blap: threads are reached from the room list and the user panel, not the header.
+    it("has no threads button", () => {
         render(<RoomHeader room={room} />, getWrapper());
-
-        await user.click(getByLabelText(document.body, "Threads"));
-        expect(setCardSpy).toHaveBeenCalledWith({ phase: RightPanelPhases.ThreadPanel });
+        expect(queryByLabelText(document.body, "Threads")).not.toBeInTheDocument();
     });
 
     it("opens the notifications panel", async () => {
@@ -964,6 +979,12 @@ describe("RoomHeader", () => {
             const { asFragment } = render(<RoomHeader room={room} />, getWrapper());
 
             expect(asFragment()).toMatchSnapshot();
+        });
+
+        // Blap: the "#" marks rooms only
+        it("does not mark a DM with a hash", () => {
+            const { container } = render(<RoomHeader room={room} />, getWrapper());
+            expect(container.querySelector(".mx_YapHeader_hash")).not.toBeInTheDocument();
         });
 
         it("updates the icon when the encryption status changes", async () => {

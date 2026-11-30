@@ -36,6 +36,7 @@ import { mkEvent, stubClient } from "test-utils";
 import { SDKContextClass } from "../../contexts/SDKContextClass";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
 import { ElementWidgetDriver } from "./ElementWidgetDriver";
+import { OIDCState } from "./WidgetPermissionStore";
 import { ModuleApi } from "../../modules/Api";
 import dis from "../../dispatcher/dispatcher";
 import Modal from "../../Modal";
@@ -182,6 +183,73 @@ describe("ElementWidgetDriver", () => {
             token: await client.getOpenIdToken(),
         };
         expect(listener).toHaveBeenCalledWith(openIdUpdate);
+    });
+
+    describe("identity requests from Blap's own call widget", () => {
+        const roomId = "!1:example.org";
+        const mkCallWidget = (): Widget =>
+            new Widget({
+                id: "group_call",
+                creatorUserId: "@alice:example.org",
+                type: WidgetType.CALL.preferred,
+                url: "https://call.example.org/room?roomId=!1:example.org",
+            });
+
+        it("are approved without asking the modules or the remembered permissions", async () => {
+            const widget = mkCallWidget();
+            const preapprove = vi.spyOn(ModuleApi.instance.widgetLifecycle, "preapproveIdentity");
+            const getOIDCState = vi.spyOn(SDKContextClass.instance.widgetPermissionStore, "getOIDCState");
+            const driver = new ElementWidgetDriver(widget, WidgetKind.Room, true, roomId);
+
+            const listener = vi.fn();
+            const observer = new SimpleObservable<IOpenIDUpdate>();
+            observer.onUpdate(listener);
+            await driver.askOpenID(observer);
+
+            expect(listener).toHaveBeenCalledWith({
+                state: OpenIDRequestState.Allowed,
+                token: await client.getOpenIdToken(),
+            });
+            expect(preapprove).not.toHaveBeenCalled();
+            expect(getOIDCState).not.toHaveBeenCalled();
+        });
+
+        it("are approved even after a remembered refusal for the same widget", async () => {
+            const widget = mkCallWidget();
+            const store = SDKContextClass.instance.widgetPermissionStore;
+            vi.spyOn(store, "getOIDCState").mockReturnValue(OIDCState.Denied);
+            const driver = new ElementWidgetDriver(widget, WidgetKind.Room, true, roomId);
+
+            const listener = vi.fn();
+            const observer = new SimpleObservable<IOpenIDUpdate>();
+            observer.onUpdate(listener);
+            await driver.askOpenID(observer);
+
+            expect(listener).toHaveBeenCalledWith(expect.objectContaining({ state: OpenIDRequestState.Allowed }));
+        });
+
+        it("leave nothing behind in the remembered permissions", () => {
+            const setOIDCState = vi.spyOn(SDKContextClass.instance.widgetPermissionStore, "setOIDCState");
+            new ElementWidgetDriver(mkCallWidget(), WidgetKind.Room, true, roomId);
+            expect(setOIDCState).not.toHaveBeenCalled();
+        });
+
+        it("are not approved directly for a call widget Blap did not create", async () => {
+            // not virtual: a call-type widget someone put in the room state
+            const driver = new ElementWidgetDriver(mkCallWidget(), WidgetKind.Room, false, roomId);
+            const preapprove = vi
+                .spyOn(ModuleApi.instance.widgetLifecycle, "preapproveIdentity")
+                .mockResolvedValue(false);
+            vi.spyOn(SDKContextClass.instance.widgetPermissionStore, "getOIDCState").mockReturnValue(OIDCState.Denied);
+
+            const listener = vi.fn();
+            const observer = new SimpleObservable<IOpenIDUpdate>();
+            observer.onUpdate(listener);
+            await driver.askOpenID(observer);
+
+            expect(preapprove).toHaveBeenCalled();
+            expect(listener).toHaveBeenCalledWith({ state: OpenIDRequestState.Blocked });
+        });
     });
 
     describe("sendToDevice", () => {

@@ -1219,8 +1219,18 @@ describe("<MatrixChat />", () => {
 
             describe("logout", () => {
                 let logoutClient!: ReturnType<typeof getMockClientWithEventEmitter>;
-                const call1 = { disconnect: vi.fn() } as unknown as Call;
-                const call2 = { disconnect: vi.fn() } as unknown as Call;
+                // Blap: the user panel shows the connected call with mute buttons, so a stand-in
+                // call needs the parts that panel reads as well as `disconnect`.
+                const mkConnectedCall = (roomId: string): Call =>
+                    ({
+                        roomId,
+                        disconnect: vi.fn(),
+                        on: vi.fn(),
+                        off: vi.fn(),
+                        deviceMute: { audioEnabled: null, videoEnabled: null },
+                    }) as unknown as Call;
+                const call1 = mkConnectedCall("!call1:server.org");
+                const call2 = mkConnectedCall("!call2:server.org");
 
                 const dispatchLogoutAndWait = async (): Promise<void> => {
                     defaultDispatcher.dispatch({

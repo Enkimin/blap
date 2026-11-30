@@ -130,24 +130,28 @@ describe("WidgetMessaging", () => {
 
     it("should replace parameters in widget url template", () => {
         const spy = vi.spyOn(SettingsStore, "getValue").mockImplementation((setting) => {
+            // Blap: widgets are told the base theme of the chosen skin, not upstream's "theme" setting
             if (setting === "theme") return "my-theme-for-testing";
+            if (setting === "blapSkin") return "blap-light";
             return originGetValue(setting);
         });
         expect(widget.embedUrl).toBe(
-            "https://example.org/?user-id=%40userId%3Amatrix.org&device-id=ABCDEFGHI&base-url=https%3A%2F%2Fmatrix-client.matrix.org&theme=my-theme-for-testing&widgetId=test&parentUrl=http%3A%2F%2Flocalhost%2F",
+            "https://example.org/?user-id=%40userId%3Amatrix.org&device-id=ABCDEFGHI&base-url=https%3A%2F%2Fmatrix-client.matrix.org&theme=light&widgetId=test&parentUrl=http%3A%2F%2Flocalhost%2F",
         );
-        spy.mockClear();
+        spy.mockRestore();
     });
 
     it("should replace parameters in widget url template for popout", () => {
         const spy = vi.spyOn(SettingsStore, "getValue").mockImplementation((setting) => {
+            // Blap: widgets are told the base theme of the chosen skin, not upstream's "theme" setting
             if (setting === "theme") return "my-theme-for-testing";
+            if (setting === "blapSkin") return "blap-light";
             return originGetValue(setting);
         });
         expect(widget.popoutUrl).toBe(
-            "https://example.org/?user-id=%40userId%3Amatrix.org&device-id=ABCDEFGHI&base-url=https%3A%2F%2Fmatrix-client.matrix.org&theme=my-theme-for-testing",
+            "https://example.org/?user-id=%40userId%3Amatrix.org&device-id=ABCDEFGHI&base-url=https%3A%2F%2Fmatrix-client.matrix.org&theme=light",
         );
-        spy.mockClear();
+        spy.mockRestore();
     });
 
     it("feeds incoming to-device messages to the widget", async () => {
@@ -204,18 +208,19 @@ describe("WidgetMessaging", () => {
     });
 
     it("informs widget of theme changes", () => {
-        let theme = "light";
+        // Blap: the theme a widget sees follows the skin
+        let skin = "blap";
         const settingsSpy = vi
             .spyOn(SettingsStore, "getValue")
-            .mockImplementation((name) => (name === "theme" ? theme : null));
+            .mockImplementation((name) => (name === "blapSkin" ? skin : null));
         try {
             // Indicate that the widget is ready
             findLast(messaging.once.mock.calls, ([eventName]) => eventName === "ready")![1]();
 
-            // Now change the theme
-            theme = "dark";
+            // Now change to a skin that sits on the light theme
+            skin = "blap-light";
             defaultDispatcher.dispatch({ action: Action.RecheckTheme }, true);
-            expect(messaging.updateTheme).toHaveBeenLastCalledWith({ name: "dark" });
+            expect(messaging.updateTheme).toHaveBeenLastCalledWith({ name: "light" });
         } finally {
             settingsSpy.mockRestore();
         }

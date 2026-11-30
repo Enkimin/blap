@@ -27,7 +27,7 @@ import {
 } from "matrix-js-sdk/src/matrix";
 import { type CryptoApi, CryptoEvent, UserVerificationStatus } from "matrix-js-sdk/src/crypto-api";
 import { KnownMembership } from "matrix-js-sdk/src/types";
-import { act, cleanup, fireEvent, render, type RenderResult, screen, waitFor, findByRole } from "test-utils-rtl";
+import { act, cleanup, fireEvent, render, type RenderResult, screen, waitFor, within } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 import {
     createTestClient,
@@ -517,42 +517,61 @@ describe("RoomView", () => {
         });
     });
 
-    it("updates url preview visibility on encryption state change", async () => {
-        room.getMyMembership = vi.fn().mockReturnValue(KnownMembership.Join);
-        vi.spyOn(cli, "getCrypto").mockReturnValue(crypto);
-        // we should be starting unencrypted
-        expect(await cli.getCrypto()?.isEncryptionEnabledInRoom(room.roomId)).toEqual(false);
+    describe("url preview visibility on encryption state change", () => {
+        const enableEncryption = (): void => {
+            vi.spyOn(cli.getCrypto()!, "isEncryptionEnabledInRoom").mockResolvedValue(true);
 
-        const roomViewInstance = await getRoomViewInstance();
-
-        // in a default (non-encrypted room, it should start out with url previews enabled)
-        // This is a white-box test in that we're asserting things about the state, which
-        // is not ideal, but asserting that a URL preview just isn't there could risk the
-        // test being invalid because the previews just hasn't rendered yet. This feels
-        // like the safest way I think?
-        // This also relies on the default settings being URL previews on normally and
-        // off for e2e rooms because 1) it's probably useful to assert this and
-        // 2) SettingsStore is a static class and so very hard to mock out.
-        expect(roomViewInstance.state.showUrlPreview).toBe(true);
-
-        // now enable encryption
-        vi.spyOn(cli.getCrypto()!, "isEncryptionEnabledInRoom").mockResolvedValue(true);
-
-        // and fake an encryption event into the room to prompt it to re-check
-        act(() => {
-            const encryptionEvent = new MatrixEvent({
-                type: EventType.RoomEncryption,
-                sender: cli.getUserId()!,
-                content: {},
-                event_id: "someid",
-                room_id: room.roomId,
+            // fake an encryption event into the room to prompt it to re-check
+            act(() => {
+                const encryptionEvent = new MatrixEvent({
+                    type: EventType.RoomEncryption,
+                    sender: cli.getUserId()!,
+                    content: {},
+                    event_id: "someid",
+                    room_id: room.roomId,
+                });
+                const roomState = room.getLiveTimeline().getState(EventTimeline.FORWARDS)!;
+                cli.emit(RoomStateEvent.Events, encryptionEvent, roomState, null);
             });
-            const roomState = room.getLiveTimeline().getState(EventTimeline.FORWARDS)!;
-            cli.emit(RoomStateEvent.Events, encryptionEvent, roomState, null);
+        };
+
+        beforeEach(() => {
+            room.getMyMembership = vi.fn().mockReturnValue(KnownMembership.Join);
+            vi.spyOn(cli, "getCrypto").mockReturnValue(crypto);
         });
 
-        // URL previews should now be disabled
-        await waitFor(() => expect(roomViewInstance.state.showUrlPreview).toBe(false));
+        afterEach(async () => {
+            await SettingsStore.setValue("urlPreviewsEnabled_e2ee", null, SettingLevel.DEVICE, null);
+        });
+
+        // Blap: previews are on by default in encrypted rooms too
+        it("keeps url previews on by default when the room becomes encrypted", async () => {
+            // we should be starting unencrypted
+            expect(await cli.getCrypto()?.isEncryptionEnabledInRoom(room.roomId)).toEqual(false);
+
+            const roomViewInstance = await getRoomViewInstance();
+            // This is a white-box test in that we're asserting things about the state, which
+            // is not ideal, but asserting that a URL preview just isn't there could risk the
+            // test being invalid because the previews just hasn't rendered yet.
+            expect(roomViewInstance.state.showUrlPreview).toBe(true);
+
+            enableEncryption();
+
+            await waitFor(() => expect(roomViewInstance.state.isRoomEncrypted).toBe(true));
+            expect(roomViewInstance.state.showUrlPreview).toBe(true);
+        });
+
+        it("turns url previews off when the room becomes encrypted and the user disabled them there", async () => {
+            await SettingsStore.setValue("urlPreviewsEnabled_e2ee", null, SettingLevel.DEVICE, false);
+
+            const roomViewInstance = await getRoomViewInstance();
+            // not encrypted yet, so the setting for unencrypted rooms applies
+            expect(roomViewInstance.state.showUrlPreview).toBe(true);
+
+            enableEncryption();
+
+            await waitFor(() => expect(roomViewInstance.state.showUrlPreview).toBe(false));
+        });
     });
 
     it("should not display the timeline when the room encryption is loading", async () => {
@@ -621,11 +640,21 @@ describe("RoomView", () => {
             expect(stores.rightPanelStore.isOpen).toEqual(false);
         });
 
-        it("opens the chat panel if there are unread messages", async () => {
+        // Blap: the chat sits in the main pane beside the call, so there is no chat panel to open
+        it("doesn't open the chat panel even if there are unread messages", async () => {
             vi.spyOn(NotificationState.prototype, "isUnread", "get").mockReturnValue(true);
             await mountRoomView();
-            expect(stores.rightPanelStore.isOpen).toEqual(true);
-            expect(stores.rightPanelStore.currentCard.phase).toEqual(RightPanelPhases.Timeline);
+            expect(stores.rightPanelStore.isOpen).toEqual(false);
+        });
+
+        it("shows the timeline in the main pane with the call in a column beside it", async () => {
+            vi.spyOn(room, "getMyMembership").mockReturnValue(KnownMembership.Join);
+            const { container } = await mountRoomView();
+
+            const main = container.querySelector(".mx_RoomView_body.mx_MainSplit_callColumn")!;
+            expect(within(main as HTMLElement).getByTestId("timeline")).toBeInTheDocument();
+            const column = container.querySelector(".mx_RoomView_callColumn")!;
+            expect(within(column as HTMLElement).getByRole("complementary")).toHaveClass("mx_CallView");
         });
 
         it("should render joined video room view", async () => {
@@ -634,14 +663,12 @@ describe("RoomView", () => {
             expect(asFragment()).toMatchSnapshot();
         });
 
-        it("should open timeline card when navigating to permalink", async () => {
+        // Blap: a permalink scrolls the main-pane timeline; the right panel is left alone
+        it("should leave the right panel alone when navigating to permalink", async () => {
             vi.spyOn(room, "getMyMembership").mockReturnValue(KnownMembership.Join);
             await mountRoomView();
 
             stores.rightPanelStore.setCard({ phase: RightPanelPhases.RoomSummary });
-
-            expect(stores.rightPanelStore.isOpen).toEqual(true);
-            expect(stores.rightPanelStore.currentCard.phase).not.toEqual(RightPanelPhases.Timeline);
 
             await stores.roomViewStore.viewRoom({
                 action: Action.ViewRoom,
@@ -651,7 +678,7 @@ describe("RoomView", () => {
             });
 
             expect(stores.rightPanelStore.isOpen).toEqual(true);
-            expect(stores.rightPanelStore.currentCard.phase).toEqual(RightPanelPhases.Timeline);
+            expect(stores.rightPanelStore.currentCard.phase).toEqual(RightPanelPhases.RoomSummary);
         });
     });
 
@@ -661,60 +688,130 @@ describe("RoomView", () => {
             vi.spyOn(room, "getMyMembership").mockReturnValue(KnownMembership.Join);
         });
 
-        it("hides the right panel chat when closing a call", async () => {
-            await mountRoomView();
-
-            // Open the call
-            await act(() =>
-                stores.roomViewStore.viewRoom({
-                    action: Action.ViewRoom,
-                    room_id: stores.roomViewStore.getRoomId()!,
-                    event_id: "$eventId",
-                    metricsTrigger: undefined,
-                    view_call: true,
-                }),
-            );
-            // Open the chat in the right panel
-            act(() => stores.rightPanelStore.setCard({ phase: RightPanelPhases.Timeline }));
-            // Chat should be visible in the right panel
-            await findByRole(await screen.findByRole("complementary"), "heading", { name: "Chat" });
-
-            // Close the call
-            await act(() =>
-                stores.roomViewStore.viewRoom({
-                    action: Action.ViewRoom,
-                    room_id: stores.roomViewStore.getRoomId()!,
-                    event_id: "$eventId",
-                    metricsTrigger: undefined,
-                    view_call: false,
-                }),
-            );
-            // Right panel should be gone
-            expect(screen.queryByRole("complementary")).toBe(null);
-            // Opening the right panel again should just show the room summary
-            act(() => stores.rightPanelStore.show(room.roomId));
-            await findByRole(await screen.findByRole("complementary"), "heading", { name: room.roomId });
-        });
-
-        it("hides the right panel chat when returning to a room that previously showed a call", async () => {
-            const room2 = new Room(`!roomswitchtest:example.org`, cli, "@alice:example.org");
-            rooms.set(room2.roomId, room2);
-            await mountRoomView();
-
-            // Open the call
-            await act(() =>
+        const viewCall = (viewCall: boolean): Promise<void> =>
+            act(() =>
                 stores.roomViewStore.viewRoom({
                     action: Action.ViewRoom,
                     room_id: room.roomId,
                     event_id: "$eventId",
                     metricsTrigger: undefined,
-                    view_call: true,
+                    view_call: viewCall,
                 }),
             );
-            // Open the chat in the right panel
+
+        afterEach(() => {
+            localStorage.removeItem(`blap:screenshare:${room.roomId}`);
+        });
+
+        // Blap: an open call is a column beside the chat, not a replacement for it
+        it("shows the call in a column beside the timeline, and removes it when the call is closed", async () => {
+            const { container } = await mountRoomView();
+            expect(container.querySelector(".mx_RoomView_callColumn")).toBe(null);
+
+            await viewCall(true);
+            const column = await waitFor(() => {
+                const el = container.querySelector<HTMLElement>(".mx_RoomView_callColumn");
+                expect(el).not.toBe(null);
+                return el!;
+            });
+            expect(column).toBeInTheDocument();
+            // the chat stays where it was
+            expect(
+                within(container.querySelector<HTMLElement>(".mx_MainSplit_callColumn")!).getByTestId("timeline"),
+            ).toBeInTheDocument();
+
+            await viewCall(false);
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).toBe(null));
+            expect(screen.getByTestId("timeline")).toBeInTheDocument();
+        });
+
+        // Blap: the chat is already on screen, so the right-panel copy of it is never shown
+        it("does not show a second copy of the chat in the right panel during a call", async () => {
+            const { container } = await mountRoomView();
+            await viewCall(true);
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null));
+
             act(() => stores.rightPanelStore.setCard({ phase: RightPanelPhases.Timeline }));
-            // Chat should be visible in the right panel
-            await findByRole(await screen.findByRole("complementary"), "heading", { name: "Chat" });
+
+            expect(screen.queryByRole("heading", { name: "Chat" })).toBe(null);
+            expect(container.querySelector(".mx_RightPanel")).toBe(null);
+            // the call column is still what fills the side
+            expect(container.querySelector(".mx_RoomView_callColumn_hidden")).toBe(null);
+            expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null);
+        });
+
+        it("tucks the call column away while another right panel card is open", async () => {
+            const { container } = await mountRoomView();
+            await viewCall(true);
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null));
+
+            act(() => stores.rightPanelStore.setCard({ phase: RightPanelPhases.RoomSummary }));
+
+            // the call stays mounted (so it is not torn down) but hidden behind the card
+            await waitFor(() => expect(container.querySelector(".mx_RightPanel")).not.toBe(null));
+            expect(container.querySelector(".mx_RoomView_callColumn_hidden > .mx_RoomView_callColumn")).not.toBe(null);
+        });
+
+        // Blap: a screen share is what earns the call the big pane; the chat moves to the side
+        it("gives the call the main pane and moves the chat to a column while a screen is shared", async () => {
+            localStorage.setItem(`blap:screenshare:${room.roomId}`, "1");
+            const { container } = await mountRoomView();
+            await viewCall(true);
+
+            const chatColumn = await waitFor(() => {
+                const el = container.querySelector<HTMLElement>(".mx_RoomView_chatColumn");
+                expect(el).not.toBe(null);
+                return el!;
+            });
+            expect(within(chatColumn).getByTestId("timeline")).toBeInTheDocument();
+            expect(container.querySelector(".mx_RoomView_callColumn")).toBe(null);
+            const main = container.querySelector<HTMLElement>(".mx_RoomView_body.mx_MainSplit_call")!;
+            expect(main).not.toHaveClass("mx_MainSplit_callColumn");
+            // the main pane no longer holds the timeline
+            expect(within(main).queryByTestId("timeline")).toBe(null);
+        });
+
+        it("follows the screen share starting and stopping", async () => {
+            const key = `blap:screenshare:${room.roomId}`;
+            const { container } = await mountRoomView();
+            await viewCall(true);
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null));
+
+            // the call widget writes the flag; the room view hears about it through a storage event
+            localStorage.setItem(key, "1");
+            act(() => void window.dispatchEvent(new StorageEvent("storage", { key })));
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_chatColumn")).not.toBe(null));
+            expect(container.querySelector(".mx_RoomView_callColumn")).toBe(null);
+
+            localStorage.removeItem(key);
+            act(() => void window.dispatchEvent(new StorageEvent("storage", { key })));
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null));
+            expect(container.querySelector(".mx_RoomView_chatColumn")).toBe(null);
+        });
+
+        it("ignores a screen share flag for another room", async () => {
+            const { container } = await mountRoomView();
+            await viewCall(true);
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null));
+
+            const otherKey = "blap:screenshare:!other:example.org";
+            localStorage.setItem(otherKey, "1");
+            try {
+                act(() => void window.dispatchEvent(new StorageEvent("storage", { key: otherKey })));
+                expect(container.querySelector(".mx_RoomView_chatColumn")).toBe(null);
+                expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null);
+            } finally {
+                localStorage.removeItem(otherKey);
+            }
+        });
+
+        it("drops the call column when returning to a room that previously showed a call", async () => {
+            const room2 = new Room(`!roomswitchtest:example.org`, cli, "@alice:example.org");
+            rooms.set(room2.roomId, room2);
+            const { container } = await mountRoomView();
+
+            await viewCall(true);
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).not.toBe(null));
 
             // Navigate away to another room
             await act(() =>
@@ -734,7 +831,7 @@ describe("RoomView", () => {
                     metricsTrigger: undefined,
                 }),
             );
-            // Right panel should be gone
+            await waitFor(() => expect(container.querySelector(".mx_RoomView_callColumn")).toBe(null));
             expect(screen.queryByRole("complementary")).toBe(null);
         });
     });

@@ -32,19 +32,15 @@ describe("initSentry", () => {
         expect(Sentry.init).not.toHaveBeenCalled();
     });
 
-    it("normalizes Element Desktop's vector:// stack frames so they group with Element Web", async () => {
+    // Blap: crash reporting is removed. A config that carries a "sentry" section must not turn it on.
+    it("does nothing even if a sentry config is given", async () => {
         await initSentry({
             dsn: "https://examplePublicKey@o0.ingest.sentry.io/0",
             environment: "test",
         });
 
-        expect(Sentry.rewriteFramesIntegration).toHaveBeenCalledWith({
-            root: "vector://vector/webapp",
-            prefix: "app://",
-        });
-
-        const { integrations } = vi.mocked(Sentry.init).mock.calls[0][0]!;
-        expect(integrations).toEqual(expect.arrayContaining([{ name: "RewriteFrames" }]));
+        expect(Sentry.init).not.toHaveBeenCalled();
+        expect(Sentry.rewriteFramesIntegration).not.toHaveBeenCalled();
     });
 });
 

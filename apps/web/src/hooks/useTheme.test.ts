@@ -22,16 +22,30 @@ describe("useTheme", () => {
         await SettingsStore.setValue("theme", null, SettingLevel.DEVICE, "light");
     });
 
-    it("returns the chosen theme as the effective theme when not matching the system", () => {
+    // Blap: the skin decides the effective theme; upstream's "theme" setting is still
+    // reported but no longer changes what is shown.
+    it("returns the skin's base as the effective theme, whatever theme is chosen", () => {
         const { result } = renderHook(() => useTheme());
-        expect(result.current).toEqual({ theme: "light", systemThemeActivated: false, effectiveTheme: "light" });
+        expect(result.current).toEqual({ theme: "light", systemThemeActivated: false, effectiveTheme: "dark" });
     });
 
-    it("follows changes to the theme setting", async () => {
+    it("follows changes to the theme setting without changing the effective theme", async () => {
         const { result } = renderHook(() => useTheme());
         await act(() => SettingsStore.setValue("theme", null, SettingLevel.DEVICE, "dark"));
         await waitFor(() => expect(result.current.theme).toBe("dark"));
+        await act(() => SettingsStore.setValue("theme", null, SettingLevel.DEVICE, "light"));
+        await waitFor(() => expect(result.current.theme).toBe("light"));
         expect(result.current.effectiveTheme).toBe("dark");
+    });
+
+    it("follows a change of skin in the effective theme", async () => {
+        const { result } = renderHook(() => useTheme());
+        try {
+            await act(() => SettingsStore.setValue("blapSkin", null, SettingLevel.DEVICE, "blap-light"));
+            await waitFor(() => expect(result.current.effectiveTheme).toBe("light"));
+        } finally {
+            await act(() => SettingsStore.setValue("blapSkin", null, SettingLevel.DEVICE, null));
+        }
     });
 
     it("reports system theme matching without changing the chosen theme", async () => {

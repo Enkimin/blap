@@ -92,10 +92,13 @@ describe("WidgetPermissionStore", () => {
         const store2 = context.widgetPermissionStore;
         expect(store2).toStrictEqual(store);
     });
-    it("auto-approves OIDC requests for element-call", async () => {
+    // Blap: the driver approves its own call widget's identity requests directly (see the
+    // askOpenID tests in ElementWidgetDriver.test.ts), so it no longer leaves an entry here.
+    it("is not written to when a driver is made for element-call", async () => {
         new ElementWidgetDriver(elementCallWidget, WidgetKind.Room, true, roomId);
         expect(widgetPermissionStore.getOIDCState(elementCallWidget, WidgetKind.Room, roomId)).toEqual(
-            OIDCState.Allowed,
+            OIDCState.Unknown,
         );
+        expect(SettingsStore.setValue).not.toHaveBeenCalled();
     });
 });

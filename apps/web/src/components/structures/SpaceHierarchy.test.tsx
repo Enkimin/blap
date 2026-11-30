@@ -348,6 +348,38 @@ describe("SpaceHierarchy", () => {
             expect(asFragment()).toMatchSnapshot();
         });
 
+        // Blap: the directory is split into rooms to join, rooms already joined, and subspaces
+        it("groups rooms into not joined, joined and spaces", async () => {
+            vi.mocked(client.getRooms).mockReturnValue([root, room1]);
+            vi.mocked(room1.getMyMembership).mockReturnValue(KnownMembership.Join);
+            try {
+                const { container } = render(getComponent());
+                await waitForElementToBeRemoved(screen.getAllByRole("progressbar"));
+
+                // Top-level headers, in order (nested spaces repeat the headers for their own rooms)
+                const list = container.querySelector(".mx_SpaceHierarchy_list")!;
+                const sections = new Map<string, string[]>();
+                let current: string[] | undefined;
+                for (const child of Array.from(list.children)) {
+                    if (child.classList.contains("mx_YapHierarchy_sectionHeader")) {
+                        current = [];
+                        sections.set(child.textContent!, current);
+                    } else {
+                        const labelId = child.getAttribute("aria-labelledby");
+                        current?.push(labelId ? document.getElementById(labelId)!.textContent! : "");
+                    }
+                }
+                expect(Array.from(sections.keys())).toEqual(["Rooms you haven't joined", "Your rooms", "Spaces"]);
+                // only room1 is joined (the fixture gives it no name)
+                expect(sections.get("Your rooms")).toEqual(["Unnamed Room"]);
+                expect(sections.get("Rooms you haven't joined")).toContain("Knock room");
+                expect(sections.get("Spaces")).toContain("Nested space");
+            } finally {
+                vi.mocked(client.getRooms).mockReturnValue([root]);
+                vi.mocked(room1.getMyMembership).mockReturnValue(KnownMembership.Leave);
+            }
+        });
+
         it("should join subspace when joining nested room", async () => {
             vi.mocked(client.joinRoom).mockResolvedValue({} as Room);
 

@@ -11,17 +11,11 @@ Please see LICENSE files in the repository root for full details.
 
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { type PostHog } from "posthog-js";
-import { type MatrixClient } from "matrix-js-sdk/src/matrix";
-import { type CryptoApi } from "matrix-js-sdk/src/crypto-api";
 import { getMockClientWithEventEmitter, tearDownAfterTest } from "test-utils";
 
 import { Anonymity, getRedactedCurrentLocation, type IPosthogEvent, PosthogAnalytics } from "./PosthogAnalytics";
 import SdkConfig from "./SdkConfig";
-import SettingsStore from "./settings/SettingsStore";
-import { Layout } from "./settings/enums/Layout";
 import defaultDispatcher from "./dispatcher/dispatcher";
-import { Action } from "./dispatcher/actions";
-import { SettingLevel } from "./settings/SettingLevel";
 
 const getFakePosthog = (): PostHog =>
     ({
@@ -86,7 +80,8 @@ describe("PosthogAnalytics", () => {
             expect(analytics.isEnabled()).toBe(false);
         });
 
-        it("Should be enabled if config is set", () => {
+        // Blap: telemetry is removed. A config that carries a "posthog" section must not turn it on.
+        it("Should stay disabled even if config is set", () => {
             SdkConfig.put({
                 brand: "Testing",
                 posthog: {
@@ -96,7 +91,8 @@ describe("PosthogAnalytics", () => {
             });
             const analytics = tearDownAfterTest(new PosthogAnalytics(fakePosthog));
             analytics.setAnonymity(Anonymity.Pseudonymous);
-            expect(analytics.isEnabled()).toBe(true);
+            expect(analytics.isEnabled()).toBe(false);
+            expect(fakePosthog.init).not.toHaveBeenCalled();
         });
     });
 
@@ -126,14 +122,14 @@ describe("PosthogAnalytics", () => {
             analytics = tearDownAfterTest(new PosthogAnalytics(fakePosthog));
         });
 
-        it("Should pass event to posthog", () => {
+        // Blap: with telemetry removed, even an opted-in user sends nothing.
+        it("Should not pass events to posthog even if pseudonymous", () => {
             analytics.setAnonymity(Anonymity.Pseudonymous);
             analytics.trackEvent<ITestEvent>({
                 eventName: "TestEvents",
                 foo: "bar",
             });
-            expect(vi.mocked(fakePosthog).capture.mock.calls[0][0]).toBe("TestEvents");
-            expect(vi.mocked(fakePosthog).capture.mock.calls[0][1]!["foo"]).toEqual("bar");
+            expect(fakePosthog.capture).not.toHaveBeenCalled();
         });
 
         it("Should not track events if anonymous", async () => {
@@ -195,209 +191,6 @@ describe("PosthogAnalytics", () => {
             });
             await analytics.identifyUser(client, () => "new_analytics_id");
             expect(vi.mocked(fakePosthog).identify.mock.calls[0][0]).toBe("existing_analytics_id");
-        });
-    });
-
-    describe("WebLayout", () => {
-        let analytics: PosthogAnalytics;
-
-        beforeEach(() => {
-            SdkConfig.put({
-                brand: "Testing",
-                posthog: {
-                    project_api_key: "foo",
-                    api_host: "bar",
-                },
-            });
-
-            analytics = tearDownAfterTest(new PosthogAnalytics(fakePosthog));
-            analytics.setAnonymity(Anonymity.Pseudonymous);
-        });
-
-        afterEach(() => {
-            SettingsStore.reset();
-        });
-
-        it("should send layout IRC correctly", async () => {
-            await SettingsStore.setValue("layout", null, SettingLevel.DEVICE, Layout.IRC);
-            defaultDispatcher.dispatch(
-                {
-                    action: Action.SettingUpdated,
-                    settingName: "layout",
-                },
-                true,
-            );
-            analytics.trackEvent<ITestEvent>({
-                eventName: "TestEvents",
-            });
-            expect(vi.mocked(fakePosthog).capture.mock.calls[0][1]!["$set"]).toMatchObject({
-                WebLayout: "IRC",
-            });
-        });
-
-        it("should send layout Bubble correctly", async () => {
-            await SettingsStore.setValue("layout", null, SettingLevel.DEVICE, Layout.Bubble);
-            defaultDispatcher.dispatch(
-                {
-                    action: Action.SettingUpdated,
-                    settingName: "layout",
-                },
-                true,
-            );
-            analytics.trackEvent<ITestEvent>({
-                eventName: "TestEvents",
-            });
-            expect(vi.mocked(fakePosthog).capture.mock.calls[0][1]!["$set"]).toMatchObject({
-                WebLayout: "Bubble",
-            });
-        });
-
-        it("should send layout Group correctly", async () => {
-            await SettingsStore.setValue("layout", null, SettingLevel.DEVICE, Layout.Group);
-            defaultDispatcher.dispatch(
-                {
-                    action: Action.SettingUpdated,
-                    settingName: "layout",
-                },
-                true,
-            );
-            analytics.trackEvent<ITestEvent>({
-                eventName: "TestEvents",
-            });
-            expect(vi.mocked(fakePosthog).capture.mock.calls[0][1]!["$set"]).toMatchObject({
-                WebLayout: "Group",
-            });
-        });
-
-        it("should send layout Compact correctly", async () => {
-            await SettingsStore.setValue("layout", null, SettingLevel.DEVICE, Layout.Group);
-            await SettingsStore.setValue("useCompactLayout", null, SettingLevel.DEVICE, true);
-            defaultDispatcher.dispatch(
-                {
-                    action: Action.SettingUpdated,
-                    settingName: "useCompactLayout",
-                },
-                true,
-            );
-            analytics.trackEvent<ITestEvent>({
-                eventName: "TestEvents",
-            });
-            console.log(vi.mocked(fakePosthog).capture.mock.calls[0]);
-            expect(vi.mocked(fakePosthog).capture.mock.calls[0][1]!["$set"]).toMatchObject({
-                WebLayout: "Compact",
-            });
-        });
-    });
-
-    describe("UrlPreviews", () => {
-        let analytics: PosthogAnalytics;
-
-        beforeEach(() => {
-            SdkConfig.put({
-                brand: "Testing",
-                posthog: {
-                    project_api_key: "foo",
-                    api_host: "bar",
-                },
-            });
-
-            analytics = tearDownAfterTest(new PosthogAnalytics(fakePosthog));
-            analytics.setAnonymity(Anonymity.Pseudonymous);
-        });
-
-        afterEach(() => {
-            SdkConfig.reset();
-        });
-
-        it("should set UrlPreviewsEnabled on change", async () => {
-            defaultDispatcher.dispatch(
-                {
-                    action: Action.SettingUpdated,
-                    settingName: "urlPreviewsEnabled",
-                    newValue: true,
-                },
-                true,
-            );
-            analytics.trackEvent<ITestEvent>({
-                eventName: "TestEvents",
-            });
-            expect(vi.mocked(fakePosthog).capture.mock.calls[0][1]!["$set"]).toMatchObject({
-                URLPreviewsEnabled: true,
-            });
-        });
-    });
-
-    describe("CryptoSdk", () => {
-        let analytics: PosthogAnalytics;
-        const getFakeClient = (): MatrixClient =>
-            ({
-                getCrypto: vi.fn(),
-                setAccountData: vi.fn(),
-                // just fake return an `im.vector.analytics` content
-                getAccountDataFromServer: vi.fn().mockReturnValue({
-                    id: "0000000",
-                    pseudonymousAnalyticsOptIn: true,
-                }),
-            }) as unknown as MatrixClient;
-
-        beforeEach(async () => {
-            SdkConfig.put({
-                brand: "Testing",
-                posthog: {
-                    project_api_key: "foo",
-                    api_host: "bar",
-                },
-            });
-
-            analytics = tearDownAfterTest(new PosthogAnalytics(fakePosthog));
-        });
-
-        // `updateAnonymityFromSettings` is called On page load / login / account data change.
-        // We manually call it so we can test the behaviour.
-        async function simulateLogin(rustBackend: boolean, pseudonymous = true) {
-            // To simulate a switch we call updateAnonymityFromSettings.
-            // As per documentation this function is called On login.
-            const mockClient = getFakeClient();
-            vi.mocked(mockClient.getCrypto).mockReturnValue({
-                getVersion: () => {
-                    return rustBackend ? "Rust SDK 0.6.0 (9c6b550), Vodozemac 0.5.0" : "Olm 3.2.0";
-                },
-            } as unknown as CryptoApi);
-            await analytics.updateAnonymityFromSettings(mockClient, pseudonymous);
-        }
-
-        it("should send rust cryptoSDK superProperty correctly", async () => {
-            analytics.setAnonymity(Anonymity.Pseudonymous);
-
-            await simulateLogin(false);
-
-            expect(vi.mocked(fakePosthog).register.mock.lastCall![0]["cryptoSDK"]).toStrictEqual("Legacy");
-        });
-
-        it("should send Legacy cryptoSDK superProperty correctly", async () => {
-            analytics.setAnonymity(Anonymity.Pseudonymous);
-
-            await simulateLogin(false);
-
-            // Super Properties are properties associated with events that are set once and then sent with every capture call.
-            // They are set using posthog.register
-            expect(vi.mocked(fakePosthog).register.mock.lastCall![0]["cryptoSDK"]).toStrictEqual("Legacy");
-        });
-
-        it("should send cryptoSDK superProperty when enabling analytics", async () => {
-            analytics.setAnonymity(Anonymity.Disabled);
-
-            await simulateLogin(true, false);
-
-            // This initial call is due to the call to register platformSuperProperties
-            // The important thing is that the cryptoSDK superProperty is not set.
-            expect(vi.mocked(fakePosthog).register.mock.lastCall![0]).toStrictEqual({});
-
-            // switching to pseudonymous should ensure that the cryptoSDK superProperty is set correctly
-            analytics.setAnonymity(Anonymity.Pseudonymous);
-            // Super Properties are properties associated with events that are set once and then sent with every capture call.
-            // They are set using posthog.register
-            expect(vi.mocked(fakePosthog).register.mock.lastCall![0]["cryptoSDK"]).toStrictEqual("Rust");
         });
     });
 });
