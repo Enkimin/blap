@@ -36,8 +36,8 @@ It works with any Matrix homeserver. No homeserver is hardcoded.
   Image and video uploads have a spoiler toggle that blurs them in Blap on desktop and Android.
 - **Bridge-aware DMs**: chats bridged from Telegram, Discord, WhatsApp, Signal, Instagram and
   Messenger (through mautrix and friends) get a network badge in the DM list.
-- **Search with filters**: **Text / Images / Links** tabs on room search. On Linux, search
-  also covers encrypted rooms through a local index.
+- **Search with filters**: **Text / Images / Links** tabs on room search. Search also covers
+  encrypted rooms, through an index kept on your computer.
 - **Starred DMs**: star the conversations you care about and switch the DM list to starred
   only.
 - **Pending invites pinned**: invites sit at the top of the list so they can't be missed,
@@ -59,8 +59,6 @@ Blap is a small independent project. Before you install it, it helps to know:
 - **Making a new voice channel needs a beta.** Turn on video rooms under Settings → Labs
   first. Joining existing voice channels works without it.
 - **Screen shares carry no system audio**, on any platform. See below for a Linux workaround.
-- **Encrypted-room search is Linux only for now.** The Windows build doesn't include the
-  local search index.
 - **Some Element features are gone**: picture-in-picture for calls, the room list's filter
   chips and message previews, Element's own theme options (replaced by skins), and the
   identity server settings.
