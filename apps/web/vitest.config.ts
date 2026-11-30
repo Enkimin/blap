@@ -13,6 +13,12 @@ import { env, platform } from "node:process";
 
 import rootConfig from "../../vitest.config.ts";
 
+// Blap: several upstream tests build dates from fixed UTC instants and then assert on the
+// local-day label ("today"/"yesterday"), so they only pass where the machine's zone is UTC
+// (upstream's CI). Pin the zone here, before any worker starts, so the suite gives the same
+// answer on every developer machine.
+env["TZ"] = "UTC";
+
 function resolve(specifier: string): string {
     return fileURLToPath(import.meta.resolve(specifier));
 }
