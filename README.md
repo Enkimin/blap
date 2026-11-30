@@ -120,8 +120,10 @@ assistant, directed by a human maintainer who decides what gets built and how it
   before it ships.
 - **Quality-checked by Claude.** Claude also reviews changes, runs builds, and drives scripted
   UI checks against a local test server.
-- **Automated tests are a work in progress.** The test suites are inherited from Element, and
-  some of them still need revising to match Blap's changes.
+- **Automated tests.** The web and desktop unit tests inherited from Element have been revised
+  to match Blap's behaviour, and Blap's own features (the updater, spoilers, upload captions,
+  the search tabs, the room list) have tests of their own. Run them with `pnpm test:unit`.
+  The call UI and the Android app have not had the same pass yet.
 
 If something is broken, please [open an issue](https://github.com/Enkimin/blap/issues).
 
