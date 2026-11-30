@@ -268,6 +268,97 @@ describe("ContentMessages", () => {
             );
         });
 
+        // Blap: spoiler flag and caption from the upload dialog
+        describe("spoilers and captions", () => {
+            const sentContent = (): Record<string, unknown> => vi.mocked(client.sendMessage).mock.calls[0][2] as any;
+
+            beforeEach(() => {
+                vi.mocked(client.uploadContent).mockResolvedValue({ content_uri: "mxc://server/file" });
+            });
+
+            it("should send a plain upload with neither a spoiler mark nor a caption", async () => {
+                const file = new File([], "cat.jpg", { type: "image/jpeg" });
+                await contentMessages.sendContentToRoom(file, roomId, undefined, client, undefined);
+
+                expect(sentContent()).toMatchObject({ body: "cat.jpg", msgtype: "m.image" });
+                expect(sentContent()).not.toHaveProperty(["m.yap.spoiler"]);
+                expect(sentContent()).not.toHaveProperty("filename");
+            });
+
+            it("should mark a spoiler with Blap's flag and the SPOILER_ file name", async () => {
+                const file = new File([], "cat.jpg", { type: "image/jpeg" });
+                await contentMessages.sendContentToRoom(file, roomId, undefined, client, undefined, undefined, true);
+
+                expect(sentContent()).toMatchObject({
+                    "body": "SPOILER_cat.jpg",
+                    "msgtype": "m.image",
+                    "m.yap.spoiler": true,
+                });
+            });
+
+            it.each(["SPOILER_cat.jpg", "spoiler_cat.jpg"])(
+                "should not add a second SPOILER_ to a file already named %s",
+                async (name) => {
+                    const file = new File([], name, { type: "image/jpeg" });
+                    await contentMessages.sendContentToRoom(
+                        file,
+                        roomId,
+                        undefined,
+                        client,
+                        undefined,
+                        undefined,
+                        true,
+                    );
+
+                    expect(sentContent()).toMatchObject({ "body": name, "m.yap.spoiler": true });
+                },
+            );
+
+            it("should send a caption as the body and keep the file name in filename", async () => {
+                const file = new File([], "cat.jpg", { type: "image/jpeg" });
+                await contentMessages.sendContentToRoom(
+                    file,
+                    roomId,
+                    undefined,
+                    client,
+                    undefined,
+                    undefined,
+                    false,
+                    "look at this",
+                );
+
+                expect(sentContent()).toMatchObject({ body: "look at this", filename: "cat.jpg", msgtype: "m.image" });
+                expect(sentContent()).not.toHaveProperty(["m.yap.spoiler"]);
+            });
+
+            it("should keep the SPOILER_ file name readable under a caption", async () => {
+                const file = new File([], "cat.jpg", { type: "image/jpeg" });
+                await contentMessages.sendContentToRoom(
+                    file,
+                    roomId,
+                    undefined,
+                    client,
+                    undefined,
+                    undefined,
+                    true,
+                    "no peeking",
+                );
+
+                expect(sentContent()).toMatchObject({
+                    "body": "no peeking",
+                    "filename": "SPOILER_cat.jpg",
+                    "m.yap.spoiler": true,
+                });
+            });
+
+            it("should mark a nameless spoiler too", async () => {
+                const file = new File([], "", { type: "image/jpeg" });
+                await contentMessages.sendContentToRoom(file, roomId, undefined, client, undefined, undefined, true);
+
+                expect(sentContent()).toMatchObject({ "body": "SPOILER_Attachment", "m.yap.spoiler": true });
+            });
+        });
+
         it("should keep RoomUpload's total and loaded values up to date", async () => {
             vi.mocked(client.uploadContent).mockResolvedValue({ content_uri: "mxc://server/file" });
             const file = new File([], "", { type: "text/plain" });
@@ -538,6 +629,81 @@ describe("sendContentListToRoom analytics", () => {
                 inThread: true,
             }),
         );
+    });
+
+    // Blap: what the confirmation dialog collected is passed on to the upload of that file
+    describe("spoiler and caption from the confirmation dialog", () => {
+        const confirmWith = (...answers: unknown[][]): void => {
+            const queue = [...answers];
+            vi.spyOn(Modal, "createDialog").mockImplementation((component: unknown) => {
+                if (component === UploadConfirmDialog) {
+                    return { finished: Promise.resolve(queue.shift()) } as any;
+                }
+                return { finished: new Promise(() => {}), close: vi.fn() } as any;
+            });
+        };
+        /** The (spoiler, caption) pair each file was sent with, in order. */
+        const sentWith = (): unknown[][] =>
+            vi.mocked(contentMessages.sendContentToRoom).mock.calls.map((call) => [call[0].name, call[6], call[7]]);
+
+        it("passes the spoiler flag and the trimmed caption on", async () => {
+            confirmWith([true, false, true, "  look at this  "]);
+            await contentMessages.sendContentListToRoom(
+                [mkFile("image/png", "a.png")],
+                roomId,
+                undefined,
+                undefined,
+                client,
+            );
+
+            expect(sentWith()).toEqual([["a.png", true, "look at this"]]);
+        });
+
+        it.each(["", "   ", undefined])("sends no caption for %j", async (caption) => {
+            confirmWith([true, false, false, caption]);
+            await contentMessages.sendContentListToRoom(
+                [mkFile("image/png", "a.png")],
+                roomId,
+                undefined,
+                undefined,
+                client,
+            );
+
+            expect(sentWith()).toEqual([["a.png", false, undefined]]);
+        });
+
+        it("applies each file's own answers when they are confirmed one by one", async () => {
+            confirmWith([true, false, true, "first"], [true, false, false, ""]);
+            await contentMessages.sendContentListToRoom(
+                [mkFile("image/png", "a.png"), mkFile("image/png", "b.png")],
+                roomId,
+                undefined,
+                undefined,
+                client,
+            );
+
+            expect(sentWith()).toEqual([
+                ["a.png", true, "first"],
+                ["b.png", false, undefined],
+            ]);
+        });
+
+        it("applies the answers to the confirmed file only after Upload all", async () => {
+            confirmWith([true, true, true, "just this one"]);
+            await contentMessages.sendContentListToRoom(
+                [mkFile("image/png", "a.png"), mkFile("image/png", "b.png"), mkFile("image/png", "c.png")],
+                roomId,
+                undefined,
+                undefined,
+                client,
+            );
+
+            expect(sentWith()).toEqual([
+                ["a.png", true, "just this one"],
+                ["b.png", false, undefined],
+                ["c.png", false, undefined],
+            ]);
+        });
     });
 
     it("tracks AttachmentCancel when the user cancels at the confirmation dialog", async () => {

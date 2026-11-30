@@ -15,7 +15,9 @@ import {
     type MatrixClient,
     ReceiptType,
     type AccountDataEvents,
+    EventStatus,
 } from "matrix-js-sdk/src/matrix";
+import { logger } from "matrix-js-sdk/src/logger";
 import { describe, it, expect, beforeEach, afterEach, vi, type Mocked, type MockInstance } from "vitest";
 import { getMockClientWithEventEmitter, mockClientMethodsServer } from "test-utils/client";
 import { mkMessage, stubClient } from "test-utils/test-utils";
@@ -171,6 +173,72 @@ describe("notifications", () => {
                 await SettingsStore.setValue("sendReadReceipts", null, SettingLevel.DEVICE, false);
                 await clearRoomNotification(room, client);
                 expect(sendReadReceiptSpy).toHaveBeenCalledWith(message, ReceiptType.ReadPrivate, true);
+            });
+        });
+
+        // Blap: mark as read also moves the "read up to here" marker, which the
+        // "jump to first unread" button follows
+        describe("read marker", () => {
+            let setRoomReadMarkersSpy: MockInstance;
+
+            beforeEach(() => {
+                setRoomReadMarkersSpy = vi.spyOn(client, "setRoomReadMarkers").mockResolvedValue({});
+            });
+
+            it("is moved to the newest message", async () => {
+                await clearRoomNotification(room, client);
+                expect(setRoomReadMarkersSpy).toHaveBeenCalledWith(ROOM_ID, message.getId());
+            });
+
+            it("is moved to the newest of several messages", async () => {
+                const newer = mkMessage({ event: true, room: ROOM_ID, user: USER_ID, msg: "Newer" });
+                await room.addLiveEvents([newer], { addToState: true });
+
+                await clearRoomNotification(room, client);
+
+                expect(setRoomReadMarkersSpy).toHaveBeenCalledTimes(1);
+                expect(setRoomReadMarkersSpy).toHaveBeenCalledWith(ROOM_ID, newer.getId());
+            });
+
+            it("is left alone when the newest message is still being sent", async () => {
+                // an unsent message has no id the server knows
+                message.setStatus(EventStatus.SENDING);
+
+                await clearRoomNotification(room, client);
+
+                expect(setRoomReadMarkersSpy).not.toHaveBeenCalled();
+                // the receipt path is upstream's and unchanged
+                expect(sendReadReceiptSpy).toHaveBeenCalled();
+            });
+
+            it("is left alone in a room with no messages", async () => {
+                const emptyRoom = new Room("!empty:example.org", client, USER_ID);
+
+                await clearRoomNotification(emptyRoom, client);
+
+                expect(setRoomReadMarkersSpy).not.toHaveBeenCalled();
+            });
+
+            it("failing to move does not stop the room being marked as read", async () => {
+                room.setUnreadNotificationCount(NotificationCountType.Total, 5);
+                setRoomReadMarkersSpy.mockRejectedValue(new Error("server said no"));
+                const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+
+                await expect(clearRoomNotification(room, client)).resolves.toEqual({});
+
+                expect(sendReadReceiptSpy).toHaveBeenCalledWith(message, ReceiptType.Read, true);
+                expect(room.getUnreadNotificationCount(NotificationCountType.Total)).toBe(0);
+                await vi.waitFor(() =>
+                    expect(warn).toHaveBeenCalledWith(expect.stringContaining(ROOM_ID), expect.any(Error)),
+                );
+            });
+
+            it("is moved even when the receipt cannot be sent", async () => {
+                sendReadReceiptSpy.mockReset().mockRejectedValue({ error: 42 });
+
+                await expect(clearRoomNotification(room, client)).rejects.toEqual({ error: 42 });
+
+                expect(setRoomReadMarkersSpy).toHaveBeenCalledWith(ROOM_ID, message.getId());
             });
         });
     });

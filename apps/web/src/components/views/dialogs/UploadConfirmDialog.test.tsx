@@ -9,6 +9,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { render, waitFor } from "test-utils-rtl";
+import userEvent from "@testing-library/user-event";
 import { secureRandomString } from "matrix-js-sdk/src/randomstring";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 
@@ -109,5 +110,80 @@ describe("<UploadConfirmDialog />", () => {
 
         expect(getByText("notes.txt")).toBeInTheDocument();
         expect(container.querySelector("img, video, audio")).toBeNull();
+    });
+
+    // Blap: the dialog also collects a message to send with the file and a spoiler flag
+    describe("caption and spoiler", () => {
+        const mkImage = (): File => new File(["img"], "image.png", { type: "image/png" });
+
+        beforeEach(() => {
+            vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:null/1234-5678-9101-1121");
+        });
+
+        it("sends neither by default", async () => {
+            const onFinished = vi.fn();
+            const { getByRole } = render(
+                <UploadConfirmDialog file={mkImage()} currentIndex={0} totalFiles={1} onFinished={onFinished} />,
+            );
+
+            await userEvent.click(getByRole("button", { name: "Upload" }));
+
+            expect(onFinished).toHaveBeenCalledWith(true, false, false, "");
+        });
+
+        it("hands back the typed message and the spoiler choice", async () => {
+            const onFinished = vi.fn();
+            const { getByRole, getByLabelText } = render(
+                <UploadConfirmDialog file={mkImage()} currentIndex={0} totalFiles={1} onFinished={onFinished} />,
+            );
+
+            await userEvent.type(getByLabelText("Message to send with this file"), "look at this");
+            await userEvent.click(getByRole("checkbox", { name: "Mark as spoiler (blur until clicked)" }));
+            await userEvent.click(getByRole("button", { name: "Upload" }));
+
+            expect(onFinished).toHaveBeenCalledWith(true, false, true, "look at this");
+        });
+
+        it("hands them back with Upload all as well", async () => {
+            const onFinished = vi.fn();
+            const { getByRole, getByLabelText } = render(
+                <UploadConfirmDialog file={mkImage()} currentIndex={0} totalFiles={3} onFinished={onFinished} />,
+            );
+
+            await userEvent.type(getByLabelText("Message to send with this file"), "the lot");
+            await userEvent.click(getByRole("checkbox"));
+            await userEvent.click(getByRole("button", { name: "Upload all" }));
+
+            expect(onFinished).toHaveBeenCalledWith(true, true, true, "the lot");
+        });
+
+        it("uploads on Enter and makes a new line on Shift+Enter", async () => {
+            const onFinished = vi.fn();
+            const { getByLabelText } = render(
+                <UploadConfirmDialog file={mkImage()} currentIndex={0} totalFiles={1} onFinished={onFinished} />,
+            );
+
+            await userEvent.type(getByLabelText("Message to send with this file"), "one{Shift>}{Enter}{/Shift}two");
+            expect(onFinished).not.toHaveBeenCalled();
+
+            await userEvent.keyboard("{Enter}");
+            expect(onFinished).toHaveBeenCalledWith(true, false, false, "one\ntwo");
+        });
+
+        it.each([
+            ["an image", "image/png", true],
+            ["a video", "video/mp4", true],
+            ["audio", "audio/ogg", false],
+            ["any other file", "text/plain", false],
+        ])("for %s, offers the spoiler option: %s", (_name, type, offered) => {
+            const file = new File(["data"], "file", { type });
+            const { queryByRole, getByLabelText } = render(
+                <UploadConfirmDialog file={file} currentIndex={0} totalFiles={1} onFinished={vi.fn()} />,
+            );
+
+            expect(queryByRole("checkbox") !== null).toBe(offered);
+            // a message can go with any kind of file
+            expect(getByLabelText("Message to send with this file")).toBeInTheDocument();
+        });
     });
 });
