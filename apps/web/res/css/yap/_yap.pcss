@@ -1698,6 +1698,14 @@
     .mx_SettingsTab .mx_Field:focus-within {
         border-color: var(--yap-accent);
     }
+    /* The open list of a native <select> is drawn by the browser, which cannot use the
+       see-through card colour above: it falls back to its own pale list and keeps our
+       light text. Give the list entries a solid surface and matching text. */
+    select option,
+    select optgroup {
+        background-color: var(--yap-surface-composer);
+        color: var(--yap-text-primary);
+    }
 
     /* toggle switches → accent when on (app-wide) */
     .mx_ToggleSwitch_on,
