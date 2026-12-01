@@ -123,8 +123,7 @@ assistant, directed by a human maintainer who decides what gets built and how it
 - **Automated tests.** The web and desktop unit tests inherited from Element have been revised
   to match Blap's behaviour, and Blap's own features (the updater, spoilers, upload captions,
   the search tabs, the room list) have tests of their own. Run them with `pnpm test:unit`.
-  The call UI's changes are tested in its own repo. The Android app has not had the same
-  pass yet.
+  The call UI and the Android app are tested the same way in their own repos.
 
 If something is broken, please [open an issue](https://github.com/Enkimin/blap/issues).
 
