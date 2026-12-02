@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { app, ipcMain, Notification, shell } from "electron";
+import { app, clipboard, dialog, ipcMain, Notification, shell } from "electron";
 // electron-updater is CommonJS; this is the documented ESM interop form.
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 
@@ -17,6 +17,7 @@ import {
     toUpdateChannel,
     versionOfTag,
 } from "./update-channel.js";
+import { FLATPAK_SWITCH_COMMANDS, isFlatpak, relaunchLatest, runFlatpakUpdate } from "./flatpak-update.js";
 
 const { autoUpdater } = electronUpdater;
 
@@ -140,6 +141,10 @@ function ipcChannelSendUpdateReady(version: string, releaseNotes = "", releaseDa
 }
 
 function installUpdate(): void {
+    if (flatpakPending) {
+        void installFlatpakUpdate(flatpakPending);
+        return;
+    }
     if (process.platform === "linux") {
         // Nothing to install in place — hand the user the per-format commands.
         void shell.openExternal(linuxUpdateUrl);
@@ -188,19 +193,26 @@ async function pollForUpdates(): Promise<void> {
 
 let lastLinuxNotifiedVersion: string | undefined;
 
+/** The full release the Flatpak build offers to install in place (see installFlatpakUpdate). */
+let flatpakPending: string | undefined;
+let flatpakInstalling = false;
+
 /**
- * Linux notify-only update check.
+ * Linux update check.
  *
- * Linux builds can't self-install (deb/pacman are package-manager owned, flatpak
- * is sandboxed), so instead of updating in place we read the same release feed
- * the Windows updater uses and, if there's a newer version, tell the renderer
- * (same "update ready" path as Windows → the in-app toast + Settings link, whose
- * Update button opens HOW-TO-UPDATE.md with the per-format commands). When the
- * window isn't focused we also raise a desktop notification, once per version.
+ * deb/pacman/tar.gz builds can't self-install (deb/pacman are package-manager owned),
+ * so we read the same release feed the Windows updater uses and, if there's a newer
+ * version, tell the renderer (same "update ready" path as Windows → the in-app toast +
+ * Settings link, whose Update button opens HOW-TO-UPDATE.md with the per-format
+ * commands). The Flatpak build gets the same toast for a full release, but its Update
+ * button installs it in place from Blap's Flatpak repository (installFlatpakUpdate);
+ * the repository only carries full releases, so dev builds keep the release-page link.
+ * When the window isn't focused we also raise a desktop notification, once per version.
  *
  * @param manual true for Settings > "Check for update" — always report a result.
  */
 async function checkLinuxUpdate(manual = false): Promise<void> {
+    if (flatpakInstalling) return;
     try {
         const releases = await fetchReleases();
         if (!releases) {
@@ -209,6 +221,7 @@ async function checkLinuxUpdate(manual = false): Promise<void> {
         }
         const offer = releaseToOffer(releases, app.getVersion(), updateChannel);
         if (!offer) {
+            flatpakPending = undefined;
             ipcChannelSendUpdateStatus(false);
             return;
         }
@@ -217,21 +230,98 @@ async function checkLinuxUpdate(manual = false): Promise<void> {
         // The how-to describes full releases (apt, pacman, file names); a dev build is fetched from its own page.
         linuxUpdateUrl = isPrerelease(latest.version) ? `${FORGE_BASE}/releases/tag/${latest.tag}` : HOWTO_UPDATE_URL;
         const updateUrl = linuxUpdateUrl;
-        ipcChannelSendUpdateReady(latest.version, linuxReleaseNotes(latest.notes));
+        const inPlace = isFlatpak() && !isPrerelease(latest.version);
+        flatpakPending = inPlace ? latest.version : undefined;
+        ipcChannelSendUpdateReady(latest.version, inPlace ? latest.notes : linuxReleaseNotes(latest.notes));
         const windowVisible = global.mainWindow?.isVisible() && global.mainWindow?.isFocused();
         if (!manual && !windowVisible && latest.version !== lastLinuxNotifiedVersion && Notification.isSupported()) {
             lastLinuxNotifiedVersion = latest.version;
             const notification = new Notification({
                 title: `Blap ${latest.version} is available`,
-                body: "Click to see how to update.",
+                body: inPlace ? "Open Blap and click Update to install it." : "Click to see how to update.",
             });
-            notification.on("click", () => void shell.openExternal(updateUrl));
+            notification.on("click", () => {
+                if (!inPlace) return void shell.openExternal(updateUrl);
+                global.mainWindow?.show();
+                global.mainWindow?.focus();
+            });
             notification.show();
         }
     } catch (e) {
         console.log("Couldn't check for Linux update", e);
         ipcChannelSendUpdateStatus(e instanceof Error ? e.message : String(e));
     }
+}
+
+/** Show a dialog over the main window (or on its own when there is none). */
+async function showDialog(options: Electron.MessageBoxOptions): Promise<number> {
+    const win = global.mainWindow;
+    const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+    return response;
+}
+
+/**
+ * Flatpak build: install `version` in place from Blap's Flatpak repository through
+ * Flatpak's update portal, then restart into it. Progress shows on the taskbar entry and
+ * in Settings > Help & About ("Downloading…").
+ */
+async function installFlatpakUpdate(version: string): Promise<void> {
+    if (flatpakInstalling) return;
+    flatpakInstalling = true;
+    ipcChannelSendUpdateStatus(true);
+    const win = global.mainWindow;
+    win?.setProgressBar(0.01);
+    const result = await runFlatpakUpdate((percent) => win?.setProgressBar(Math.max(0.01, percent / 100)));
+    win?.setProgressBar(-1);
+    flatpakInstalling = false;
+
+    if (result.status === "done") {
+        console.log(`Flatpak update to ${version} installed; restarting`);
+        relaunchLatest();
+        app.quit();
+        return;
+    }
+
+    if (result.status === "nothing") {
+        // Either this copy came from a .flatpak file (no update source), or the repository
+        // hasn't been published with this release yet.
+        ipcChannelSendUpdateStatus("Flatpak found nothing to install (see the dialog)");
+        const choice = await showDialog({
+            type: "info",
+            title: "Update Blap",
+            message: `Flatpak couldn't find Blap ${version} to install.`,
+            detail:
+                "If you installed Blap from a .flatpak file, it has nowhere to update from. Move it onto " +
+                "Blap's Flatpak repository once by running these two commands in a terminal (your chats and " +
+                "settings stay); after that, Update and your software centre keep it current:\n\n" +
+                FLATPAK_SWITCH_COMMANDS +
+                "\n\nIf you already did, the repository may not have this release yet. Try again in a few minutes.",
+            buttons: ["Copy commands", "Open instructions", "Close"],
+            defaultId: 0,
+            cancelId: 2,
+            noLink: true,
+        });
+        if (choice === 0) void clipboard.writeText(FLATPAK_SWITCH_COMMANDS);
+        else if (choice === 1) void shell.openExternal(HOWTO_UPDATE_URL);
+        return;
+    }
+
+    console.log("Flatpak update failed:", result.message);
+    ipcChannelSendUpdateStatus(result.message);
+    const choice = await showDialog({
+        type: "error",
+        title: "Update failed",
+        message: `Blap couldn't install version ${version}.`,
+        detail:
+            `${result.message}\n\nIf you said no when your desktop asked whether Blap may update itself, ` +
+            "you can still update from your software centre or with: flatpak update lol.utn.blap",
+        buttons: ["Try again", "Update by hand", "Close"],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+    });
+    if (choice === 0) void installFlatpakUpdate(version);
+    else if (choice === 1) void shell.openExternal(HOWTO_UPDATE_URL);
 }
 
 /**
@@ -249,7 +339,11 @@ export async function start(): Promise<void> {
     }
 
     if (process.platform === "linux") {
-        console.log("Starting Linux update notifier (notify-only)");
+        console.log(
+            isFlatpak()
+                ? "Starting Linux update check (Flatpak installs in place)"
+                : "Starting Linux update notifier (notify-only)",
+        );
         setTimeout(() => void checkLinuxUpdate(), INITIAL_UPDATE_DELAY_MS);
         setInterval(() => void checkLinuxUpdate(), UPDATE_POLL_INTERVAL_MS);
         return;

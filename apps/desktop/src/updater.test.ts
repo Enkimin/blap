@@ -36,8 +36,12 @@ const mocks = vi.hoisted(() => {
         updaterHandlers,
         notifications,
         autoUpdater,
-        app: { isPackaged: true, getVersion: vi.fn(() => "1.2.2") },
+        app: { isPackaged: true, getVersion: vi.fn(() => "1.2.2"), quit: vi.fn() },
         shell: { openExternal: vi.fn(async () => {}) },
+        clipboard: { writeText: vi.fn() },
+        showMessageBox: vi.fn(async () => ({ response: 2 })),
+        runFlatpakUpdate: vi.fn(),
+        relaunchLatest: vi.fn(),
         notificationSupported: vi.fn(() => true),
         notificationShow: vi.fn(),
     };
@@ -46,6 +50,8 @@ const mocks = vi.hoisted(() => {
 vi.mock("electron", () => ({
     app: mocks.app,
     shell: mocks.shell,
+    clipboard: mocks.clipboard,
+    dialog: { showMessageBox: mocks.showMessageBox },
     ipcMain: {
         on: (channel: string, handler: (...args: unknown[]) => void): void => {
             mocks.ipcHandlers.set(channel, handler);
@@ -66,6 +72,13 @@ vi.mock("electron", () => ({
 
 vi.mock("electron-updater", () => ({ default: { autoUpdater: mocks.autoUpdater } }));
 
+// The real Flatpak detection; the portal update and the relaunch are mocked.
+vi.mock("./flatpak-update.js", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("./flatpak-update.js")>()),
+    runFlatpakUpdate: mocks.runFlatpakUpdate,
+    relaunchLatest: mocks.relaunchLatest,
+}));
+
 /** Make the forge's "latest release" lookup answer with this release. */
 function mockLatestRelease(release: { tag_name?: string; body?: string } | null, ok = true): void {
     vi.mocked(fetch).mockResolvedValue({ ok, json: async () => release } as Response);
@@ -84,6 +97,7 @@ function updatesReady(send: ReturnType<typeof vi.fn>): Record<string, string>[] 
 describe("updater", () => {
     let updater: typeof import("./updater.js");
     let send: ReturnType<typeof vi.fn>;
+    let setProgressBar: ReturnType<typeof vi.fn>;
     let windowVisible: boolean;
     let windowFocused: boolean;
 
@@ -113,10 +127,14 @@ describe("updater", () => {
         vi.spyOn(console, "log").mockImplementation(() => {});
 
         send = vi.fn();
+        setProgressBar = vi.fn();
         windowVisible = true;
         windowFocused = true;
         global.mainWindow = {
             webContents: { send },
+            setProgressBar,
+            show: vi.fn(),
+            focus: vi.fn(),
             isVisible: () => windowVisible,
             isFocused: () => windowFocused,
         } as unknown as BrowserWindow;
@@ -130,6 +148,7 @@ describe("updater", () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
         vi.restoreAllMocks();
     });
 
@@ -644,6 +663,181 @@ describe("updater", () => {
             await vi.advanceTimersByTimeAsync(0);
 
             expect(fetch).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("as a Flatpak", () => {
+        const RELEASE = { tag_name: "v1.2.3", body: "## What's new\n- Themes\n\n## Install\n- Blap.exe" };
+
+        beforeEach(() => {
+            vi.stubEnv("FLATPAK_ID", "lol.utn.blap");
+            mocks.runFlatpakUpdate.mockImplementation(async (onProgress: (p: number) => void) => {
+                onProgress(40);
+                onProgress(100);
+                return { status: "done" };
+            });
+        });
+
+        /** Offer RELEASE, then press Update the way the toast does, and let it finish. */
+        const offerAndInstall = async (): Promise<void> => {
+            mockLatestRelease(RELEASE);
+            await manualCheck();
+            mocks.ipcHandlers.get("install_update")!();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        it("offers a full release with its notes and no how-to-update text", async () => {
+            mockLatestRelease(RELEASE);
+            await manualCheck();
+
+            expect(updatesReady(send)).toEqual([
+                { releaseName: "1.2.3", releaseNotes: "## What's new\n- Themes", releaseDate: "", updateURL: "" },
+            ]);
+        });
+
+        it("installs through Flatpak with progress, then starts the new version and quits", async () => {
+            await offerAndInstall();
+
+            expect(mocks.runFlatpakUpdate).toHaveBeenCalledTimes(1);
+            expect(updateStatuses(send)).toEqual([true]);
+            expect(setProgressBar.mock.calls.map(([v]) => v)).toEqual([0.01, 0.4, 1, -1]);
+            expect(mocks.relaunchLatest).toHaveBeenCalledTimes(1);
+            expect(mocks.app.quit).toHaveBeenCalledTimes(1);
+            expect(mocks.relaunchLatest.mock.invocationCallOrder[0]).toBeLessThan(
+                mocks.app.quit.mock.invocationCallOrder[0],
+            );
+            expect(mocks.shell.openExternal).not.toHaveBeenCalled();
+        });
+
+        it("runs one install at a time, and doesn't check again meanwhile", async () => {
+            let finish!: (r: unknown) => void;
+            mocks.runFlatpakUpdate.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+            await offerAndInstall();
+            mocks.ipcHandlers.get("install_update")!();
+            await manualCheck();
+            finish({ status: "done" });
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(mocks.runFlatpakUpdate).toHaveBeenCalledTimes(1);
+            expect(fetch).toHaveBeenCalledTimes(1);
+            expect(mocks.app.quit).toHaveBeenCalledTimes(1);
+        });
+
+        it("doesn't install a release it no longer offers", async () => {
+            mockLatestRelease(RELEASE);
+            await manualCheck();
+            mockLatestRelease({ tag_name: "v1.2.2" });
+            await manualCheck();
+            mocks.ipcHandlers.get("install_update")!();
+
+            expect(mocks.runFlatpakUpdate).not.toHaveBeenCalled();
+            expect(mocks.shell.openExternal).toHaveBeenCalledWith(HOWTO_URL);
+        });
+
+        it("keeps sending dev builds to their release page (the repository only has full releases)", async () => {
+            updater.setUpdateChannel("dev");
+            vi.mocked(fetch).mockResolvedValue({
+                ok: true,
+                json: async () => [{ tag_name: "v1.2.5-dev.1", body: "dev notes" }],
+            } as Response);
+            await manualCheck();
+
+            expect(updatesReady(send)[0].releaseNotes).toContain("### How to update");
+            mocks.ipcHandlers.get("install_update")!();
+            expect(mocks.runFlatpakUpdate).not.toHaveBeenCalled();
+            expect(mocks.shell.openExternal).toHaveBeenCalledWith(
+                "https://github.com/Enkimin/blap/releases/tag/v1.2.5-dev.1",
+            );
+        });
+
+        describe("when Flatpak finds nothing to install (an install from a .flatpak file)", () => {
+            beforeEach(() => {
+                mocks.runFlatpakUpdate.mockResolvedValue({ status: "nothing" });
+            });
+
+            it("explains how to move onto the repository, with the commands", async () => {
+                await offerAndInstall();
+
+                const [, options] = mocks.showMessageBox.mock.calls[0] as unknown as [
+                    unknown,
+                    Electron.MessageBoxOptions,
+                ];
+                expect(options.detail).toContain(
+                    "flatpak remote-add --user --if-not-exists blap https://blap.utn.lol/flatpak/blap.flatpakrepo",
+                );
+                expect(options.detail).toContain("flatpak install --user --reinstall blap lol.utn.blap");
+                expect(mocks.relaunchLatest).not.toHaveBeenCalled();
+                expect(mocks.app.quit).not.toHaveBeenCalled();
+                expect(setProgressBar).toHaveBeenLastCalledWith(-1);
+            });
+
+            it("copies the commands", async () => {
+                mocks.showMessageBox.mockResolvedValueOnce({ response: 0 });
+                await offerAndInstall();
+
+                expect(mocks.clipboard.writeText).toHaveBeenCalledWith(
+                    expect.stringContaining("flatpak install --user --reinstall blap lol.utn.blap"),
+                );
+            });
+
+            it("opens the how-to page", async () => {
+                mocks.showMessageBox.mockResolvedValueOnce({ response: 1 });
+                await offerAndInstall();
+
+                expect(mocks.shell.openExternal).toHaveBeenCalledWith(HOWTO_URL);
+            });
+        });
+
+        describe("when the install fails", () => {
+            beforeEach(() => {
+                mocks.runFlatpakUpdate.mockResolvedValue({ status: "failed", message: "No space left on device" });
+            });
+
+            it("says why, in Settings and in a dialog, and keeps running", async () => {
+                await offerAndInstall();
+
+                expect(updateStatuses(send)).toEqual([true, "No space left on device"]);
+                const [, options] = mocks.showMessageBox.mock.calls[0] as unknown as [
+                    unknown,
+                    Electron.MessageBoxOptions,
+                ];
+                expect(options.type).toBe("error");
+                expect(options.detail).toContain("No space left on device");
+                expect(mocks.app.quit).not.toHaveBeenCalled();
+            });
+
+            it("tries again when asked", async () => {
+                mocks.showMessageBox.mockResolvedValueOnce({ response: 0 });
+                mocks.runFlatpakUpdate
+                    .mockResolvedValueOnce({ status: "failed", message: "offline" })
+                    .mockResolvedValueOnce({ status: "done" });
+                await offerAndInstall();
+
+                expect(mocks.runFlatpakUpdate).toHaveBeenCalledTimes(2);
+                expect(mocks.app.quit).toHaveBeenCalledTimes(1);
+            });
+
+            it("opens the how-to page when asked to update by hand", async () => {
+                mocks.showMessageBox.mockResolvedValueOnce({ response: 1 });
+                await offerAndInstall();
+
+                expect(mocks.shell.openExternal).toHaveBeenCalledWith(HOWTO_URL);
+            });
+        });
+
+        it("raises a desktop notification that brings Blap up instead of the how-to page", async () => {
+            mockLatestRelease(RELEASE);
+            windowFocused = false;
+            await updater.start();
+            await vi.advanceTimersByTimeAsync(THIRTY_SECONDS);
+
+            expect(mocks.notifications[0].options).toEqual({
+                title: "Blap 1.2.3 is available",
+                body: "Open Blap and click Update to install it.",
+            });
+            mocks.notifications[0].handlers.get("click")!();
+            expect(global.mainWindow!.show).toHaveBeenCalled();
+            expect(mocks.shell.openExternal).not.toHaveBeenCalled();
         });
     });
 
