@@ -169,8 +169,8 @@ VARIANT_PATH=blap/build.json pnpm run build -- --linux --win
 ## Source and mirrors
 
 Downloads and issues live on GitHub: [Enkimin/blap](https://github.com/Enkimin/blap) (desktop)
-and [Enkimin/blap-android](https://github.com/Enkimin/blap-android) (Android). Development
-happens on [git.utn.lol/enki/blap](https://git.utn.lol/enki/blap), and the GitHub repos mirror it.
+and [Enkimin/blap-android](https://github.com/Enkimin/blap-android) (Android). The project's
+home page is [blap.utn.lol](https://blap.utn.lol).
 
 Related repos:
 
