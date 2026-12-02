@@ -1,0 +1,7 @@
+# Blap's package repository: this is how `apt upgrade` finds new Blap versions.
+# To stop getting updates this way, set "Enabled: no" below (or delete this file).
+Types: deb
+URIs: https://github.com/Enkimin/blap/releases/download
+Suites: apt/
+Architectures: amd64
+Signed-By: /usr/share/keyrings/blap-archive-keyring.gpg

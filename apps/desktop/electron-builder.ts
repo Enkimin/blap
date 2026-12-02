@@ -178,8 +178,15 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
             "libasound2",
             "libgbm1",
         ],
-        recommends: ["element-io-archive-keyring"],
-        fpm: ["--deb-pre-depends", "libc6 (>= 2.35)"],
+        // Blap: the package installs its own apt source and signing key, so `apt upgrade` updates
+        // Blap from then on (repo published by scripts/release-apt.mjs). Files under /etc are
+        // conffiles: if the user disables or deletes the source, upgrades leave it that way.
+        fpm: [
+            "--deb-pre-depends",
+            "libc6 (>= 2.35)",
+            "build/apt/blap.sources=/etc/apt/sources.list.d/blap.sources",
+            "build/apt/blap-archive-keyring.gpg=/usr/share/keyrings/blap-archive-keyring.gpg",
+        ],
     },
     flatpak: {
         // Freedesktop runtime + Electron base app installed locally at this version.

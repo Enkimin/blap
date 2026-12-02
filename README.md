@@ -80,6 +80,19 @@ Get the latest build for your platform from the
 | Arch                    | `blap-X.Y.Z.pacman`         |
 | Portable                | `blap-X.Y.Z.tar.gz`         |
 
+#### Debian, Ubuntu, Mint: install with apt
+
+Blap has its own apt repository, so `apt upgrade` keeps it up to date with the rest of your system:
+
+```
+sudo curl -fsSLo /usr/share/keyrings/blap-archive-keyring.gpg https://github.com/Enkimin/blap/releases/download/apt/blap-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/blap-archive-keyring.gpg] https://github.com/Enkimin/blap/releases/download apt/" | sudo tee /etc/apt/sources.list.d/blap.list
+sudo apt update && sudo apt install blap
+```
+
+Installing the `.deb` by hand (version 1.2.4 or newer) adds the same repository for you. To opt
+out, set `Enabled: no` in `/etc/apt/sources.list.d/blap.sources`.
+
 ### Android
 
 The phone app lives in its own repo, **[blap-android](https://github.com/Enkimin/blap-android)**.
@@ -95,8 +108,10 @@ Or download the APK directly from the
 Blap checks GitHub for new releases about once an hour.
 
 - **Windows** updates itself in place. A "New update" prompt appears when a new version is out.
-- **Linux** can't self-update, because the install is owned by the package manager or the
-  flatpak sandbox. Blap notifies you instead, and you update with one command. See
+- **Debian, Ubuntu, Mint** update through `apt upgrade` once Blap's apt repository is set up (see
+  [Download](#download)).
+- **Other Linux installs** can't self-update, because the install is owned by the package manager
+  or the flatpak sandbox. Blap notifies you instead, and you update with one command. See
   **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.
 
 Pre-release (`-devtest`) builds update to the matching full release like any other version.

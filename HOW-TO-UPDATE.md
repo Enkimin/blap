@@ -20,7 +20,19 @@ flatpak install --user Blap-X.Y.Z-x86_64.flatpak
 ```
 (installing the newer bundle upgrades the existing install)
 
-### Debian / Ubuntu (`.deb`)
+### Debian / Ubuntu / Mint (`.deb`)
+If Blap's apt repository is set up, Blap updates with the rest of your system:
+```
+sudo apt update && sudo apt upgrade
+```
+The `.deb` sets the repository up by itself from version 1.2.4 on. If you installed an older
+`.deb`, add it once by hand:
+```
+sudo curl -fsSLo /usr/share/keyrings/blap-archive-keyring.gpg https://github.com/Enkimin/blap/releases/download/apt/blap-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/blap-archive-keyring.gpg] https://github.com/Enkimin/blap/releases/download apt/" | sudo tee /etc/apt/sources.list.d/blap.list
+sudo apt update && sudo apt install blap
+```
+Or skip the repository and install the new file directly:
 ```
 sudo apt install ./blap_X.Y.Z_amd64.deb
 ```
