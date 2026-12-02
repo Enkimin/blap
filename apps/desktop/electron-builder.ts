@@ -158,6 +158,8 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
         category: "Network;InstantMessaging;Chat",
         icon: "icon.png",
         executableName: variant.name, // element-desktop or element-desktop-nightly
+        // Blap: shown as the package maintainer by dpkg/pacman instead of upstream's contact.
+        maintainer: "Blap <https://github.com/Enkimin/blap>",
         // Name the desktop file after desktopName and set its StartupWMClass to match
         syncDesktopName: true,
     },
