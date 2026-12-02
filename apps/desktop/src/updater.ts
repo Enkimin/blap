@@ -9,6 +9,15 @@ import { app, ipcMain, Notification, shell } from "electron";
 // electron-updater is CommonJS; this is the documented ESM interop form.
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 
+import {
+    type ReleaseEntry,
+    type UpdateChannel,
+    isPrerelease,
+    releaseToOffer,
+    toUpdateChannel,
+    versionOfTag,
+} from "./update-channel.js";
+
 const { autoUpdater } = electronUpdater;
 
 const UPDATE_POLL_INTERVAL_MS = 60 * 60 * 1000;
@@ -54,24 +63,62 @@ function linuxReleaseNotes(notes: string): string {
 /** The newest release's notes, kept for the Windows path, whose installer feed carries none. */
 let latestReleaseNotes = "";
 
-/** Resolve the newest published release via the API. Returns its tag, numeric version and notes. */
-async function getLatestRelease(): Promise<{ tag: string; version: string; notes: string } | null> {
+/** Which releases to follow; set from the stored setting before start() and whenever it changes. */
+let updateChannel: UpdateChannel = "stable";
+
+/**
+ * Follow a different update channel from now on, and look for an update on it right away
+ * (someone who just picked "dev" expects the dev build to turn up, not to wait an hour).
+ */
+export function setUpdateChannel(value: unknown, checkNow = false): void {
+    updateChannel = toUpdateChannel(value);
+    if (checkNow && app.isPackaged) {
+        if (process.platform === "linux") void checkLinuxUpdate();
+        else void pollForUpdates();
+    }
+}
+
+interface ForgeRelease {
+    tag_name?: string;
+    body?: string;
+    draft?: boolean;
+}
+
+/**
+ * The releases the current channel chooses from, or null when the forge can't be reached.
+ * Stable asks for the one "latest" release, which the forge never answers with a
+ * pre-release; dev reads the list of recent releases, pre-releases included.
+ */
+async function fetchReleases(): Promise<ReleaseEntry[] | null> {
     try {
-        const res = await fetch(`${FORGE_API}/releases/latest`, {
+        const path = updateChannel === "dev" ? "/releases?per_page=30" : "/releases/latest";
+        const res = await fetch(`${FORGE_API}${path}`, {
             headers: { "Accept": "application/vnd.github+json", "User-Agent": "Blap-Desktop" },
             cache: "no-store",
         });
         if (!res.ok) return null;
-        const rel = (await res.json()) as { tag_name?: string; body?: string };
-        const tag = rel.tag_name;
-        if (!tag) return null;
-        latestReleaseNotes = notesForApp(rel.body);
-        return { tag, version: tag.replace(/^v/, ""), notes: latestReleaseNotes };
+        const answer = (await res.json()) as ForgeRelease | ForgeRelease[];
+        // A "latest" answer without a tag is not a release at all: treat it like no answer.
+        if (!Array.isArray(answer) && !answer?.tag_name) return null;
+        return (Array.isArray(answer) ? answer : [answer])
+            .filter((r) => r.tag_name && !r.draft)
+            .map((r) => ({ tag: r.tag_name!, body: r.body }));
     } catch (e) {
-        console.log("Couldn't resolve latest release", e);
+        console.log("Couldn't resolve the newest release", e);
         return null;
     }
 }
+
+/** Resolve the newest published release on the stable channel. Returns its tag, version and notes. */
+async function getLatestRelease(): Promise<{ tag: string; version: string; notes: string } | null> {
+    const release = (await fetchReleases())?.[0];
+    if (!release) return null;
+    latestReleaseNotes = notesForApp(release.body);
+    return { tag: release.tag, version: versionOfTag(release.tag), notes: latestReleaseNotes };
+}
+
+/** Where the Linux "Update" button leads: the how-to for a full release, the release page for a dev build. */
+let linuxUpdateUrl = HOWTO_UPDATE_URL;
 
 /**
  * Reply to the renderer's update check. `true` = downloading, `false` = up to date,
@@ -95,7 +142,7 @@ function ipcChannelSendUpdateReady(version: string, releaseNotes = "", releaseDa
 function installUpdate(): void {
     if (process.platform === "linux") {
         // Nothing to install in place — hand the user the per-format commands.
-        void shell.openExternal(HOWTO_UPDATE_URL);
+        void shell.openExternal(linuxUpdateUrl);
         return;
     }
     // for some reason, quitAndInstall does not fire the
@@ -108,6 +155,20 @@ function installUpdate(): void {
 
 async function pollForUpdates(): Promise<void> {
     try {
+        if (updateChannel === "dev") {
+            // On the dev channel we decide here what to offer and only then involve
+            // electron-updater: left to its baked feed it would offer the full release to
+            // someone on a dev build of it. No list, or nothing newer in it: no update.
+            const offer = releaseToOffer((await fetchReleases()) ?? [], app.getVersion(), "dev");
+            if (!offer) {
+                ipcChannelSendUpdateStatus(false);
+                return;
+            }
+            latestReleaseNotes = notesForApp(offer.body);
+            autoUpdater.setFeedURL({ provider: "generic", url: `${FORGE_BASE}/releases/download/${offer.tag}` });
+            await autoUpdater.checkForUpdates();
+            return;
+        }
         // Point electron-updater at the latest release's tag-specific download folder;
         // it then fetches <url>/latest.yml. When the API lookup fails we leave the feed
         // alone, so the baked app-update.yml (/releases/latest/download/) is used.
@@ -123,29 +184,6 @@ async function pollForUpdates(): Promise<void> {
         console.log("Couldn't check for update", e);
         ipcChannelSendUpdateStatus(false);
     }
-}
-
-/**
- * Compare dotted numeric versions; true if `latest` is strictly newer than `current`.
- * Pre-release aware: "1.0.6" is newer than "1.0.6-devtest", so a beta install offers
- * the matching full release (parseInt silently truncated "6-devtest" to 6 before).
- */
-function isNewer(latest: string, current: string): boolean {
-    const l = latest
-        .split("-")[0]
-        .split(".")
-        .map((n) => parseInt(n, 10) || 0);
-    const c = current
-        .split("-")[0]
-        .split(".")
-        .map((n) => parseInt(n, 10) || 0);
-    for (let i = 0; i < Math.max(l.length, c.length); i++) {
-        const a = l[i] ?? 0;
-        const b = c[i] ?? 0;
-        if (a !== b) return a > b;
-    }
-    // Same numbers: a full release is newer than a pre-release build.
-    return current.includes("-") && !latest.includes("-");
 }
 
 let lastLinuxNotifiedVersion: string | undefined;
@@ -164,15 +202,21 @@ let lastLinuxNotifiedVersion: string | undefined;
  */
 async function checkLinuxUpdate(manual = false): Promise<void> {
     try {
-        const latest = await getLatestRelease();
-        if (!latest) {
+        const releases = await fetchReleases();
+        if (!releases) {
             if (manual) ipcChannelSendUpdateStatus("couldn't reach GitHub");
             return;
         }
-        if (!isNewer(latest.version, app.getVersion())) {
+        const offer = releaseToOffer(releases, app.getVersion(), updateChannel);
+        if (!offer) {
             ipcChannelSendUpdateStatus(false);
             return;
         }
+        const latest = { tag: offer.tag, version: versionOfTag(offer.tag), notes: notesForApp(offer.body) };
+        latestReleaseNotes = latest.notes;
+        // The how-to describes full releases (apt, pacman, file names); a dev build is fetched from its own page.
+        linuxUpdateUrl = isPrerelease(latest.version) ? `${FORGE_BASE}/releases/tag/${latest.tag}` : HOWTO_UPDATE_URL;
+        const updateUrl = linuxUpdateUrl;
         ipcChannelSendUpdateReady(latest.version, linuxReleaseNotes(latest.notes));
         const windowVisible = global.mainWindow?.isVisible() && global.mainWindow?.isFocused();
         if (!manual && !windowVisible && latest.version !== lastLinuxNotifiedVersion && Notification.isSupported()) {
@@ -181,7 +225,7 @@ async function checkLinuxUpdate(manual = false): Promise<void> {
                 title: `Blap ${latest.version} is available`,
                 body: "Click to see how to update.",
             });
-            notification.on("click", () => void shell.openExternal(HOWTO_UPDATE_URL));
+            notification.on("click", () => void shell.openExternal(updateUrl));
             notification.show();
         }
     } catch (e) {

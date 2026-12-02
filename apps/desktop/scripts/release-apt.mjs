@@ -40,6 +40,7 @@ const flags = new Set(process.argv.slice(2));
 const here = fileURLToPath(new URL(".", import.meta.url));
 const pkg = JSON.parse(await readFile(join(here, "..", "package.json"), "utf8"));
 const version = pkg.version;
+if (version.includes("-")) throw new Error(`${version} is a dev build; the apt repository only carries full releases.`);
 const distDir = join(here, "..", "dist");
 const repoRoot = join(distDir, "apt-repo");
 const repoDir = join(repoRoot, TAG);

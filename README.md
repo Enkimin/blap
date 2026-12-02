@@ -130,7 +130,18 @@ Blap checks GitHub for new releases about once an hour.
   or the flatpak sandbox. Blap notifies you instead, and you update with one command. See
   **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.
 
-Pre-release (`-devtest`) builds update to the matching full release like any other version.
+### Help test Blap
+
+Want changes as they land, and to help catch bugs before a release? Switch Blap to the dev
+channel: **Settings → Help & About → Updates to follow → Dev**. You then get the test builds made
+between releases (versions like `1.2.5-dev.2`) through the same update prompt. You can switch back
+to Stable at any time, and Blap moves you to the next full release when it comes out.
+
+- Dev builds can have rough edges. If something breaks, please
+  [open an issue](https://github.com/Enkimin/blap/issues) and say which build you are on.
+- On Linux the prompt opens the build's download page; the apt and pacman repositories only carry
+  full releases.
+- The Android app has the same switch: **Settings → Get dev builds**.
 
 ## Screen sharing audio
 

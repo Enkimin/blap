@@ -24,6 +24,7 @@ import MatrixClientContext from "../../../../../contexts/MatrixClientContext";
 import SettingsStore from "../../../../../settings/SettingsStore";
 import { UIFeature } from "../../../../../settings/UIFeature";
 import { BugReportDialogButton } from "../../../elements/BugReportDialogButton";
+import { BlapUpdateChannel } from "../../../../../blap/BlapUpdateChannel";
 
 interface IState {
     appVersion: string | null;
@@ -265,6 +266,7 @@ export default class HelpUserSettingsTab extends React.Component<EmptyObject, IS
                             </CopyableText>
                             {updateButton}
                         </SettingsSubsectionText>
+                        {this.state.canUpdate && <BlapUpdateChannel />}
                     </SettingsSubsection>
                     {this.renderLegal()}
                     {this.renderCredits()}

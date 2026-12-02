@@ -13,6 +13,8 @@
  * - The release stays a draft until every file is up, then is published and marked
  *   latest, so the updater never sees a release with files missing.
  * - Re-runs skip files already uploaded at the same size.
+ * - A dev build (a version with a pre-release part, e.g. 1.2.5-dev.1) is published as a
+ *   prerelease and never marked latest, so only apps set to the dev update channel see it.
  *
  * File names must not contain spaces: GitHub rewrites them to dots, and latest.yml
  * would then point at a file that does not exist (hence nsis.artifactName).
@@ -39,6 +41,7 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 const pkg = JSON.parse(await readFile(join(here, "..", "package.json"), "utf8"));
 const version = pkg.version;
 const tag = args[0] ?? `v${version}`;
+const devBuild = version.includes("-");
 const distDir = join(here, "..", "dist");
 
 const CHANNEL_FILES = new Set(["latest.yml", "latest-linux.yml"]);
@@ -90,7 +93,7 @@ if (!release) {
     release = (api("GET", "/releases?per_page=30") ?? []).find((r) => r.tag_name === tag);
 }
 if (!release) {
-    release = api("POST", "/releases", { tag_name: tag, name: tag, body, draft: true, prerelease: false });
+    release = api("POST", "/releases", { tag_name: tag, name: tag, body, draft: true, prerelease: devBuild });
     console.log(`Created draft release ${tag}`);
 } else {
     console.log(`Reusing release ${tag}`);
@@ -124,7 +127,8 @@ for (const name of files) {
 
 const published = api("PATCH", `/releases/${release.id}`, {
     draft: false,
-    make_latest: "true",
+    prerelease: devBuild,
+    make_latest: devBuild ? "false" : "true",
     ...(body ? { body } : {}),
 });
 console.log(`\nPublished ${published.html_url}`);

@@ -98,6 +98,8 @@ interface StoreData {
     safeStorageBackendMigrate?: boolean;
     /** whether to open the app at login minimised, only valid when app.openAtLogin is true */
     openAtLoginMinimised: boolean;
+    /** Blap: which releases the updater follows, "stable" (default) or "dev" */
+    updateChannel?: string;
 }
 
 /**

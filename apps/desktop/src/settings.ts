@@ -10,6 +10,8 @@ import { ipcMain } from "electron";
 import * as tray from "./tray.js";
 import Store from "./store.js";
 import { AutoLaunch, type AutoLaunchState } from "./auto-launch.js";
+import * as updater from "./updater.js";
+import { toUpdateChannel } from "./update-channel.js";
 
 interface Setting {
     read(): Promise<any>;
@@ -24,6 +26,16 @@ const Settings: Record<string, Setting> = {
         },
         async write(value: AutoLaunchState): Promise<void> {
             return AutoLaunch.instance.setState(value);
+        },
+    },
+    // Blap: "stable" or "dev" (see update-channel.ts)
+    "Electron.updateChannel": {
+        async read(): Promise<any> {
+            return toUpdateChannel(Store.instance?.get("updateChannel"));
+        },
+        async write(value: any): Promise<void> {
+            Store.instance?.set("updateChannel", toUpdateChannel(value));
+            updater.setUpdateChannel(value, true);
         },
     },
     "Electron.warnBeforeExit": {

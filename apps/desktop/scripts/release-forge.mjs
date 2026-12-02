@@ -15,6 +15,9 @@
  * - Replaces assets of the same name so re-runs are idempotent.
  * - The release is created non-draft / non-prerelease so the "latest" alias resolves
  *   to it (that's what the updater feed URL points at).
+ * - A dev build (a version with a pre-release part, e.g. 1.2.5-dev.1) is published as a
+ *   prerelease instead and leaves the rolling "updates" release alone, so only apps set
+ *   to the dev update channel (src/update-channel.ts) ever see it.
  */
 import { readFile, readdir } from "node:fs/promises";
 import { statSync } from "node:fs";
@@ -124,8 +127,13 @@ async function main() {
     if (ignored.length) console.log(`Ignoring other builds in dist/: ${ignored.join(", ")}`);
     console.log(`Shipping ${version} as ${tag}: ${files.join(", ")}`);
 
-    const release = await getOrCreateRelease(tag);
+    const devBuild = version.includes("-");
+    const release = await getOrCreateRelease(tag, { prerelease: devBuild });
     await syncAssets(release, files);
+    if (devBuild) {
+        console.log(`\nDone. ${tag} is a dev build: published as a prerelease, stable feeds untouched.`);
+        return;
+    }
 
     // Forgejo/Codeberg has NO GitHub-style /releases/latest/download/ route, so
     // app-update.yml points at a rolling release on the fixed tag "updates" —

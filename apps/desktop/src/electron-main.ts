@@ -231,6 +231,7 @@ app.on("ready", async () => {
     } else {
         // electron-updater reads its feed from app-update.yml (baked in from the
         // electron-builder `publish` config), so no update_base_url is needed.
+        updater.setUpdateChannel(store.get("updateChannel"));
         void updater.start();
     }
 

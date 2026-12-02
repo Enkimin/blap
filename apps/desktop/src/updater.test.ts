@@ -249,7 +249,8 @@ describe("updater", () => {
             // ...but not another devtest of the same number, nor an older release
             ["v1.2.2-devtest2", "1.2.2-devtest1", false],
             ["v1.2.1", "1.2.2-devtest1", false],
-            ["v1.2.3-devtest1", "1.2.2", true],
+            // the stable channel never offers a pre-release, even one the forge calls "latest"
+            ["v1.2.3-devtest1", "1.2.2", false],
         ])("with %s published and %s installed, offers an update: %s", async (tag, installed, offered) => {
             mocks.app.getVersion.mockReturnValue(installed);
             mockLatestRelease({ tag_name: tag });
@@ -526,6 +527,123 @@ describe("updater", () => {
             expect(global.appQuitting).toBe(true);
             expect(mocks.autoUpdater.quitAndInstall).toHaveBeenCalledWith(true, true);
             expect(mocks.shell.openExternal).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("on the dev channel", () => {
+        const RELEASE_LIST_API = "https://api.github.com/repos/Enkimin/blap/releases?per_page=30";
+        /** Make the forge's release list answer with these releases. */
+        const mockReleaseList = (...tags: string[]): void => {
+            vi.mocked(fetch).mockResolvedValue({
+                ok: true,
+                json: async () => tags.map((tag_name) => ({ tag_name, body: `notes of ${tag_name}` })),
+            } as Response);
+        };
+
+        beforeEach(() => {
+            updater.setUpdateChannel("dev");
+            mocks.app.getVersion.mockReturnValue("1.2.4");
+        });
+
+        it("reads the release list, pre-releases included, instead of the latest release", async () => {
+            mockReleaseList("v1.2.4");
+            await manualCheck();
+
+            expect(fetch).toHaveBeenCalledWith(RELEASE_LIST_API, expect.objectContaining({ cache: "no-store" }));
+        });
+
+        it("on Linux offers the newest dev build and sends the Update button to its release page", async () => {
+            mockReleaseList("v1.2.4", "v1.2.5-dev.2", "v1.2.5-dev.1");
+            await manualCheck();
+
+            expect(updatesReady(send)).toHaveLength(1);
+            expect(updatesReady(send)[0].releaseName).toBe("1.2.5-dev.2");
+            expect(updatesReady(send)[0].releaseNotes).toMatch(/^notes of v1\.2\.5-dev\.2/);
+
+            mocks.ipcHandlers.get("install_update")!();
+            expect(mocks.shell.openExternal).toHaveBeenCalledWith(
+                "https://github.com/Enkimin/blap/releases/tag/v1.2.5-dev.2",
+            );
+        });
+
+        it("on Linux sends the Update button to the how-to page when the newest thing is a full release", async () => {
+            mockReleaseList("v1.2.5", "v1.2.5-dev.2");
+            await manualCheck();
+
+            mocks.ipcHandlers.get("install_update")!();
+            expect(mocks.shell.openExternal).toHaveBeenCalledWith(HOWTO_URL);
+        });
+
+        it("does not offer a dev build the full release with the same numbers", async () => {
+            mocks.app.getVersion.mockReturnValue("1.2.5-dev.2");
+            mockReleaseList("v1.2.5", "v1.2.5-dev.2", "v1.2.4");
+            await manualCheck();
+
+            expect(updatesReady(send)).toEqual([]);
+            expect(updateStatuses(send)).toEqual([false]);
+        });
+
+        it("ignores a draft release", async () => {
+            vi.mocked(fetch).mockResolvedValue({
+                ok: true,
+                json: async () => [{ tag_name: "v1.2.5-dev.1", draft: true }, { tag_name: "v1.2.4" }],
+            } as Response);
+            await manualCheck();
+
+            expect(updatesReady(send)).toEqual([]);
+        });
+
+        it("on Windows points electron-updater at the dev build's download folder", async () => {
+            setPlatform("win32");
+            mockReleaseList("v1.2.4", "v1.2.5-dev.1");
+            await manualCheck();
+
+            expect(mocks.autoUpdater.setFeedURL).toHaveBeenCalledWith({
+                provider: "generic",
+                url: "https://github.com/Enkimin/blap/releases/download/v1.2.5-dev.1",
+            });
+            expect(mocks.autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+            ["there is nothing newer", () => mockReleaseList("v1.2.4")],
+            ["the forge cannot be reached", () => vi.mocked(fetch).mockRejectedValue(new Error("offline"))],
+        ])("on Windows leaves electron-updater and its baked stable feed alone when %s", async (_name, arrange) => {
+            setPlatform("win32");
+            arrange();
+            await manualCheck();
+
+            expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+            expect(updateStatuses(send)).toEqual([false]);
+        });
+
+        it("goes back to full releases only when the channel is set to stable again", async () => {
+            updater.setUpdateChannel("stable");
+            mockLatestRelease({ tag_name: "v1.2.4" });
+            await manualCheck();
+
+            expect(fetch).toHaveBeenCalledWith(LATEST_RELEASE_API, expect.anything());
+            expect(updateStatuses(send)).toEqual([false]);
+        });
+    });
+
+    describe("setUpdateChannel", () => {
+        it("looks for an update straight away when asked to", async () => {
+            mockLatestRelease({ tag_name: "v1.2.3" });
+            updater.setUpdateChannel("stable", true);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(fetch).toHaveBeenCalledTimes(1);
+            expect(updatesReady(send)).toHaveLength(1);
+        });
+
+        it("does not check by itself otherwise, or in a build that is not packaged", async () => {
+            updater.setUpdateChannel("dev");
+            mocks.app.isPackaged = false;
+            updater.setUpdateChannel("dev", true);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(fetch).not.toHaveBeenCalled();
         });
     });
 
