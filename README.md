@@ -93,6 +93,22 @@ sudo apt update && sudo apt install blap
 Installing the `.deb` by hand (version 1.2.4 or newer) adds the same repository for you. To opt
 out, set `Enabled: no` in `/etc/apt/sources.list.d/blap.sources`.
 
+#### Arch: install with pacman
+
+Blap has its own pacman repository, so `pacman -Syu` keeps it up to date. Trust Blap's signing
+key, add the repository, install:
+
+```
+curl -fsSLO https://github.com/Enkimin/blap/releases/download/pacman/blap-archive-keyring.asc
+sudo pacman-key --add blap-archive-keyring.asc
+sudo pacman-key --lsign-key BA2C25D116627C6542CE81551FE7D3200D56A827
+printf '\n[blap]\nServer = https://github.com/Enkimin/blap/releases/download/pacman\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy blap
+```
+
+The standalone `.pacman` file of 1.2.3 and older does not install on current Arch (it asks for a
+package Arch has removed). Use the repository, or the file from 1.2.4 on.
+
 ### Android
 
 The phone app lives in its own repo, **[blap-android](https://github.com/Enkimin/blap-android)**.
@@ -108,8 +124,8 @@ Or download the APK directly from the
 Blap checks GitHub for new releases about once an hour.
 
 - **Windows** updates itself in place. A "New update" prompt appears when a new version is out.
-- **Debian, Ubuntu, Mint** update through `apt upgrade` once Blap's apt repository is set up (see
-  [Download](#download)).
+- **Debian, Ubuntu, Mint** update through `apt upgrade`, and **Arch** through `pacman -Syu`, once
+  Blap's repository is set up (see [Download](#download)).
 - **Other Linux installs** can't self-update, because the install is owned by the package manager
   or the flatpak sandbox. Blap notifies you instead, and you update with one command. See
   **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.

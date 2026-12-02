@@ -37,7 +37,21 @@ Or skip the repository and install the new file directly:
 sudo apt install ./blap_X.Y.Z_amd64.deb
 ```
 
-### Arch (`.pacman`)
+### Arch
+If Blap's pacman repository is set up, Blap updates with the rest of your system:
+```
+sudo pacman -Syu
+```
+To set it up once:
+```
+curl -fsSLO https://github.com/Enkimin/blap/releases/download/pacman/blap-archive-keyring.asc
+sudo pacman-key --add blap-archive-keyring.asc
+sudo pacman-key --lsign-key BA2C25D116627C6542CE81551FE7D3200D56A827
+printf '\n[blap]\nServer = https://github.com/Enkimin/blap/releases/download/pacman\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy blap
+```
+Or skip the repository and install the new file directly (1.2.4 or newer; older files ask for a
+package Arch has removed):
 ```
 sudo pacman -U blap-X.Y.Z.pacman
 ```

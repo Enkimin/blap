@@ -26,17 +26,15 @@
  *   directory (no root needed) and checking apt offers this version.
  */
 import { readFile, writeFile, mkdir, rm, copyFile, mkdtemp } from "node:fs/promises";
-import { statSync, existsSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { homedir, tmpdir } from "node:os";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { KEYRING, KEYRING_ASC, KEY_UID, gpg, makeForges, publishRepo, run } from "./repo-forges.mjs";
+
 const TAG = "apt";
 const KEEP = 2;
-const KEY_UID = "Blap package signing";
-const KEYRING = "blap-archive-keyring.gpg";
-const GNUPGHOME = process.env.BLAP_APT_GNUPGHOME ?? join(homedir(), ".blap-signing", "apt-gnupg");
 
 const flags = new Set(process.argv.slice(2));
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -46,78 +44,8 @@ const distDir = join(here, "..", "dist");
 const repoRoot = join(distDir, "apt-repo");
 const repoDir = join(repoRoot, TAG);
 const debName = `blap_${version}_amd64.deb`;
-
-const run = (cmd, args, opts = {}) =>
-    execFileSync(cmd, args, { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"], ...opts });
-
-/** A forge that holds the repo. Tokens go to curl on stdin so they never show in `ps`. */
-function forge({ name, api, uploadUrl, assetPath, webBase, authHeader, multipart, createExtra }) {
-    const curl = (args) =>
-        execFileSync("curl", ["-sS", "--fail-with-body", "-K", "-", ...args], {
-            input: `header = "${authHeader}"\n`,
-            stdio: ["pipe", "pipe", "inherit"],
-            maxBuffer: 64 * 1024 * 1024,
-        }).toString();
-    const call = (method, path, body) => {
-        const extra = body ? ["-H", "Content-Type: application/json", "-d", JSON.stringify(body)] : [];
-        try {
-            return JSON.parse(curl(["-X", method, ...extra, `${api}${path}`]) || "{}");
-        } catch (e) {
-            if (method === "GET") return null; // 404
-            throw e;
-        }
-    };
-    return {
-        name,
-        base: `${webBase}/releases/download`,
-        repoUrl: `${webBase}/releases/download/${TAG}`,
-        call,
-        upload(release, filePath, assetName) {
-            const data = multipart
-                ? ["-F", `attachment=@${filePath}`]
-                : ["-H", "Content-Type: application/octet-stream", "--data-binary", `@${filePath}`];
-            curl(["--retry", "4", "--retry-all-errors", "-X", "POST", ...data, uploadUrl(release, assetName)]);
-        },
-        createExtra,
-        removeAsset: (release, asset) => call("DELETE", assetPath(release, asset)),
-    };
-}
-
-const forges = [];
-if (!flags.has("--skip-gitea")) {
-    const api = process.env.FORGE_API ?? "https://git.utn.lol/api/v1";
-    const repo = `${process.env.FORGE_OWNER ?? "enki"}/${process.env.FORGE_REPO ?? "blap"}`;
-    forges.push(
-        forge({
-            name: "git.utn.lol",
-            api: `${api}/repos/${repo}`,
-            uploadUrl: (r, n) => `${api}/repos/${repo}/releases/${r.id}/assets?name=${encodeURIComponent(n)}`,
-            assetPath: (r, a) => `/releases/${r.id}/assets/${a.id}`,
-            webBase: `https://git.utn.lol/${repo}`,
-            authHeader: `Authorization: token ${process.env.FORGE_TOKEN}`,
-            multipart: true,
-        }),
-    );
-    if (!process.env.FORGE_TOKEN && !flags.has("--verify-only")) throw new Error("Set FORGE_TOKEN (or --skip-gitea).");
-}
-if (!flags.has("--skip-github")) {
-    const repo = `${process.env.GITHUB_OWNER ?? "Enkimin"}/${process.env.GITHUB_REPO ?? "blap"}`;
-    forges.push(
-        forge({
-            name: "GitHub",
-            api: `https://api.github.com/repos/${repo}`,
-            uploadUrl: (r, n) =>
-                `https://uploads.github.com/repos/${repo}/releases/${r.id}/assets?name=${encodeURIComponent(n)}`,
-            assetPath: (r, a) => `/releases/assets/${a.id}`,
-            webBase: `https://github.com/${repo}`,
-            authHeader: `Authorization: Bearer ${process.env.GITHUB_TOKEN}`,
-            multipart: false,
-            createExtra: { make_latest: "false" },
-        }),
-    );
-    if (!process.env.GITHUB_TOKEN && !flags.has("--verify-only"))
-        throw new Error("Set GITHUB_TOKEN (or --skip-github).");
-}
+const forges = makeForges(flags);
+const repoUrl = (f) => `${f.base}/${TAG}`;
 
 /** Split a Packages index into its stanzas, keyed by version. */
 function parsePackages(text) {
@@ -153,7 +81,9 @@ async function buildRepo() {
     // source of truth; a first run finds nothing there and starts a fresh index.
     let previous = new Map();
     try {
-        previous = parsePackages(run("curl", ["-sSfL", `${forges[0].repoUrl}/Packages`], { stdio: "pipe" }).toString());
+        previous = parsePackages(
+            run("curl", ["-sSfL", `${repoUrl(forges[0])}/Packages`], { stdio: "pipe" }).toString(),
+        );
     } catch {
         console.log("No existing Packages index found; starting a new repo.");
     }
@@ -177,84 +107,37 @@ async function buildRepo() {
     );
     await writeFile(join(repoDir, "Release"), releaseText);
 
-    const gpg = (args) =>
-        run("gpg", ["--batch", "--yes", "--local-user", KEY_UID, ...args], {
-            cwd: repoDir,
-            env: { ...process.env, GNUPGHOME },
-        });
-    gpg(["--clearsign", "--output", "InRelease", "Release"]);
-    gpg(["--armor", "--detach-sign", "--output", "Release.gpg", "Release"]);
-    await writeFile(join(repoDir, KEYRING), gpg(["--export", KEY_UID]));
-    await writeFile(join(repoDir, "blap-archive-keyring.asc"), gpg(["--armor", "--export", KEY_UID]));
+    gpg(repoDir, ["--clearsign", "--output", "InRelease", "Release"]);
+    gpg(repoDir, ["--armor", "--detach-sign", "--output", "Release.gpg", "Release"]);
+    await writeFile(join(repoDir, KEYRING), gpg(repoDir, ["--export", KEY_UID]));
+    await writeFile(join(repoDir, KEYRING_ASC), gpg(repoDir, ["--armor", "--export", KEY_UID]));
     return [...stanzas.keys()];
 }
 
-const body = ({
-    base,
-    repoUrl,
-}) => `Blap's apt repository for Debian, Ubuntu, Mint and relatives. This is not an app release: the files here are what \`apt\` reads.
+const body = (
+    f,
+) => `Blap's apt repository for Debian, Ubuntu, Mint and relatives. This is not an app release: the files here are what \`apt\` reads.
 
 Installing a current Blap .deb sets this up by itself. To add it by hand:
 
 \`\`\`
-sudo curl -fsSLo /usr/share/keyrings/${KEYRING} ${repoUrl}/${KEYRING}
-echo "deb [signed-by=/usr/share/keyrings/${KEYRING}] ${base} ${TAG}/" | sudo tee /etc/apt/sources.list.d/blap.list
+sudo curl -fsSLo /usr/share/keyrings/${KEYRING} ${repoUrl(f)}/${KEYRING}
+echo "deb [signed-by=/usr/share/keyrings/${KEYRING}] ${f.base} ${TAG}/" | sudo tee /etc/apt/sources.list.d/blap.list
 sudo apt update && sudo apt install blap
 \`\`\`
 `;
 
-function publish(f, versions) {
-    if (!f.call("GET", `/git/refs/tags/${TAG}`)?.length && !f.call("GET", `/git/ref/tags/${TAG}`)) {
-        throw new Error(`Tag ${TAG} is not on ${f.name}. Push it to origin first and let the mirror carry it over.`);
-    }
-    let release = f.call("GET", `/releases/tags/${TAG}`);
-    if (!release) {
-        release = f.call("POST", "/releases", {
-            tag_name: TAG,
-            name: "apt repository",
-            body: body(f),
-            draft: false,
-            prerelease: true,
-            ...f.createExtra,
-        });
-        console.log(`[${f.name}] created the ${TAG} release`);
-    } else if (release.body !== body(f)) {
-        f.call("PATCH", `/releases/${release.id}`, { body: body(f) });
-    }
-    const existing = new Map((release.assets ?? []).map((a) => [a.name, a]));
-    const put = (name) => {
-        const filePath = join(repoDir, name);
-        const old = existing.get(name);
-        if (old) f.removeAsset(release, old);
-        f.upload(release, filePath, name);
-        console.log(`[${f.name}] uploaded ${name}`);
-    };
-    // The package goes up before the index that names it, and InRelease (what apt reads
-    // first) goes last, so apt never sees an index pointing at a missing file.
-    if (existing.get(debName)?.size === statSync(join(repoDir, debName)).size) {
-        console.log(`[${f.name}] ${debName} already uploaded`);
-    } else {
-        put(debName);
-    }
-    for (const name of [
-        KEYRING,
-        "blap-archive-keyring.asc",
-        "Packages",
-        "Packages.gz",
-        "Release",
-        "Release.gpg",
-        "InRelease",
-    ]) {
-        put(name);
-    }
-    const keepDebs = new Set(versions.map((v) => `blap_${v}_amd64.deb`));
-    for (const [name, asset] of existing) {
-        if (name.endsWith(".deb") && !keepDebs.has(name)) {
-            f.removeAsset(release, asset);
-            console.log(`[${f.name}] removed old ${name}`);
-        }
-    }
-}
+const publish = (f, versions) =>
+    publishRepo(f, {
+        tag: TAG,
+        title: "apt repository",
+        body: body(f),
+        dir: repoDir,
+        packages: versions.map((v) => `blap_${v}_amd64.deb`),
+        // InRelease is what apt reads first, so it goes last.
+        index: [KEYRING, KEYRING_ASC, "Packages", "Packages.gz", "Release", "Release.gpg", "InRelease"],
+        isPackage: (name) => name.endsWith(".deb"),
+    });
 
 /** Run a real `apt-get update` against the repo in a throwaway root; no sudo needed. */
 async function verify(f) {
@@ -263,7 +146,7 @@ async function verify(f) {
         for (const d of ["state/lists/partial", "cache/archives/partial"])
             await mkdir(join(dir, d), { recursive: true });
         const keyring = join(dir, KEYRING);
-        run("curl", ["-sSfL", "-o", keyring, `${f.repoUrl}/${KEYRING}`]);
+        run("curl", ["-sSfL", "-o", keyring, `${repoUrl(f)}/${KEYRING}`]);
         await writeFile(join(dir, "sources.list"), `deb [signed-by=${keyring} arch=amd64] ${f.base} ${TAG}/\n`);
         await writeFile(join(dir, "status"), "");
         const opts = [
@@ -277,7 +160,7 @@ async function verify(f) {
         run("apt-get", [...opts, "update", "--error-on=any"], { stdio: ["ignore", "pipe", "pipe"] });
         const offered = /Candidate:\s*(\S+)/.exec(run("apt-cache", [...opts, "policy", "blap"]).toString())?.[1];
         if (offered !== version) throw new Error(`[${f.name}] apt offers blap ${offered}, expected ${version}`);
-        console.log(`[${f.name}] apt check passed: ${f.repoUrl} offers blap ${offered}`);
+        console.log(`[${f.name}] apt check passed: ${repoUrl(f)} offers blap ${offered}`);
     } finally {
         await rm(dir, { recursive: true, force: true });
     }

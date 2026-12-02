@@ -188,6 +188,24 @@ const config: Omit<Writable<Configuration>, "electronFuses"> & {
             "build/apt/blap-archive-keyring.gpg=/usr/share/keyrings/blap-archive-keyring.gpg",
         ],
     },
+    pacman: {
+        // Blap: electron-builder's default list names `http-parser`, which Arch removed, so
+        // pacman refused to install the package. These are the Arch names of the deb depends.
+        depends: [
+            "gtk3",
+            "libnotify",
+            "nss",
+            "libxss",
+            "libxtst",
+            "xdg-utils",
+            "at-spi2-core",
+            "util-linux-libs",
+            "libsecret",
+            "alsa-lib",
+            "mesa",
+        ],
+        fpm: ["--license", "AGPL-3.0-only", "--url", "https://blap.utn.lol"],
+    },
     flatpak: {
         // Freedesktop runtime + Electron base app installed locally at this version.
         runtimeVersion: "24.08",
