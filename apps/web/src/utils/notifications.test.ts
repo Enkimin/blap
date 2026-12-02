@@ -211,6 +211,20 @@ describe("notifications", () => {
                 expect(sendReadReceiptSpy).toHaveBeenCalled();
             });
 
+            it("is left alone, without an uncaught error, when the newest event cannot give an id", async () => {
+                // other code's tests hand in bare objects as events; a failure here must stay inside
+                vi.spyOn(room, "getLastLiveEvent").mockReturnValue({} as MatrixEvent);
+                const unhandled = vi.fn();
+                process.on("unhandledRejection", unhandled);
+
+                await clearRoomNotification(room, client).catch(() => {});
+                await new Promise((resolve) => setTimeout(resolve, 0));
+
+                process.off("unhandledRejection", unhandled);
+                expect(unhandled).not.toHaveBeenCalled();
+                expect(setRoomReadMarkersSpy).not.toHaveBeenCalled();
+            });
+
             it("is left alone in a room with no messages", async () => {
                 const emptyRoom = new Room("!empty:example.org", client, USER_ID);
 

@@ -92,10 +92,10 @@ export function localNotificationsAreSilenced(cli: MatrixClient): boolean {
  */
 /** Set the room's fully-read marker to an event the server knows about. Failures are logged, not thrown. */
 async function moveReadMarkerTo(room: Room, client: MatrixClient, event: MatrixEvent | undefined): Promise<void> {
-    const eventId = event?.getId();
-    // a message still being sent has no server-side id to point the marker at
-    if (!eventId || event?.status) return;
     try {
+        const eventId = event?.getId();
+        // a message still being sent has no server-side id to point the marker at
+        if (!eventId || event?.status) return;
         await client.setRoomReadMarkers(room.roomId, eventId);
     } catch (e) {
         logger.warn(`Could not move the read marker in ${room.roomId}`, e);
