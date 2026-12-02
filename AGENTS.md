@@ -4,6 +4,9 @@ Instructions for AI coding agents working in this repository. Humans should read
 [CONTRIBUTING.md](./CONTRIBUTING.md) and [code_style.md](./code_style.md) instead — this file summarises those and
 adds the things that are easy to get wrong here.
 
+**Read [CONTRIBUTING.md](./CONTRIBUTING.md) first.** It has Blap's rules for branches, pull requests, versions
+and builds, and they override anything below that disagrees.
+
 ## Repository layout
 
 A pnpm + nx monorepo (`element-web-monorepo`). Workspaces are `apps/*`, `packages/*`, `modules` and `modules/*`.
@@ -191,4 +194,6 @@ Keep comments short and relevant.
 
 ## Pull requests
 
-- Don't open PR. This should be done by the human, not the agent.
+- Blap: follow [CONTRIBUTING.md](./CONTRIBUTING.md). Work on a branch cut from `dev`, push it to Gitea
+  (git.utn.lol) and open the pull request into `dev` there, never on GitHub. Do not push to `dev` or
+  `main`, change version numbers, create tags or publish anything unless CONTRIBUTING.md says how.
