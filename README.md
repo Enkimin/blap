@@ -144,6 +144,8 @@ Blap checks GitHub for new releases about once an hour.
 - **Windows** updates itself in place. A "New update" prompt appears when a new version is out.
 - **Debian, Ubuntu, Mint** update through `apt upgrade`, **Arch** through `pacman -Syu` and
   **Flatpak** through `flatpak update`, once Blap's repository is set up (see [Download](#download)).
+  A Flatpak install from the repository can also update from the "New update" prompt: click
+  **Update** and Blap installs it and restarts.
 - **Other Linux installs** can't self-update, because the install is owned by the package manager
   or the flatpak sandbox. Blap notifies you instead, and you update with one command. See
   **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.

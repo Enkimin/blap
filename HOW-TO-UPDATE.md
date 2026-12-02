@@ -14,7 +14,9 @@ Blap is in the background) — its **Update** button opens this page. Then updat
 command for your format:
 
 ### Flatpak (Bazzite, etc.)
-If Blap came from its Flatpak repository, it updates with your other Flatpak apps:
+If Blap came from its Flatpak repository, click **Update** in Blap's "New update" prompt and it
+installs the new version and restarts (the first time, your desktop asks whether Blap may update
+itself). It also updates with your other Flatpak apps:
 ```
 flatpak update
 ```
