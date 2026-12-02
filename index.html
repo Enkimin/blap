@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blap</title>
+<meta name="description" content="Blap is a cozy, Discord-style client for Matrix, for desktop and Android.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="top-inner">
+<header class="hero">
+<img src="icon.png" alt="">
+<div>
+<h1>Blap</h1>
+<p class="lead">A cozy, Discord-style client for <a href="https://matrix.org">Matrix</a>.</p>
+</div>
+</header>
+<p class="pitch">Servers on the left, text and voice channels beside them, and calls that sit next to the
+chat. Blap is a visual fork of Element, so the Matrix protocol and end-to-end encryption underneath
+are the same code. It works with any Matrix homeserver.</p>
+<div class="buttons">
+<a class="button" href="#android">Get it on Android</a>
+<a class="button" href="#desktop">Get it on desktop</a>
+<a class="button quiet" href="https://github.com/Enkimin/blap#readme">What it does</a>
+</div>
+</div></div>
+<main>
+<h2 id="android">Android</h2>
+<div class="card pick">
+<h3>Obtainium <span class="tag">Recommended</span></h3>
+<p>Obtainium installs Blap straight from its releases and keeps it up to date for you. Install
+<a href="https://obtainium.imranr.dev">Obtainium</a>, then tap the badge on your phone to add Blap.</p>
+<a class="badge" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22lol.utn.blap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FEnkimin%2Fblap-android%22%2C%22author%22%3A%22Enkimin%22%2C%22name%22%3A%22Blap%22%7D"><img src="badge_obtainium.png" alt="Get it on Obtainium"></a>
+</div>
+<div class="card">
+<h3>Zapstore</h3>
+<p>Blap is listed on <a href="https://zapstore.dev/apps/lol.utn.blap">Zapstore</a>, the Nostr-based app
+store, signed by its developer. Updates arrive through the Zapstore app.</p>
+</div>
+<div class="card">
+<h3>APK</h3>
+<p>Download the APK from the <a href="https://github.com/Enkimin/blap-android/releases/latest">Android
+releases</a> and install it yourself. Blap tells you when a newer version is out.</p>
+</div>
+<h2 id="desktop">Desktop</h2>
+<div class="card">
+<h3>Windows</h3>
+<p>Run the installer from the <a href="https://github.com/Enkimin/blap/releases/latest">desktop
+releases</a>. Blap updates itself after that.</p>
+</div>
+<div class="card">
+<h3>Debian, Ubuntu, Mint</h3>
+<p>Blap has its own apt repository, so <code>apt upgrade</code> keeps it up to date. Installing the
+<code>.deb</code> from the <a href="https://github.com/Enkimin/blap/releases/latest">desktop releases</a>
+sets it up for you, or add it yourself:</p>
+<pre><code>sudo curl -fsSLo /usr/share/keyrings/blap-archive-keyring.gpg https://github.com/Enkimin/blap/releases/download/apt/blap-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/blap-archive-keyring.gpg] https://github.com/Enkimin/blap/releases/download apt/" | sudo tee /etc/apt/sources.list.d/blap.list
+sudo apt update &amp;&amp; sudo apt install blap</code></pre>
+</div>
+<div class="card">
+<h3>Arch</h3>
+<p>Blap has its own pacman repository, so <code>pacman -Syu</code> keeps it up to date:</p>
+<pre><code>curl -fsSLO https://github.com/Enkimin/blap/releases/download/pacman/blap-archive-keyring.asc
+sudo pacman-key --add blap-archive-keyring.asc
+sudo pacman-key --lsign-key BA2C25D116627C6542CE81551FE7D3200D56A827
+printf '\n[blap]\nServer = https://github.com/Enkimin/blap/releases/download/pacman\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy blap</code></pre>
+</div>
+<div class="card">
+<h3>Flatpak (Bazzite, Fedora, anything else)</h3>
+<p>Blap has its own Flatpak repository, so <code>flatpak update</code> keeps it up to date:</p>
+<pre><code>flatpak install --user https://blap.utn.lol/flatpak/blap.flatpakref</code></pre>
+<p>Already installed Blap from a <code>.flatpak</code> file? Move it onto the repository, keeping your data:</p>
+<pre><code>flatpak remote-add --user --if-not-exists blap https://blap.utn.lol/flatpak/blap.flatpakrepo
+flatpak install --user --reinstall blap lol.utn.blap</code></pre>
+</div>
+<div class="card">
+<h3>Portable</h3>
+<p>A <code>tar.gz</code> you unpack and run is on the
+<a href="https://github.com/Enkimin/blap/releases/latest">desktop releases</a>. Blap tells you when a
+newer version is out.</p>
+</div>
+<h2 id="test">Help test Blap</h2>
+<div class="card">
+<h3>Dev builds</h3>
+<p>Want changes as they land, and to help catch bugs before a release? Switch Blap to the dev
+channel and it offers you the test builds made between releases. You can switch back at any time.</p>
+<ul>
+<li><strong>Desktop</strong>: Settings → Help &amp; About → Updates to follow → Dev.</li>
+<li><strong>Android</strong>: Settings → Get dev builds.</li>
+</ul>
+<p>Found a problem? Open an issue for
+<a href="https://github.com/Enkimin/blap/issues">desktop</a> or
+<a href="https://github.com/Enkimin/blap-android/issues">Android</a> and say which build you are on.</p>
+</div>
+<h2>Free software</h2>
+<p>Blap is open source under the AGPL-3.0 licence. The code is on GitHub:
+<a href="https://github.com/Enkimin/blap">desktop</a>,
+<a href="https://github.com/Enkimin/blap-android">Android</a> and the
+<a href="https://github.com/Enkimin/blap-element-call">call interface</a>.</p>
+<footer>
+<a href="./">Blap</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Enkimin/blap">Source code</a>
+</footer>
+</main>
+</body>
+</html>
