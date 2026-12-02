@@ -28,7 +28,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { KEYRING_ASC, KEY_UID, gpg, makeForges, publishRepo, run } from "./repo-forges.mjs";
+import { KEYRING_ASC, KEY_UID, gpg, keyFingerprint, makeForges, publishRepo, run } from "./repo-forges.mjs";
 
 const TAG = "pacman";
 const REPO = "blap"; // the [blap] section name; pacman asks the server for "<name>.db"
@@ -156,9 +156,6 @@ async function buildRepo() {
     return packages;
 }
 
-const fingerprint = () =>
-    /^fpr:+([0-9A-F]{40}):/m.exec(gpg(distDir, ["--with-colons", "--fingerprint", KEY_UID]).toString())[1];
-
 const body = (
     f,
 ) => `Blap's pacman repository for Arch Linux and relatives. This is not an app release: the files here are what \`pacman\` reads.
@@ -168,7 +165,7 @@ Trust Blap's signing key, add the repository, install:
 \`\`\`
 curl -fsSLO ${repoUrl(f)}/${KEYRING_ASC}
 sudo pacman-key --add ${KEYRING_ASC}
-sudo pacman-key --lsign-key ${fingerprint()}
+sudo pacman-key --lsign-key ${keyFingerprint()}
 printf '\\n[${REPO}]\\nServer = ${repoUrl(f)}\\n' | sudo tee -a /etc/pacman.conf
 sudo pacman -Sy ${REPO}
 \`\`\`

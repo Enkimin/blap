@@ -19,6 +19,13 @@ export const run = (cmd, args, opts = {}) =>
 export const gpg = (cwd, args) =>
     run("gpg", ["--batch", "--yes", "--local-user", KEY_UID, ...args], { cwd, env: { ...process.env, GNUPGHOME } });
 
+/** The 40-character fingerprint of Blap's package-signing key. */
+export const keyFingerprint = () =>
+    /^fpr:+([0-9A-F]{40}):/m.exec(gpg(homedir(), ["--with-colons", "--fingerprint", KEY_UID]).toString())[1];
+
+/** Where the signing key lives, for tools that take a GnuPG home directory themselves. */
+export const gpgHome = GNUPGHOME;
+
 /** A forge that holds the repo. Tokens go to curl on stdin so they never show in `ps`. */
 function forge({ name, api, uploadUrl, assetPath, webBase, authHeader, multipart, createExtra }) {
     const curl = (args) =>

@@ -14,11 +14,19 @@ Blap is in the background) — its **Update** button opens this page. Then updat
 command for your format:
 
 ### Flatpak (Bazzite, etc.)
-Download the new `Blap-X.Y.Z-x86_64.flatpak` and:
+If Blap came from its Flatpak repository, it updates with your other Flatpak apps:
+```
+flatpak update
+```
+If you installed it from a `.flatpak` file, move it onto the repository once (your data is kept):
+```
+flatpak remote-add --user --if-not-exists blap https://blap.utn.lol/flatpak/blap.flatpakrepo
+flatpak install --user --reinstall blap lol.utn.blap
+```
+Or skip the repository, download the new `Blap-X.Y.Z-x86_64.flatpak` and:
 ```
 flatpak install --user Blap-X.Y.Z-x86_64.flatpak
 ```
-(installing the newer bundle upgrades the existing install)
 
 ### Debian / Ubuntu / Mint (`.deb`)
 If Blap's apt repository is set up, Blap updates with the rest of your system:

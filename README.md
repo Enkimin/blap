@@ -106,6 +106,24 @@ printf '\n[blap]\nServer = https://github.com/Enkimin/blap/releases/download/pac
 sudo pacman -Sy blap
 ```
 
+#### Flatpak (Bazzite, Fedora, anything else)
+
+Blap has its own Flatpak repository, so `flatpak update` keeps it up to date:
+
+```
+flatpak install --user https://blap.utn.lol/flatpak/blap.flatpakref
+```
+
+If you installed Blap from a `.flatpak` file before, move that install onto the repository (your
+data is kept):
+
+```
+flatpak remote-add --user --if-not-exists blap https://blap.utn.lol/flatpak/blap.flatpakrepo
+flatpak install --user --reinstall blap lol.utn.blap
+```
+
+#### Arch package file
+
 The standalone `.pacman` file of 1.2.3 and older does not install on current Arch (it asks for a
 package Arch has removed). Use the repository, or the file from 1.2.4 on.
 
@@ -124,8 +142,8 @@ Or download the APK directly from the
 Blap checks GitHub for new releases about once an hour.
 
 - **Windows** updates itself in place. A "New update" prompt appears when a new version is out.
-- **Debian, Ubuntu, Mint** update through `apt upgrade`, and **Arch** through `pacman -Syu`, once
-  Blap's repository is set up (see [Download](#download)).
+- **Debian, Ubuntu, Mint** update through `apt upgrade`, **Arch** through `pacman -Syu` and
+  **Flatpak** through `flatpak update`, once Blap's repository is set up (see [Download](#download)).
 - **Other Linux installs** can't self-update, because the install is owned by the package manager
   or the flatpak sandbox. Blap notifies you instead, and you update with one command. See
   **[HOW-TO-UPDATE.md](./HOW-TO-UPDATE.md)**.
