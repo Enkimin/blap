@@ -41,4 +41,10 @@ describe("RoomListHeaderView", () => {
         collapseButton.click();
         expect(CollapseSections.args?.collapseOrExpandSections).toHaveBeenCalled();
     });
+
+    it("should bind the collapse panel action", () => {
+        const { getByRole } = render(<Default />);
+        getByRole("button", { name: "Collapse channel list" }).click();
+        expect(Default.args?.collapsePanel).toHaveBeenCalled();
+    });
 });

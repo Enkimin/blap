@@ -19,6 +19,8 @@ import SettingsStore from "../../settings/SettingsStore";
 import { SettingLevel } from "../../settings/SettingLevel";
 import { CallStore, CallStoreEvent } from "../../stores/CallStore";
 import { type Call } from "../../models/Call";
+import defaultDispatcher from "../../dispatcher/dispatcher";
+import { Action } from "../../dispatcher/actions";
 
 /** The pointer handlers only read where the pointer is, so that is all a test has to give them. */
 const pointerAt = (x: number, y: number) => ({ clientX: x, clientY: y }) as PointerEvent;
@@ -188,6 +190,16 @@ describe("LeftPanelResizerViewModel", () => {
 
         vm.onLeftPanelResized(50);
         expect(mockHandle.resize).not.toHaveBeenCalled();
+    });
+
+    it("should collapse the panel when asked to", () => {
+        const vm = tearDownAfterTest(new ResizerViewModel());
+        const mockHandle = { collapse: vi.fn() } as unknown as PanelImperativeHandle;
+        vm.setPanelHandle(mockHandle);
+
+        defaultDispatcher.fire(Action.CollapseLeftPanel, true);
+        expect(mockHandle.collapse).toHaveBeenCalledOnce();
+        expect(SettingsStore.getValue("RoomList.isPanelCollapsed")).toBe(true);
     });
 
     it("should leave the panel alone when a call is joined or left", () => {

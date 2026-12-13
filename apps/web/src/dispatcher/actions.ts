@@ -411,6 +411,11 @@ export enum Action {
     UserActivity = "user_activity",
 
     /**
+     * Fired to request collapsing the left panel, which holds the room list.
+     */
+    CollapseLeftPanel = "collapse_left_panel",
+
+    /**
      * Fired to request collapsing all room list sections.
      */
     RoomListCollapseAllSections = "room_list_collapse_all_sections",

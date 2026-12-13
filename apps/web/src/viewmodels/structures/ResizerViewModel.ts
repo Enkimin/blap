@@ -20,6 +20,9 @@ import { type PointerEvent } from "react";
 import SettingsStore from "../../settings/SettingsStore";
 import { SettingLevel } from "../../settings/SettingLevel";
 import { AutoCollapse } from "./auto-collapse/AutoCollapse";
+import defaultDispatcher from "../../dispatcher/dispatcher";
+import { Action } from "../../dispatcher/actions";
+import { type ActionPayload } from "../../dispatcher/payloads";
 
 function getInitialState(): ResizerViewSnapshot {
     const shouldStartCollapsed =
@@ -74,6 +77,8 @@ export class ResizerViewModel
                 this.snapshot.merge({ isCollapsed: true });
             }),
         );
+        const dispatcherRef = defaultDispatcher.register(this.onDispatch);
+        this.disposables.track(() => defaultDispatcher.unregister(dispatcherRef));
         this.disposables.track(() => this.onLeftPanelResize.cancel());
     }
 
@@ -119,6 +124,15 @@ export class ResizerViewModel
             this.panelHandle.resize(`${lastSize ?? 100}%`);
             this.autoCollapse.onLeftPanelResized();
         }
+    };
+
+    private onDispatch = (payload: ActionPayload): void => {
+        if (payload.action !== Action.CollapseLeftPanel || !this.panelHandle) return;
+        this.panelHandle.collapse();
+        // The user asked for this, so widening the window must not undo it.
+        this.autoCollapse.onLeftPanelResized();
+        // Saved here because onLeftPanelResized ignores changes made just after the window is resized.
+        void SettingsStore.setValue("RoomList.isPanelCollapsed", null, SettingLevel.DEVICE, true);
     };
 
     public onDoubleClick = (): void => {

@@ -244,6 +244,10 @@ export class RoomListHeaderViewModel
         PosthogTrackers.trackCollapseOrExpandSection(kind, "RoomListHeader");
     };
 
+    public collapsePanel = (): void => {
+        defaultDispatcher.fire(Action.CollapseLeftPanel);
+    };
+
     private readonly onDispatch = (payload: { action: string }): void => {
         if (payload.action === Action.RoomListSectionsCollapseStateChanged) {
             const { collapseSections } = payload as RoomListSectionsCollapseStateChangedPayload;

@@ -27,6 +27,8 @@ It works with any Matrix homeserver. No homeserver is hardcoded.
   within reach while you browse other rooms.
 - **Screen-share-first calls**: when someone shares their screen, the share takes the main
   view and cameras move to a strip.
+- **A channel list that stays put**: joining a call no longer hides it. The button at the top of the
+  list collapses it when you want the room, and the bar left at the edge brings it back.
 - **Threads in the channel list**: threads with unread messages nest under their channel, and
   a thread can be opened as a full page in the main pane instead of the sidebar.
 - **Themes**: 12 built-in skins, six dark and six light, two of them monospace.
