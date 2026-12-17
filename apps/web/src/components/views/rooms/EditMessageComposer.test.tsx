@@ -36,6 +36,7 @@ import { ScopedRoomContextProvider } from "../../../contexts/ScopedRoomContext.t
 import type { RoomContextType } from "../../../contexts/RoomContext.ts";
 import { SDKContext } from "../../../contexts/SDKContext.ts";
 import { SDKContextClass } from "../../../contexts/SDKContextClass.ts";
+import Modal from "../../../Modal";
 
 describe("<EditMessageComposer/>", () => {
     const userId = "@alice:server.org";
@@ -292,6 +293,116 @@ describe("<EditMessageComposer/>", () => {
                 },
                 "m.mentions": {},
             });
+        });
+    });
+
+    describe("media captions", () => {
+        const mkImage = (content: object) =>
+            mkEvent({
+                type: "m.room.message",
+                user: userId,
+                room: roomId,
+                content: { msgtype: "m.image", url: "mxc://server/cat", info: { mimetype: "image/png" }, ...content },
+                event: true,
+            });
+        const captionedImage = mkImage({ body: "old caption", filename: "cat.png" });
+        const plainImage = mkImage({ body: "cat.png" });
+
+        const modelWith = async (text: string): Promise<EditorModel> => {
+            const model = new EditorModel([], createPartCreator());
+            await model.update(text, "insertText", new DocumentOffset(text.length, true));
+            return model;
+        };
+
+        it("createEditContent keeps the media and replaces only the caption", async () => {
+            const content = createEditContent(await modelWith("new caption"), captionedImage);
+
+            expect(content).toEqual({
+                "msgtype": "m.text",
+                "body": "* new caption",
+                "m.new_content": {
+                    "msgtype": "m.image",
+                    "body": "new caption",
+                    "filename": "cat.png",
+                    "url": "mxc://server/cat",
+                    "info": { mimetype: "image/png" },
+                    "m.mentions": {},
+                },
+                "m.relates_to": { event_id: captionedImage.getId(), rel_type: "m.replace" },
+                "m.mentions": {},
+            });
+        });
+
+        it("createEditContent keeps the encrypted file", async () => {
+            const file = { url: "mxc://server/enc", iv: "iv", v: "v2", hashes: {}, key: {} };
+            const encrypted = mkImage({ body: "old", filename: "cat.png", file, url: undefined });
+            const newContent = createEditContent(await modelWith("new"), encrypted)["m.new_content"];
+            expect(newContent).toMatchObject({ msgtype: "m.image", body: "new", filename: "cat.png", file });
+        });
+
+        it("createEditContent formats a markdown caption", async () => {
+            const content = createEditContent(await modelWith("so *cute*"), captionedImage);
+            expect(content["m.new_content"]).toMatchObject({
+                msgtype: "m.image",
+                body: "so *cute*",
+                format: "org.matrix.custom.html",
+                formatted_body: "so <em>cute</em>",
+                filename: "cat.png",
+            });
+        });
+
+        it("createEditContent adds a caption to media without one", async () => {
+            const content = createEditContent(await modelWith("a caption"), plainImage);
+            expect(content["m.new_content"]).toMatchObject({
+                msgtype: "m.image",
+                body: "a caption",
+                filename: "cat.png",
+                url: "mxc://server/cat",
+            });
+        });
+
+        it("createEditContent removes the caption when the text is empty", async () => {
+            const content = createEditContent(new EditorModel([], createPartCreator()), captionedImage);
+            expect(content.body).toBe("* cat.png");
+            expect(content["m.new_content"]).toMatchObject({
+                msgtype: "m.image",
+                body: "cat.png",
+                filename: "cat.png",
+            });
+            expect(content["m.new_content"]).not.toHaveProperty("formatted_body");
+        });
+
+        it("starts with an empty editor when adding a caption", () => {
+            getComponent(new EditorStateTransfer(plainImage));
+            expect(screen.getByRole("textbox").textContent).toBe("");
+        });
+
+        it("starts with the caption when editing one", () => {
+            getComponent(new EditorStateTransfer(captionedImage));
+            expect(screen.getByRole("textbox").textContent).toBe("old caption");
+        });
+
+        it("removes the caption instead of offering to delete the media when saved empty", async () => {
+            const createDialog = vi.spyOn(Modal, "createDialog");
+            getComponent(new EditorStateTransfer(captionedImage));
+            await userEvent.clear(screen.getByRole("textbox"));
+            fireEvent.click(screen.getByText("Save"));
+
+            await waitFor(() => expect(mockClient.sendMessage).toHaveBeenCalled());
+            const sent = mockClient.sendMessage.mock.calls[0][2] as ReplacementEvent<RoomMessageEventContent>;
+            expect(sent["m.new_content"]).toMatchObject({ msgtype: "m.image", body: "cat.png", filename: "cat.png" });
+            expect(createDialog).not.toHaveBeenCalled();
+        });
+
+        it("sends nothing when an added caption is left empty", async () => {
+            const createDialog = vi.spyOn(Modal, "createDialog");
+            getComponent(new EditorStateTransfer(plainImage));
+            await editText("x");
+            await userEvent.clear(screen.getByRole("textbox"));
+            fireEvent.click(screen.getByText("Save"));
+
+            expect(mockClient.sendMessage).not.toHaveBeenCalled();
+            expect(createDialog).not.toHaveBeenCalled();
         });
     });
 

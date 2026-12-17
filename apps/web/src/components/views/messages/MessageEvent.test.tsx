@@ -22,6 +22,7 @@ import MessageEvent from "./MessageEvent";
 import { RoomPermalinkCreator } from "../../../utils/permalinks/Permalinks";
 import MatrixClientContext from "../../../contexts/MatrixClientContext";
 import { Mjolnir } from "../../../mjolnir/Mjolnir";
+import EditorStateTransfer from "../../../utils/EditorStateTransfer";
 
 vi.mock("./MBodyFactory", () => ({
     __esModule: true,
@@ -221,6 +222,38 @@ describe("MessageEvent", () => {
             mockMedia();
             expect(result.container.querySelector("video")).not.toBeNull();
             result.getByTestId("textual-body");
+        });
+
+        it("should render the caption slot for an image without a caption only while it is edited", () => {
+            event = mkEvent({
+                event: true,
+                type: EventType.RoomMessage,
+                user: client.getUserId()!,
+                room: room.roomId,
+                content: {
+                    body: "image.webp",
+                    msgtype: MsgType.Image,
+                    info: { w: 40, h: 50, mimetype: "image/webp" },
+                    url: "mxc://server/image",
+                },
+            });
+            result = renderMessageEvent();
+            expect(result.getByTestId("image-body")).toBeVisible();
+            expect(result.queryByTestId("textual-body")).toBeNull();
+            result.unmount();
+
+            // The editor ("add caption") is rendered by the textual body under the image.
+            result = render(
+                <MatrixClientContext.Provider value={client}>
+                    <MessageEvent
+                        mxEvent={event}
+                        permalinkCreator={new RoomPermalinkCreator(room)}
+                        editState={new EditorStateTransfer(event)}
+                    />
+                </MatrixClientContext.Provider>,
+            );
+            expect(result.getByTestId("image-body")).toBeVisible();
+            expect(result.getByTestId("textual-body")).toBeVisible();
         });
 
         it("should render a TextualBody and a FileBody for non-video mimetype", () => {

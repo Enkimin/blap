@@ -31,6 +31,7 @@ import { launchPollEditor } from "../components/views/messages/MPollBody";
 import { Action } from "../dispatcher/actions";
 import { type ViewRoomPayload } from "../dispatcher/payloads/ViewRoomPayload";
 import { ModuleApi } from "../modules/Api";
+import { getMediaCaption, isCaptionableMedia } from "./MediaCaptionEdit";
 
 /**
  * Returns whether an event should allow actions like reply, reactions, edit, etc.
@@ -87,7 +88,9 @@ export function canEditContent(matrixClient: MatrixClient, mxEvent: MatrixEvent)
     const { msgtype, body } = mxEvent.getOriginalContent();
     return (
         M_POLL_START.matches(mxEvent.getType()) ||
-        ((msgtype === MsgType.Text || msgtype === MsgType.Emote) && !!body && typeof body === "string")
+        ((msgtype === MsgType.Text || msgtype === MsgType.Emote) && !!body && typeof body === "string") ||
+        // Blap: own media messages can have their caption edited, added or removed.
+        isCaptionableMedia(mxEvent)
     );
 }
 
@@ -98,7 +101,10 @@ export function canEditOwnEvent(matrixClient: MatrixClient, mxEvent: MatrixEvent
     // edit other people's messages as well but we don't
     // want findEditableEvent to return other people's events
     // hence this method.
-    return canEditContent(matrixClient, mxEvent);
+    if (!canEditContent(matrixClient, mxEvent)) return false;
+    // Blap: stepping through messages with the arrow keys edits existing text only —
+    // it should not open an empty "add caption" editor on every captionless upload.
+    return !isCaptionableMedia(mxEvent) || getMediaCaption(mxEvent) !== undefined;
 }
 
 const MAX_JUMP_DISTANCE = 100;

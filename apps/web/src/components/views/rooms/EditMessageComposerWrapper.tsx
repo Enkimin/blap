@@ -20,6 +20,7 @@ import { type RoomMessageEventContent } from "../../../../@types/url-preview";
 import { attachUrlPreviews } from "../../../utils/messages";
 import { linksIn } from "../../../utils/UrlUtils";
 import { ModuleApi } from "../../../modules/Api";
+import { isCaptionableMedia } from "../../../utils/MediaCaptionEdit";
 
 interface IEditMessageComposerProps extends MatrixClientProps {
     showUrlPreview: boolean;
@@ -71,7 +72,13 @@ export function EditMessageComposerWrapper(props: IEditMessageComposerProps): JS
     );
 
     const isWysiwygComposerEnabled = useSettingValue("feature_wysiwyg_composer");
-    const editor = isWysiwygComposerEnabled ? (
+    // Blap: captions of media messages are always edited with the plain composer — it is
+    // the one that keeps the media content intact — and never get URL previews (a file
+    // name such as "notes.zip" would otherwise be read as a link).
+    const isCaptionEdit = isCaptionableMedia(props.editState.getEvent());
+    const editor = isCaptionEdit ? (
+        <EditMessageComposer editState={props.editState} className={props.className} />
+    ) : isWysiwygComposerEnabled ? (
         <EditWysiwygComposer
             updateUrlPreviews={onWysiwygChange}
             attachBundles={attachBundles}

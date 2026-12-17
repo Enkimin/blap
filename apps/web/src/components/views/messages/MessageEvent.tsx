@@ -45,6 +45,7 @@ import {
     renderMBody,
 } from "./MBodyFactory";
 import { TextualBodyFactory } from "./TextualBodyFactory";
+import { isCaptionableMedia } from "../../../utils/MediaCaptionEdit";
 
 // onMessageAllowed is handled internally
 interface IProps extends Omit<IBodyProps, "onMessageAllowed" | "mediaEventHelper"> {
@@ -330,7 +331,10 @@ export default class MessageEvent extends React.Component<IProps> implements IMe
             inhibitInteraction: this.props.inhibitInteraction,
             id: this.props.id,
         };
-        if (hasCaption) {
+        // Blap: while editing, media without a caption also gets the caption slot, so the
+        // editor ("add caption") renders under the media.
+        const isAddingCaption = !!this.props.editState && isCaptionableMedia(this.props.mxEvent);
+        if (hasCaption || isAddingCaption) {
             return <CaptionBody {...bodyProps} WrappedBodyType={BodyType} />;
         }
 

@@ -615,6 +615,44 @@ describe("MessageContextMenu", () => {
             expect(editButton).toBeTruthy();
         });
 
+        it("labels the edit button for media captions and offers to remove a caption", () => {
+            vi.mocked(canEditContent).mockReturnValue(true);
+            const client = MatrixClientPeg.safeGet();
+            const mxEvent = new MatrixEvent({
+                type: EventType.RoomMessage,
+                event_id: "$image",
+                room_id: roomId,
+                content: { msgtype: "m.image", body: "a caption", filename: "cat.png", url: "mxc://server/cat" },
+            });
+
+            createRightClickMenu(mxEvent);
+            expect(document.querySelector('li[aria-label="Edit caption"]')).toBeTruthy();
+            expect(document.querySelector('li[aria-label="Edit"]')).toBeFalsy();
+
+            fireEvent.click(document.querySelector('li[aria-label="Remove caption"]')!);
+            expect(client.sendMessage).toHaveBeenCalledWith(
+                roomId,
+                null,
+                expect.objectContaining({
+                    "m.new_content": {
+                        msgtype: "m.image",
+                        body: "cat.png",
+                        filename: "cat.png",
+                        url: "mxc://server/cat",
+                    },
+                    "m.relates_to": { rel_type: "m.replace", event_id: "$image" },
+                }),
+            );
+        });
+
+        it("offers to add a caption to media without one", () => {
+            vi.mocked(canEditContent).mockReturnValue(true);
+            createRightClickMenuWithContent({ msgtype: "m.image", body: "cat.png", url: "mxc://server/cat" });
+
+            expect(document.querySelector('li[aria-label="Add caption"]')).toBeTruthy();
+            expect(document.querySelector('li[aria-label="Remove caption"]')).toBeFalsy();
+        });
+
         it("does not show edit button when we cannot edit", () => {
             const eventContent = createMessageEventContent("hello");
             vi.mocked(canEditContent).mockReturnValue(false);

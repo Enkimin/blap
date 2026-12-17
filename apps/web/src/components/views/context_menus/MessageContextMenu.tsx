@@ -41,6 +41,7 @@ import {
     ShareIcon,
     CopyIcon,
     TreeIcon,
+    CloseIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { copyPlainTextToClipboard } from "@element-hq/element-web-shared-utils";
 
@@ -76,6 +77,7 @@ import { type ShowThreadPayload } from "../../../dispatcher/payloads/ShowThreadP
 import { CardContext } from "../right_panel/context";
 import PinningUtils from "../../../utils/PinningUtils";
 import PosthogTrackers from "../../../PosthogTrackers.ts";
+import { createCaptionEditContent, getMediaCaption, isCaptionableMedia } from "../../../utils/MediaCaptionEdit";
 
 interface IReplyInThreadButton {
     mxEvent: MatrixEvent;
@@ -345,6 +347,17 @@ export default class MessageContextMenu extends React.Component<IProps, IState> 
             this.context.timelineRenderingType,
             this.props.getRelationsForEvent,
         );
+        this.closeMenu();
+    };
+
+    // Blap: drop the caption of a media message, keeping the media.
+    private onBlapRemoveCaptionClick = (): void => {
+        const { mxEvent } = this.props;
+        const roomId = mxEvent.getRoomId();
+        if (roomId) {
+            const content = createCaptionEditContent(mxEvent, "");
+            void MatrixClientPeg.safeGet().sendMessage(roomId, mxEvent.threadRootId || null, content);
+        }
         this.closeMenu();
     };
 
@@ -634,10 +647,26 @@ export default class MessageContextMenu extends React.Component<IProps, IState> 
         }
 
         let editButton: JSX.Element | undefined;
+        let removeCaptionButton: JSX.Element | undefined;
         if (rightClick && canEditContent(cli, mxEvent)) {
-            editButton = (
-                <IconizedContextMenuOption icon={<EditIcon />} label={_t("action|edit")} onClick={this.onEditClick} />
-            );
+            // Blap: on media the edit is of its caption.
+            const isMedia = isCaptionableMedia(mxEvent);
+            const hasCaption = isMedia && getMediaCaption(mxEvent) !== undefined;
+            const editLabel = !isMedia
+                ? _t("action|edit")
+                : hasCaption
+                  ? _t("action|blap_edit_caption")
+                  : _t("action|blap_add_caption");
+            editButton = <IconizedContextMenuOption icon={<EditIcon />} label={editLabel} onClick={this.onEditClick} />;
+            if (hasCaption) {
+                removeCaptionButton = (
+                    <IconizedContextMenuOption
+                        icon={<CloseIcon />}
+                        label={_t("action|blap_remove_caption")}
+                        onClick={this.onBlapRemoveCaptionClick}
+                    />
+                );
+            }
         }
 
         let replyButton: JSX.Element | undefined;
@@ -716,6 +745,7 @@ export default class MessageContextMenu extends React.Component<IProps, IState> 
                     {replyButton}
                     {replyInThreadButton}
                     {editButton}
+                    {removeCaptionButton}
                     {pinButton}
                 </IconizedContextMenuOptionList>
             );

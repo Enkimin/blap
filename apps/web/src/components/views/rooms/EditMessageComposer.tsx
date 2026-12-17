@@ -47,6 +47,36 @@ import { attachMentions, attachRelation } from "../../../utils/messages";
 import { applyBlapSpoilerSyntax } from "../../../utils/BlapSpoilerSyntax";
 import { filterBoolean } from "../../../utils/arrays";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
+import { createCaptionEditContent, getMediaCaption, isCaptionableMedia } from "../../../utils/MediaCaptionEdit";
+
+/**
+ * Blap: build the edit for a media message's caption. Only the caption text changes;
+ * the media (url or encrypted file, info, filename, custom keys) is carried over.
+ * An empty caption removes the caption.
+ */
+function createCaptionEdit(
+    model: EditorModel,
+    editedEvent: MatrixEvent,
+    replyToEvent?: MatrixEvent,
+): RoomMessageEventContent {
+    const text = textSerialize(model);
+    // Only whitespace counts as no caption.
+    const caption = text.trim() ? text : "";
+    const textContent: { body: string; format?: string; formatted_body?: string } = { body: caption };
+    const formattedBody = caption
+        ? htmlSerializeIfNeeded(model, { useMarkdown: SettingsStore.getValue("MessageComposerInput.useMarkdown") })
+        : undefined;
+    if (formattedBody) {
+        textContent.format = "org.matrix.custom.html";
+        textContent.formatted_body = formattedBody;
+    }
+    // Discord-style ||spoiler|| syntax in the caption
+    if (caption) applyBlapSpoilerSyntax(textContent);
+
+    const contentBody = createCaptionEditContent(editedEvent, caption, textContent.formatted_body);
+    attachMentions(editedEvent.sender!.userId, contentBody, model, replyToEvent, editedEvent.getContent());
+    return contentBody;
+}
 
 // exported for tests
 export function createEditContent(
@@ -54,6 +84,8 @@ export function createEditContent(
     editedEvent: MatrixEvent,
     replyToEvent?: MatrixEvent,
 ): RoomMessageEventContent {
+    if (isCaptionableMedia(editedEvent)) return createCaptionEdit(model, editedEvent, replyToEvent);
+
     const isEmote = containsEmote(model);
     if (isEmote) {
         model = stripEmoteCommand(model);
@@ -318,6 +350,8 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
 
         let shouldSend = true;
 
+        // Blap: a media message keeps its file name as body, so clearing its caption never
+        // reaches this — it just removes the caption instead of offering to delete the media.
         if (newContent?.body === "") {
             this.cancelPreviousPendingEdit();
             createRedactEventDialog({
@@ -333,7 +367,8 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
         // either text content or list of URL previews modified counts
         if (this.isContentModified(newContent) || this.props.isUrlPreviewsModified) {
             const roomId = editedEvent.getRoomId()!;
-            if (!containsEmote(this.model) && isSlashCommand(this.model)) {
+            // Blap: a caption is never a command — running one would replace the media content.
+            if (!isCaptionableMedia(editedEvent) && !containsEmote(this.model) && isSlashCommand(this.model)) {
                 const [cmd, args, commandText] = getSlashCommand(roomId, this.model);
                 if (cmd) {
                     const threadId = editedEvent?.getThread()?.id || null;
@@ -434,11 +469,16 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
         } else {
             // otherwise, either restore serialized parts from localStorage or parse the body of the event
             const restoredParts = this.restoreStoredEditorState(partCreator);
+            const event = editState.getEvent();
+            // Blap: media without a caption has its file name as body — "add caption" starts empty.
+            const startsEmpty = isCaptionableMedia(event) && getMediaCaption(event) === undefined;
             parts =
                 restoredParts ||
-                parseEvent(editState.getEvent(), partCreator, {
-                    shouldEscape: SettingsStore.getValue("MessageComposerInput.useMarkdown"),
-                });
+                (startsEmpty
+                    ? []
+                    : parseEvent(event, partCreator, {
+                          shouldEscape: SettingsStore.getValue("MessageComposerInput.useMarkdown"),
+                      }));
             isRestored = !!restoredParts;
         }
         this.model = new EditorModel(parts, partCreator);

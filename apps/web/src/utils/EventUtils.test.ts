@@ -249,6 +249,46 @@ describe("EventUtils", () => {
                 expect(canEditOwnEvent(mockClient, event)).toBe(true);
             });
         });
+
+        describe("media captions", () => {
+            const mkMedia = (content: object, sender = userId, type: string = EventType.RoomMessage): MatrixEvent =>
+                new MatrixEvent({ type, sender, content });
+            const url = "mxc://server/media";
+
+            it.each([MsgType.Image, MsgType.Video, MsgType.Audio, MsgType.File])(
+                "canEditContent() returns true for own %s with and without a caption",
+                (msgtype) => {
+                    const captioned = mkMedia({ msgtype, body: "caption", filename: "file.bin", url });
+                    const plain = mkMedia({ msgtype, body: "file.bin", url });
+                    expect(canEditContent(mockClient, captioned)).toBe(true);
+                    expect(canEditContent(mockClient, plain)).toBe(true);
+                },
+            );
+
+            it("canEditContent() returns false for someone else's media", () => {
+                const event = mkMedia({ msgtype: MsgType.Image, body: "c", filename: "a.png", url }, "@bob:server");
+                expect(canEditContent(mockClient, event)).toBe(false);
+            });
+
+            it("canEditContent() returns false for stickers and voice messages", () => {
+                const sticker = mkMedia({ body: "sticker", url }, userId, EventType.Sticker);
+                const voice = mkMedia({
+                    "msgtype": MsgType.Audio,
+                    "body": "Voice message.ogg",
+                    url,
+                    "org.matrix.msc3245.voice": {},
+                });
+                expect(canEditContent(mockClient, sticker)).toBe(false);
+                expect(canEditContent(mockClient, voice)).toBe(false);
+            });
+
+            it("canEditOwnEvent() only picks media that already has a caption", () => {
+                const captioned = mkMedia({ msgtype: MsgType.Image, body: "caption", filename: "a.png", url });
+                const plain = mkMedia({ msgtype: MsgType.Image, body: "a.png", url });
+                expect(canEditOwnEvent(mockClient, captioned)).toBe(true);
+                expect(canEditOwnEvent(mockClient, plain)).toBe(false);
+            });
+        });
     });
 
     describe("isVoiceMessage()", () => {
