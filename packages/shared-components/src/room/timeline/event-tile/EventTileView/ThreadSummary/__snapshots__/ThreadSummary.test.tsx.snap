@@ -25,6 +25,7 @@ exports[`ThreadSummaryView > renders a decryption failure preview 1`] = `
     </div>
     <span
       class="ThreadSummary-module_repliesAmount"
+      data-part="replies"
     >
       3 replies
     </span>
@@ -40,16 +41,19 @@ exports[`ThreadSummaryView > renders a decryption failure preview 1`] = `
     </span>
     <div
       class="ThreadSummary-module_sender"
+      data-part="sender"
     >
       Alice
     </div>
     <span
       class="ThreadSummary-module_content"
+      data-part="preview"
     >
       Unable to decrypt message
     </span>
     <div
       class="ThreadSummary-module_chevron"
+      data-part="chevron"
     >
       <svg
         fill="currentColor"
@@ -93,6 +97,7 @@ exports[`ThreadSummaryView > renders a notification indicator 1`] = `
     </div>
     <span
       class="ThreadSummary-module_repliesAmount"
+      data-part="replies"
     >
       3 replies
     </span>
@@ -108,16 +113,19 @@ exports[`ThreadSummaryView > renders a notification indicator 1`] = `
     </span>
     <div
       class="ThreadSummary-module_sender"
+      data-part="sender"
     >
       Alice
     </div>
     <span
       class="ThreadSummary-module_content"
+      data-part="preview"
     >
       Can you review the draft?
     </span>
     <div
       class="ThreadSummary-module_chevron"
+      data-part="chevron"
     >
       <svg
         fill="currentColor"
@@ -160,6 +168,7 @@ exports[`ThreadSummaryView > renders the default thread summary 1`] = `
     </div>
     <span
       class="ThreadSummary-module_repliesAmount"
+      data-part="replies"
     >
       3 replies
     </span>
@@ -175,16 +184,19 @@ exports[`ThreadSummaryView > renders the default thread summary 1`] = `
     </span>
     <div
       class="ThreadSummary-module_sender"
+      data-part="sender"
     >
       Alice
     </div>
     <span
       class="ThreadSummary-module_content"
+      data-part="preview"
     >
       Can you review the draft?
     </span>
     <div
       class="ThreadSummary-module_chevron"
+      data-part="chevron"
     >
       <svg
         fill="currentColor"
@@ -227,6 +239,7 @@ exports[`ThreadSummaryView > renders the narrow thread summary 1`] = `
     </div>
     <span
       class="ThreadSummary-module_repliesAmount"
+      data-part="replies"
     >
       3
     </span>
@@ -242,11 +255,13 @@ exports[`ThreadSummaryView > renders the narrow thread summary 1`] = `
     </span>
     <span
       class="ThreadSummary-module_content"
+      data-part="preview"
     >
       Can you review the draft?
     </span>
     <div
       class="ThreadSummary-module_chevron"
+      data-part="chevron"
     >
       <svg
         fill="currentColor"

@@ -129,7 +129,12 @@ export function ThreadMessagePreviewView({ vm }: Readonly<ThreadMessagePreviewVi
         return <></>;
     }
 
-    const content = <span className={styles.content}>{previewContent}</span>;
+    // Blap: data-part attributes are stable hooks for the reskin stylesheet (module class names are hashed).
+    const content = (
+        <span className={styles.content} data-part="preview">
+            {previewContent}
+        </span>
+    );
     const avatarClassName = avatar?.className ? `${styles.avatar} ${avatar.className}` : styles.avatar;
 
     return (
@@ -146,7 +151,11 @@ export function ThreadMessagePreviewView({ vm }: Readonly<ThreadMessagePreviewVi
                     className={avatarClassName}
                 />
             )}
-            {showDisplayName && senderName && <div className={styles.sender}>{senderName}</div>}
+            {showDisplayName && senderName && (
+                <div className={styles.sender} data-part="sender">
+                    {senderName}
+                </div>
+            )}
             {previewTooltip ? <Tooltip description={previewTooltip}>{content}</Tooltip> : content}
         </>
     );
@@ -174,9 +183,11 @@ export function ThreadSummaryView({
             <IndicatorIcon size="24px" indicator={notificationIndicator} className={styles.threadIcon}>
                 <ThreadsSolidIcon />
             </IndicatorIcon>
-            <span className={styles.repliesAmount}>{replyCountLabel}</span>
+            <span className={styles.repliesAmount} data-part="replies">
+                {replyCountLabel}
+            </span>
             <ThreadMessagePreviewView vm={previewVm} />
-            <div className={styles.chevron}>
+            <div className={styles.chevron} data-part="chevron">
                 <ChevronRightIcon />
             </div>
         </button>

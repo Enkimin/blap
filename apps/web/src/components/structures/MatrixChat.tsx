@@ -929,7 +929,14 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
                 // opening centered — a sidebar copy next to the focused view is the
                 // confusing case, and the back bar still returns to the channel.
                 if (rootEvent.getRoomId() && rootEvent.getRoomId() === getBlapCenteredRoomId()) {
-                    dis.dispatch({ action: "blap_center_thread", event: rootEvent });
+                    dis.dispatch({
+                        action: "blap_center_thread",
+                        event: rootEvent,
+                        // Keep the linked reply so the page view scrolls to and highlights it.
+                        initialEvent,
+                        highlighted,
+                        scrollIntoView,
+                    });
                     break;
                 }
 

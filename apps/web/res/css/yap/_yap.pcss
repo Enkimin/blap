@@ -383,6 +383,16 @@
         color: var(--yap-text-primary);
         font-weight: 600;
     }
+    /* Blap: a muted channel or chat is dimmed, unless it is the one open or hovered */
+    .mx_YapRoomRow_muted:not(.mx_YapRoomRow_active):not(:hover) {
+        opacity: 0.45;
+    }
+    .mx_YapRoomRow_muted .mx_YapRoomRow_name {
+        font-weight: 500;
+    }
+    .mx_YapRoomRow_muted:not(.mx_YapRoomRow_active) .mx_YapRoomRow_name {
+        color: var(--yap-text-faint);
+    }
     .mx_YapRoomRow_glyph {
         font-size: 20px;
         color: var(--yap-text-faint);
@@ -454,6 +464,10 @@
     }
     .mx_YapRoomRow[draggable="true"]:active {
         cursor: grabbing;
+    }
+    /* Blap: dragging from an avatar must drag the row, not the picture */
+    .mx_YapRoomList img {
+        -webkit-user-drag: none;
     }
     /* drop-line indicator: shows where the dragged room will land */
     .mx_YapRoomRow_dropBefore {
@@ -531,11 +545,13 @@
     .mx_YapThreadRow .mx_YapRoomRow_name {
         font-weight: 500;
     }
+    /* Blap: a thread with unread replies, and the thread that is open */
+    .mx_YapThreadRow.mx_YapRoomRow_unread .mx_YapRoomRow_name,
+    .mx_YapThreadRow.mx_YapRoomRow_active .mx_YapRoomRow_name {
+        font-weight: 600;
+    }
     .mx_YapThreadRow_glyph {
         color: var(--yap-text-faint);
-        font-size: 13px;
-        width: 16px;
-        text-align: center;
         flex-shrink: 0;
     }
 
@@ -639,6 +655,10 @@
         font-size: 12px;
         font-style: italic;
         color: var(--yap-text-faint);
+    }
+    /* Blap: the empty group is a drop target of its own */
+    .mx_YapRoomList_groupEmpty_dropInto {
+        color: var(--yap-accent);
     }
     .mx_YapRoomList_newGroup {
         display: flex;
@@ -1191,60 +1211,241 @@
     }
 
     /* ============================================================
-       Focused thread view — a thread taking over the main pane
-       (Discord "open as page"), plus the header button that opens it.
+       Threads — the thread view (side panel + full page, Discord
+       "open as page"), its header, the root message, the per-room
+       thread list and the Threads Activity Centre.
        ============================================================ */
     .mx_BlapCenteredThread {
         display: flex;
         flex-direction: column;
         min-height: 0;
     }
-    .mx_BlapCenteredThread_back {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 10px 16px;
-        color: var(--yap-text-secondary);
-        font-size: 13.5px;
-        border-bottom: 1px solid var(--yap-hairline);
-    }
-    .mx_BlapCenteredThread_back:hover {
-        color: var(--yap-text-primary);
-    }
-    .mx_BlapCenteredThread_back svg {
-        color: var(--yap-accent);
-    }
     .mx_BlapCenteredThread .mx_ThreadView {
         flex: 1 1 0;
         min-height: 0;
-        /* keep long threads readable in the wide pane */
-        max-width: 960px;
         width: 100%;
-        margin: 0 auto;
+        background-color: var(--yap-surface-main);
     }
-    /* the back bar owns "leave this view" in centered mode — drop the card's ×
-       and let the timeline breathe a little */
-    .mx_BlapCenteredThread .mx_BaseCard_close {
-        display: none;
+    /* full page: the header spans the pane; the conversation stays a readable width */
+    .mx_ThreadView_blapCentered .mx_ThreadView_timelinePanelWrapper,
+    .mx_ThreadView_blapCentered > .mx_UploadBar,
+    .mx_ThreadView_blapCentered > .mx_MessageComposer {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 960px;
+        margin-inline: auto;
     }
-    .mx_BlapCenteredThread .mx_BaseCard_header {
-        border-bottom: none;
+    /* full page: same flat surface as the channel timeline (upstream draws the
+       side-panel thread as rounded sub-cards) */
+    .mx_ThreadView_blapCentered .mx_AutoHideScrollbar,
+    .mx_ThreadView_blapCentered .mx_RoomView_messagePanelSpinner,
+    .mx_ThreadView_blapCentered > .mx_MessageComposer {
+        background-color: var(--yap-surface-main);
+        border-radius: 0;
     }
 
-    /* the "open as page" button in the thread panel header */
+    /* ---- thread header (one bar in both modes) ---- */
+    .mx_ThreadView .mx_BaseCard_header {
+        border-block-end: 1px solid var(--yap-hairline);
+    }
+    .mx_ThreadView .mx_BaseCard_header_title {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+    .mx_ThreadView .mx_BaseCard_header_title .mx_BaseCard_header_title_heading {
+        color: var(--yap-text-primary);
+        font-weight: 700;
+    }
+    /* the "open as page" button in the side-panel header; the options menu follows it */
     .mx_BlapThreadCenterButton {
         display: flex;
         align-items: center;
         color: var(--yap-text-muted);
         margin-left: auto;
+        padding: 4px;
+        border-radius: var(--yap-radius-row);
     }
     .mx_BlapThreadCenterButton:hover {
         color: var(--yap-accent);
+        background-color: var(--yap-surface-card-hover);
     }
-    /* the header title already flexes; keep the context menu at the edge */
-    .mx_ThreadView .mx_BaseCard_header_title {
+    /* full page: back to the room · thread icon · "Thread" · root preview · options */
+    .mx_ThreadView_blapCentered .mx_BaseCard_header {
+        height: 52px;
+        padding: 0 16px;
+    }
+    .mx_BlapThreadHeader_back {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 40%;
+        padding: 4px 10px 4px 4px;
+        border-radius: var(--yap-radius-row);
+        color: var(--yap-text-secondary);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+    .mx_BlapThreadHeader_back:hover {
+        color: var(--yap-text-primary);
+        background-color: var(--yap-surface-card-hover);
+    }
+    .mx_BlapThreadHeader_back svg {
+        flex-shrink: 0;
+        color: var(--yap-accent);
+    }
+    .mx_BlapThreadHeader_room {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .mx_BlapThreadHeader_icon {
+        flex-shrink: 0;
+        color: var(--yap-text-muted);
+    }
+    .mx_BlapThreadHeader .mx_BaseCard_header_title_heading {
+        flex: 0 0 auto;
+    }
+    .mx_BlapThreadHeader_preview {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--yap-text-muted);
+        font-size: 13.5px;
+    }
+    /* keeps the options menu at the edge when there is no preview to fill the row */
+    .mx_BlapThreadHeader > .mx_BaseCard_header_title_button--option {
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    /* ---- thread messages ----
+       Thread tiles use the room tile shell (ThreadView passes shape="Room"), so the
+       message rules above apply as they are. Only the long sender name needs help
+       in the narrow side panel. */
+    .mx_ThreadView .mx_EventTile_senderRow .mx_DisambiguatedProfile {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* ---- the thread root, set apart from the replies ---- */
+    .mx_ThreadView .mx_EventTile_blapThreadRoot {
+        background-color: var(--yap-surface-card);
+        border: 1px solid var(--yap-hairline);
+        border-radius: 12px;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+    }
+    /* room for the "N replies" divider, which hangs below the root card */
+    .mx_ThreadView .mx_EventTile_blapThreadRoot:has(.mx_BlapThreadRootDivider) {
+        margin-bottom: 36px;
+    }
+    .mx_BlapThreadRootDivider {
+        position: absolute;
+        inset-inline: 0;
+        top: calc(100% + 10px);
         display: flex;
         align-items: center;
+        gap: 10px;
+        color: var(--yap-text-muted);
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        line-height: 16px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .mx_BlapThreadRootDivider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background-color: var(--yap-hairline);
+    }
+
+    /* ---- per-room thread list (right panel "Threads") ---- */
+    .mx_ThreadPanel .mx_EventTile {
+        --event-tile-preview-hover-background: var(--yap-surface-card-hover);
+        --event-tile-preview-separator-color: var(--yap-hairline);
+    }
+    .mx_ThreadPanel:not(.mx_ThreadView) .mx_RoomView_MessageList > .mx_EventTile {
+        border-radius: 12px;
+    }
+    .mx_EventTile .mx_ThreadPanel_replies > svg,
+    .mx_EventTile .mx_ThreadPanel_replies .mx_ThreadPanel_replies_amount {
+        color: var(--yap-accent);
+    }
+    .mx_EventTile .mx_ThreadPanel_replies .mx_ThreadPanel_replies_amount {
+        font-weight: 700;
+    }
+    .mx_ThreadPanel .mx_ThreadPanelHeader {
+        height: 52px;
+        padding: 0 16px;
+        border-bottom-color: var(--yap-hairline);
+    }
+    .mx_ThreadPanel .mx_ThreadPanelHeader .mx_ThreadPanel_vertical_separator {
+        border-left-color: var(--yap-hairline);
+    }
+    .mx_ThreadPanel .mx_ThreadPanelHeader .mx_ThreadPanel_dropdown {
+        color: var(--yap-text-secondary);
+        border-radius: var(--yap-radius-row);
+    }
+    .mx_ThreadPanel .mx_ThreadPanelHeader .mx_ThreadPanel_dropdown:hover,
+    .mx_ThreadPanel .mx_ThreadPanelHeader .mx_ThreadPanel_dropdown[aria-expanded="true"] {
+        color: var(--yap-text-primary);
+        background: var(--yap-surface-card-hover);
+    }
+    .mx_ContextualMenu_wrapper .mx_ThreadPanel_Header_FilterOptionItem:hover {
+        background-color: var(--yap-surface-card-hover);
+    }
+    .mx_ContextualMenu_wrapper .mx_ThreadPanel_Header_FilterOptionItem[aria-checked="true"] svg {
+        color: var(--yap-accent);
+    }
+    .mx_ContextualMenu_wrapper .mx_ThreadPanel_Header_FilterOptionItem span:last-child {
+        color: var(--yap-text-muted);
+    }
+    /* empty state: accent icon tile and bloom instead of Element green */
+    .mx_ThreadPanel .mx_EmptyState {
+        color: var(--yap-text-secondary);
+    }
+    .mx_ThreadPanel .mx_EmptyState svg {
+        color: var(--yap-accent);
+        background-color: var(--yap-accent-soft);
+        border-radius: 14px;
+    }
+    .mx_ThreadPanel .mx_EmptyState::before {
+        background: radial-gradient(
+            49.95% 49.95% at 50% 50%,
+            color-mix(in srgb, var(--yap-accent) 12%, transparent) 0%,
+            transparent 100%
+        );
+    }
+
+    /* ---- Threads Activity Centre popover ---- */
+    .mx_ThreadsActivityCentre_menu[role="menu"] .mx_ThreadsActivityCentreThreadRow {
+        margin: 0 6px;
+        border-radius: var(--yap-radius-row);
+    }
+    .mx_ThreadsActivityCentre_menu[role="menu"] .mx_ThreadsActivityCentreThreadRow:hover,
+    .mx_ThreadsActivityCentre_menu[role="menu"] .mx_ThreadsActivityCentreThreadRow:focus-visible {
+        background-color: var(--yap-surface-card-hover);
+    }
+    .mx_ThreadsActivityCentre_menu[role="menu"] .mx_ThreadsActivityCentreThreadRow_roomName {
+        color: var(--yap-text-primary);
+    }
+    .mx_ThreadsActivityCentre_menu[role="menu"] .mx_ThreadsActivityCentreThreadRow_preview {
+        color: var(--yap-text-muted);
+    }
+    .mx_ThreadsActivityCentre_menu[role="menu"] .mx_ThreadsActivityCentreThreadRow_sender {
+        color: var(--yap-text-secondary);
+    }
+    .mx_ThreadsActivityCentre_emptyCaption {
+        color: var(--yap-text-muted);
     }
 
     /* ============================================================
@@ -1291,14 +1492,53 @@
     }
 
     /* ============================================================
-       Thread summary — chip
+       Thread summary — chip under a thread's root message.
+       The parts are matched by the data-part hooks on ThreadSummaryView
+       (its own class names are hashed CSS-module names).
        ============================================================ */
     .mx_ThreadSummary {
-        background-color: rgba(var(--yap-ink), 0.035);
+        min-width: 0;
+        max-width: min(100%, 480px);
+        height: auto;
+        min-height: 34px;
+        padding: 4px 12px 4px 8px;
+        color: var(--yap-text-secondary);
+        background-color: var(--yap-surface-card);
+        border: 1px solid var(--yap-hairline);
         border-radius: 12px;
     }
-    .mx_ThreadSummary_replyCount,
-    .mx_ThreadSummary .mx_ThreadSummary_content {
+    .mx_ThreadSummary:hover,
+    .mx_ThreadSummary:focus-visible {
+        background-color: var(--yap-surface-card-hover);
+        border-color: color-mix(in srgb, var(--yap-accent) 45%, transparent);
+    }
+    /* the thread icon is the chip's first child */
+    .mx_ThreadSummary > :first-child {
+        color: var(--yap-accent);
+    }
+    .mx_ThreadSummary [data-part="replies"] {
+        color: var(--yap-accent);
+        font-weight: 700;
+        padding: 0 8px 0 6px;
+    }
+    .mx_ThreadSummary .mx_BaseAvatar {
+        border-radius: 8px;
+    }
+    .mx_ThreadSummary [data-part="sender"] {
+        color: var(--yap-text-primary);
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 40%;
+    }
+    .mx_ThreadSummary [data-part="preview"] {
+        color: var(--yap-text-muted);
+        min-width: 0;
+    }
+    /* hover chevron fades in over the preview — fade to the Blap surface, not Element's canvas */
+    .mx_ThreadSummary [data-part="chevron"] {
+        background: linear-gradient(270deg, var(--yap-surface-main) 50%, transparent 100%);
+    }
+    .mx_ThreadSummary [data-part="chevron"] svg {
         color: var(--yap-accent);
     }
 

@@ -1063,6 +1063,7 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
         // Blap: Discord-style sender row — in group layout the name and timestamp sit inline
         // on one row for the first message of a group (styled by .mx_EventTile_senderRow in
         // _yap.pcss, which also hides the gutter timestamp on those tiles).
+        // Thread timelines get it too: ThreadView renders them with the room shell.
         const blapShape = eventTileRenderState.root.shape;
         const blapInlineSenderRow =
             this.props.layout === Layout.Group &&
@@ -1118,19 +1119,20 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
         const { hasFooter, showMainPinnedMessageBadge, showBubblePinnedMessageBadge } = eventTileRenderState.footer;
         const isPreview = this.isPreview;
         const room = this.getPreviewRoom();
+        const isThreadTimeline =
+            eventTileRenderState.root.shape === "Thread" ||
+            this.context.timelineRenderingType === TimelineRenderingType.Thread;
         const body = isPreview ? (
             <EventTilePreviewBody eventTileViewModel={this.viewModel} mxEvent={this.props.mxEvent} />
         ) : (
             renderTile(
                 this.context.timelineRenderingType,
                 this.createRenderTileProps({
-                    replacingEventId:
-                        eventTileRenderState.root.shape === "Thread"
-                            ? eventTileSnapshot.event.replacingEventId
-                            : undefined,
+                    // Blap: thread timelines may use the room shell (see ThreadView), so go by
+                    // the timeline type rather than the shell shape.
+                    replacingEventId: isThreadTimeline ? eventTileSnapshot.event.replacingEventId : undefined,
                     isSeeingThroughMessageHiddenForModeration,
-                    permalinkCreator:
-                        eventTileRenderState.root.shape === "Thread" ? this.props.permalinkCreator! : undefined,
+                    permalinkCreator: isThreadTimeline ? this.props.permalinkCreator! : undefined,
                 }),
             )
         );
@@ -1155,7 +1157,22 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
         const shouldRenderThreadInfo = isPreview
             ? threadState.shouldShowThreadPanelSummary
             : threadState.shouldShowThreadSummary || threadState.searchThreadInfo.kind !== "none";
-        const threadInfo = shouldRenderThreadInfo ? (
+        // Blap: inside a thread, the root message is set apart from the replies and
+        // followed by a "N replies" divider (styled in _yap.pcss).
+        const isBlapThreadRoot =
+            this.context.timelineRenderingType === TimelineRenderingType.Thread &&
+            !isPreview &&
+            this.props.mxEvent.getId() === (this.context.threadId ?? this.state.thread?.id);
+        const blapThreadReplyCount = isBlapThreadRoot ? (this.state.thread?.length ?? 0) : 0;
+        const blapThreadRootDivider =
+            blapThreadReplyCount > 0 ? (
+                <div className="mx_BlapThreadRootDivider" role="separator">
+                    <span>{_t("threads|count_of_reply", { count: blapThreadReplyCount })}</span>
+                </div>
+            ) : undefined;
+        const threadInfo = blapThreadRootDivider ? (
+            blapThreadRootDivider
+        ) : shouldRenderThreadInfo ? (
             isPreview ? (
                 <EventTileThreadPanelSummary eventTileViewModel={this.viewModel} threadState={threadState} />
             ) : (
@@ -1202,6 +1219,7 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                     root: classNames(eventTileRenderState.classNames.root, {
                         mx_EventTile_continuation: !!eventTileRenderState.root.state?.continuation,
                         mx_EventTile_blapInlineSender: blapInlineSenderRow,
+                        mx_EventTile_blapThreadRoot: isBlapThreadRoot,
                     }),
                     slotAvatar: "mx_EventTile_avatar",
                     slotTimestamp: "mx_EventTile_timestampSlot",

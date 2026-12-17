@@ -9,7 +9,7 @@ Please see LICENSE files in the repository root for full details.
 // @vitest-environment happy-dom
 
 import { vi, describe, it, expect, beforeEach } from "vitest";
-import { act, getByTestId, render, type RenderResult, waitFor } from "test-utils-rtl";
+import { act, getByTestId, render, type RenderResult, screen, waitFor } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 import {
     MsgType,
@@ -48,7 +48,7 @@ describe("ThreadView", () => {
 
     let changeEvent: (event: MatrixEvent) => void;
 
-    function TestThreadView({ initialEvent }: { initialEvent?: MatrixEvent }) {
+    function TestThreadView({ initialEvent, blapCentered }: { initialEvent?: MatrixEvent; blapCentered?: boolean }) {
         const [event, setEvent] = useState(rootEvent);
         changeEvent = setEvent;
 
@@ -64,6 +64,7 @@ describe("ThreadView", () => {
                         onClose={vi.fn()}
                         mxEvent={event}
                         initialEvent={initialEvent}
+                        blapCentered={blapCentered}
                         resizeNotifier={new ResizeNotifier()}
                     />
                 </ScopedRoomContextProvider>
@@ -72,8 +73,8 @@ describe("ThreadView", () => {
         );
     }
 
-    async function getComponent(initialEvent?: MatrixEvent): Promise<RenderResult> {
-        const renderResult = render(<TestThreadView initialEvent={initialEvent} />, {
+    async function getComponent(initialEvent?: MatrixEvent, blapCentered?: boolean): Promise<RenderResult> {
+        const renderResult = render(<TestThreadView initialEvent={initialEvent} blapCentered={blapCentered} />, {
             wrapper: ({ children }) => (
                 <SDKContext.Provider value={SDKContextClass.instance}>{children}</SDKContext.Provider>
             ),
@@ -156,6 +157,49 @@ describe("ThreadView", () => {
         const { container } = await getComponent();
         const tiles = container.getElementsByClassName("mx_EventTile");
         expect(tiles.length).toEqual(1);
+    });
+
+    describe("Blap header and layout", () => {
+        it("shows one side-panel header with the open-as-page button", async () => {
+            const { container } = await getComponent();
+
+            expect(container.querySelectorAll(".mx_BaseCard_header")).toHaveLength(1);
+            expect(screen.getByRole("button", { name: "Open as page" })).toBeInTheDocument();
+            expect(container.querySelector(".mx_BlapThreadHeader")).toBeNull();
+            expect(container.querySelector(".mx_MessageComposer--compact")).not.toBeNull();
+        });
+
+        it("opens the thread as a page", async () => {
+            const dispatch = vi.spyOn(dispatcher, "dispatch");
+            await getComponent();
+            await userEvent.click(screen.getByRole("button", { name: "Open as page" }));
+
+            expect(dispatch).toHaveBeenCalledWith({ action: "blap_center_thread", event: rootEvent });
+        });
+
+        it("shows one merged header and the full composer as a page", async () => {
+            vi.spyOn(room, "name", "get").mockReturnValue("general");
+            const { container } = await getComponent(undefined, true);
+
+            expect(container.querySelectorAll(".mx_BaseCard_header")).toHaveLength(1);
+            expect(screen.getByRole("button", { name: "Back to #general" })).toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Open as page" })).toBeNull();
+            expect(screen.queryByTestId("base-card-close-button")).toBeNull();
+            expect(screen.getByRole("button", { name: "Thread options" })).toBeInTheDocument();
+            expect(container.querySelector(".mx_ThreadView_blapCentered")).not.toBeNull();
+            expect(container.querySelector(".mx_MessageComposer--compact")).toBeNull();
+        });
+
+        it("renders thread messages with the room tile layout and marks the root", async () => {
+            const { container } = await getComponent();
+
+            const root = container.querySelector(`[data-event-id="${rootEvent.getId()}"]`);
+            expect(root).toHaveClass("mx_EventTile_blapThreadRoot");
+            expect(root).toHaveClass("mx_EventTile_blapInlineSender");
+            expect(root!.querySelector(".mx_EventTile_senderRow")).not.toBeNull();
+            expect(root!.querySelector(".mx_BlapThreadRootDivider")).toHaveTextContent(/repl(y|ies)/);
+            expect(container.querySelectorAll(".mx_EventTile_blapThreadRoot")).toHaveLength(1);
+        });
     });
 
     it("sends a message with the correct fallback", async () => {

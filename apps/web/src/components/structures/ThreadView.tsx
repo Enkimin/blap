@@ -46,6 +46,8 @@ import Measured from "../views/elements/Measured";
 import PosthogTrackers from "../../PosthogTrackers";
 import AccessibleButton, { type ButtonEvent } from "../views/elements/AccessibleButton";
 import ExpandIcon from "@vector-im/compound-design-tokens/assets/web/icons/expand";
+import ChevronLeftIcon from "@vector-im/compound-design-tokens/assets/web/icons/chevron-left";
+import ThreadsIcon from "@vector-im/compound-design-tokens/assets/web/icons/threads";
 import Spinner from "../views/elements/Spinner";
 import { type ComposerInsertPayload, ComposerType } from "../../dispatcher/payloads/ComposerInsertPayload";
 import Heading from "../views/typography/Heading";
@@ -53,6 +55,7 @@ import { type ThreadPayload } from "../../dispatcher/payloads/ThreadPayload";
 import { ScopedRoomContextProvider } from "../../contexts/ScopedRoomContext.tsx";
 import { RoomUploadContextProvider } from "../../viewmodels/room/RoomUploadViewModel.tsx";
 import { EventPresentationContextProvider } from "../../utils/EventPresentationContextProvider";
+import { MessagePreviewStore } from "../../stores/message-preview/MessagePreviewStore";
 
 interface IProps {
     room: Room;
@@ -64,8 +67,9 @@ interface IProps {
     initialEvent?: MatrixEvent;
     isInitialEventHighlighted?: boolean;
     initialEventScrollIntoView?: boolean;
-    // Blap: true when rendered as the focused main-pane view — hides the
-    // "Open as page" button (we're already there).
+    // Blap: true when rendered as the focused main-pane view. The card then shows
+    // one merged header (back to the room, thread title, thread options) and the
+    // full-size composer; the "Open as page" button is dropped (we're already there).
     blapCentered?: boolean;
 }
 
@@ -356,21 +360,60 @@ export default class ThreadView extends React.Component<IProps, IState> {
         this.props.onClose();
     };
 
+    // Blap: a one-line plain-text preview of the thread root for the full-page header.
+    private get blapRootPreview(): string | undefined {
+        const root = this.props.mxEvent;
+        if (root.isRedacted() || root.isDecryptionFailure()) return undefined;
+        // The shared preview store handles edits, replies, media and non-message events.
+        const preview = MessagePreviewStore.instance.generatePreviewForEvent(root);
+        return preview.trim().split("\n")[0] || undefined;
+    }
+
+    // Blap: the single header of the full-page thread view — back to the room on the
+    // left, what this thread is in the middle, the thread options menu on the right.
+    private renderBlapCenteredHeader(): JSX.Element {
+        const roomName = this.props.room.name;
+        const preview = this.blapRootPreview;
+        return (
+            <div className="mx_BaseCard_header_title mx_BlapThreadHeader">
+                <AccessibleButton
+                    className="mx_BlapThreadHeader_back"
+                    onClick={this.props.onClose}
+                    title={_t("threads|blap_back_to_room", { roomName })}
+                    aria-label={_t("threads|blap_back_to_room", { roomName })}
+                >
+                    <ChevronLeftIcon width="20" height="20" />
+                    <span className="mx_BlapThreadHeader_room">#{roomName}</span>
+                </AccessibleButton>
+                <ThreadsIcon className="mx_BlapThreadHeader_icon" width="20" height="20" />
+                <Heading size="4" className="mx_BaseCard_header_title_heading">
+                    {_t("common|thread")}
+                </Heading>
+                {preview && (
+                    <span className="mx_BlapThreadHeader_preview" title={preview}>
+                        {preview}
+                    </span>
+                )}
+                <ThreadListContextMenu mxEvent={this.props.mxEvent} permalinkCreator={this.props.permalinkCreator} />
+            </div>
+        );
+    }
+
     private renderThreadViewHeader = (): JSX.Element => {
+        if (this.props.blapCentered) return this.renderBlapCenteredHeader();
         return (
             <div className="mx_BaseCard_header_title">
                 <Heading size="4" className="mx_BaseCard_header_title_heading">
                     {_t("common|thread")}
                 </Heading>
-                {!this.props.blapCentered && (
-                    <AccessibleButton
-                        className="mx_BlapThreadCenterButton"
-                        title="Open as page"
-                        onClick={this.onBlapCenter}
-                    >
-                        <ExpandIcon width="20" height="20" />
-                    </AccessibleButton>
-                )}
+                <AccessibleButton
+                    className="mx_BlapThreadCenterButton"
+                    title={_t("threads|blap_open_as_page")}
+                    aria-label={_t("threads|blap_open_as_page")}
+                    onClick={this.onBlapCenter}
+                >
+                    <ExpandIcon width="20" height="20" />
+                </AccessibleButton>
                 <ThreadListContextMenu mxEvent={this.props.mxEvent} permalinkCreator={this.props.permalinkCreator} />
             </div>
         );
@@ -409,6 +452,10 @@ export default class ThreadView extends React.Component<IProps, IState> {
                             showUrlPreview={this.context.showUrlPreview}
                             // ThreadView doesn't support IRC layout at this time
                             layout={layout}
+                            // Blap: in group layout thread messages use the same tile shell as the
+                            // channel timeline (avatar gutter, inline name + timestamp row, action
+                            // bar). Bubble layout keeps the thread shell, whose margins fit the card.
+                            shape={layout === Layout.Group ? "Room" : undefined}
                             hideThreadedMessages={false}
                             hidden={false}
                             showReactions={true}
@@ -444,8 +491,11 @@ export default class ThreadView extends React.Component<IProps, IState> {
                     <BaseCard
                         className={classNames("mx_ThreadView mx_ThreadPanel", {
                             mx_ThreadView_narrow: this.state.narrow,
+                            mx_ThreadView_blapCentered: this.props.blapCentered,
                         })}
                         onClose={this.props.onClose}
+                        // Blap: the full-page header carries its own back button.
+                        hideHeaderButtons={this.props.blapCentered}
                         withoutScrollContainer={true}
                         header={this.renderThreadViewHeader()}
                         ref={this.card}
@@ -469,7 +519,8 @@ export default class ThreadView extends React.Component<IProps, IState> {
                                 replyToEvent={this.state.replyToEvent}
                                 permalinkCreator={this.props.permalinkCreator}
                                 e2eStatus={this.props.e2eStatus}
-                                compact={true}
+                                // Blap: the compact composer is for the narrow side panel only.
+                                compact={!this.props.blapCentered}
                             />
                         )}
                     </BaseCard>

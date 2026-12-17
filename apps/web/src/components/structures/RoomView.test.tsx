@@ -18,6 +18,7 @@ import {
     type MatrixClient,
     MatrixError,
     MatrixEvent,
+    MsgType,
     Room,
     RoomEvent,
     RoomMember,
@@ -77,6 +78,7 @@ import { TimelineRenderingType } from "../../contexts/RoomContext";
 import { ModuleApi } from "../../modules/Api";
 import MatrixClientBackedController from "../../settings/controllers/MatrixClientBackedController.ts";
 import { type ComposerInsertPayload, ComposerType } from "../../dispatcher/payloads/ComposerInsertPayload.ts";
+import { getBlapCenteredRoomId } from "../../stores/BlapThreadFocus";
 
 // Used by group calls
 vi.spyOn(MediaDeviceHandler, "getDevices").mockResolvedValue({
@@ -84,6 +86,26 @@ vi.spyOn(MediaDeviceHandler, "getDevices").mockResolvedValue({
     [MediaDeviceKindEnum.VideoInput]: [],
     [MediaDeviceKindEnum.AudioOutput]: [],
 });
+
+// Blap: the centered thread view is covered by its own tests; here only the props it is given matter.
+vi.mock("./ThreadView", () => ({
+    default: (props: {
+        mxEvent: MatrixEvent;
+        initialEvent?: MatrixEvent;
+        isInitialEventHighlighted?: boolean;
+        initialEventScrollIntoView?: boolean;
+        blapCentered?: boolean;
+    }) => (
+        <div
+            data-testid="blap-thread-view-stub"
+            data-root={props.mxEvent.getId()}
+            data-initial-event={props.initialEvent?.getId()}
+            data-highlighted={props.isInitialEventHighlighted}
+            data-scroll-into-view={props.initialEventScrollIntoView}
+            data-centered={props.blapCentered}
+        />
+    ),
+}));
 
 describe("RoomView", () => {
     let cli: MockedObject<MatrixClient>;
@@ -1290,6 +1312,99 @@ describe("RoomView", () => {
 
         // It should now force a reload
         expect(onRoomViewUpdateMock).toHaveBeenCalledWith(true);
+    });
+
+    describe("Blap thread page view", () => {
+        beforeEach(() => {
+            vi.spyOn(room, "getMyMembership").mockReturnValue(KnownMembership.Join);
+        });
+
+        const mkThreadEvents = (): { root: MatrixEvent; reply: MatrixEvent } => {
+            const root = mkEvent({
+                event: true,
+                type: EventType.RoomMessage,
+                room: room.roomId,
+                user: "@alice:example.org",
+                content: { msgtype: MsgType.Text, body: "root" },
+            });
+            const reply = mkEvent({
+                event: true,
+                type: EventType.RoomMessage,
+                room: room.roomId,
+                user: "@alice:example.org",
+                content: {
+                    "msgtype": MsgType.Text,
+                    "body": "reply",
+                    "m.relates_to": { rel_type: "m.thread", event_id: root.getId() },
+                },
+            });
+            return { root, reply };
+        };
+
+        it("passes the linked reply on to the centered thread and drops the stacked back bar", async () => {
+            const { container } = await mountRoomView();
+            const { root, reply } = mkThreadEvents();
+
+            act(() =>
+                defaultDispatcher.dispatch(
+                    {
+                        action: "blap_center_thread",
+                        event: root,
+                        initialEvent: reply,
+                        highlighted: true,
+                        scrollIntoView: true,
+                    },
+                    true,
+                ),
+            );
+
+            const thread = await waitFor(() => {
+                const el = container.querySelector<HTMLElement>("[data-testid='blap-thread-view-stub']");
+                expect(el).not.toBeNull();
+                return el!;
+            });
+            expect(thread.dataset.root).toBe(root.getId());
+            expect(thread.dataset.initialEvent).toBe(reply.getId());
+            expect(thread.dataset.highlighted).toBe("true");
+            expect(thread.dataset.scrollIntoView).toBe("true");
+            expect(thread.dataset.centered).toBe("true");
+            expect(container.querySelector(".mx_BlapCenteredThread_back")).toBeNull();
+        });
+
+        it("has no target when a thread is centered by its root only", async () => {
+            const { container } = await mountRoomView();
+            const { root } = mkThreadEvents();
+
+            act(() => defaultDispatcher.dispatch({ action: "blap_center_thread", event: root }, true));
+
+            const thread = await waitFor(() => {
+                const el = container.querySelector<HTMLElement>("[data-testid='blap-thread-view-stub']");
+                expect(el).not.toBeNull();
+                return el!;
+            });
+            expect(thread.dataset.initialEvent).toBeUndefined();
+        });
+
+        it("leaves the page view and shows the root in the room for View in room", async () => {
+            const { container } = await mountRoomView();
+            const { root } = mkThreadEvents();
+            act(() => defaultDispatcher.dispatch({ action: "blap_center_thread", event: root }, true));
+            await waitFor(() =>
+                expect(container.querySelector("[data-testid='blap-thread-view-stub']")).not.toBeNull(),
+            );
+
+            const viewRoom = untilDispatch(
+                (payload) => payload.action === Action.ViewRoom && payload.event_id === root.getId(),
+                defaultDispatcher,
+            );
+            act(() => defaultDispatcher.dispatch({ action: "blap_uncenter_thread", event_id: root.getId() }, true));
+
+            expect(await viewRoom).toEqual(
+                expect.objectContaining({ room_id: room.roomId, event_id: root.getId(), highlighted: true }),
+            );
+            expect(container.querySelector("[data-testid='blap-thread-view-stub']")).toBeNull();
+            expect(getBlapCenteredRoomId()).toBeNull();
+        });
     });
 
     describe("handles Action.ComposerInsert", () => {

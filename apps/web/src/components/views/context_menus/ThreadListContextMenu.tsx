@@ -20,6 +20,7 @@ import { _t } from "../../../languageHandler";
 import IconizedContextMenu, { IconizedContextMenuOption, IconizedContextMenuOptionList } from "./IconizedContextMenu";
 import { type ViewRoomPayload } from "../../../dispatcher/payloads/ViewRoomPayload";
 import { SDKContext } from "../../../contexts/SDKContext.ts";
+import { getBlapCenteredThreadId } from "../../../stores/BlapThreadFocus";
 
 export interface ThreadListContextMenuProps {
     mxEvent: MatrixEvent;
@@ -48,13 +49,20 @@ const ThreadListContextMenu: React.FC<ThreadListContextMenuProps> = ({
         (evt: ButtonEvent): void => {
             evt.preventDefault();
             evt.stopPropagation();
-            dis.dispatch<ViewRoomPayload>({
-                action: Action.ViewRoom,
-                event_id: mxEvent.getId(),
-                highlighted: true,
-                room_id: mxEvent.getRoomId(),
-                metricsTrigger: undefined, // room doesn't change
-            });
+            const roomId = mxEvent.getRoomId();
+            if (roomId && getBlapCenteredThreadId(roomId)) {
+                // Blap: the thread fills the main pane, so the room is not visible behind
+                // it. Leave the page view; RoomView then shows the root in the channel.
+                dis.dispatch({ action: "blap_uncenter_thread", event_id: mxEvent.getId() });
+            } else {
+                dis.dispatch<ViewRoomPayload>({
+                    action: Action.ViewRoom,
+                    event_id: mxEvent.getId(),
+                    highlighted: true,
+                    room_id: roomId,
+                    metricsTrigger: undefined, // room doesn't change
+                });
+            }
             closeThreadOptions();
         },
         [mxEvent, closeThreadOptions],

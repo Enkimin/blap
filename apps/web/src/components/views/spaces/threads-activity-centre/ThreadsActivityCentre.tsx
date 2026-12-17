@@ -23,6 +23,7 @@ import { NotificationLevel } from "../../../../stores/notifications/Notification
 import { MessagePreviewStore } from "../../../../stores/message-preview/MessagePreviewStore";
 import { getSenderName } from "../../../../stores/message-preview/previews/utils";
 import PosthogTrackers from "../../../../PosthogTrackers";
+import { getBlapCenteredRoomId } from "../../../../stores/BlapThreadFocus";
 import { getKeyBindingsManager } from "../../../../KeyBindingsManager";
 import { KeyBindingAction } from "../../../../accessibility/KeyboardShortcuts";
 
@@ -255,7 +256,11 @@ function ThreadsActivityCentreThreadRow({ threadData, onClick }: ThreadsActivity
                 // Open the specific thread in that room's right panel. Set a two-card
                 // stack (thread list beneath the thread view) so the thread view gets a
                 // working back button, mirroring the canonical Action.ShowThread path.
-                if (thread.rootEvent) {
+                if (thread.rootEvent && getBlapCenteredRoomId() === room.roomId) {
+                    // Blap: that room already shows a thread as a page — switch the page to
+                    // this thread instead of opening a second copy in the side panel.
+                    defaultDispatcher.dispatch({ action: "blap_center_thread", event: thread.rootEvent });
+                } else if (thread.rootEvent) {
                     RightPanelStore.instance.setCards(
                         [
                             { phase: RightPanelPhases.ThreadPanel },

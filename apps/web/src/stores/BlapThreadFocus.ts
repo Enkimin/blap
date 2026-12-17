@@ -7,6 +7,16 @@ so the request is parked here and consumed by RoomView when it loads the room.
 */
 import { type MatrixEvent } from "matrix-js-sdk/src/matrix";
 
+/** The reply a centered thread should scroll to when it opens. */
+export interface BlapCenteredThreadTarget {
+    /** The reply to bring into view. */
+    initialEvent: MatrixEvent;
+    /** Whether to highlight it. */
+    highlighted?: boolean;
+    /** Whether to scroll it into view. */
+    scrollIntoView?: boolean;
+}
+
 let pending: { roomId: string; event: MatrixEvent } | null = null;
 
 export function setPendingBlapThreadFocus(event: MatrixEvent): void {

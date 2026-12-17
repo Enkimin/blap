@@ -23,6 +23,9 @@
         "approve": "Approve",
         "ask_to_join": "Ask to join",
         "back": "Back",
+        "blap_add_caption": "Add caption",
+        "blap_edit_caption": "Edit caption",
+        "blap_remove_caption": "Remove caption",
         "call": "Call",
         "cancel": "Cancel",
         "change": "Change",
@@ -977,6 +980,12 @@
         "identity_needs_reset_description": "You have to reset your digital identity in order to ensure access to your chat history",
         "import_invalid_keyfile": "Not a valid %(brand)s keyfile",
         "import_invalid_passphrase": "Authentication check failed: incorrect password?",
+        "key_backup_failing_toast": {
+            "description": "This device can't back up its message keys: your account provider returned an error (%(error)s). Until this is fixed, new messages may be unreadable on your other devices.",
+            "description_no_response": "This device can't back up its message keys: your account provider did not respond. Until this is fixed, new messages may be unreadable on your other devices.",
+            "retry_now": "Retry now",
+            "title": "Key backup is failing"
+        },
         "key_storage_out_of_sync": "Your key storage is out of sync.",
         "key_storage_out_of_sync_description": "Confirm your recovery key to maintain access to your key storage and message history.",
         "messages_not_secure": {
@@ -1979,6 +1988,13 @@
         "banned_by": "You were banned by %(memberName)s",
         "banned_from_room_by": "You were banned from %(roomName)s by %(memberName)s",
         "context_menu": {
+            "blap_delete_group": "Delete group",
+            "blap_move_to_group": "Move to group",
+            "blap_mute_channel": "Mute channel",
+            "blap_mute_chat": "Mute chat",
+            "blap_notifications": "Notifications",
+            "blap_remove_from_group": "Remove from group",
+            "blap_rename_group": "Rename group",
             "copy_link": "Copy link",
             "favourite": "Favourite",
             "forget": "Forget Room",
@@ -3298,6 +3314,9 @@
     "threads": {
         "all_threads": "All threads",
         "all_threads_description": "Shows all threads from current room",
+        "blap_back_to_room": "Back to #%(roomName)s",
+        "blap_encrypted_message": "Encrypted message",
+        "blap_open_as_page": "Open as page",
         "count_of_reply": {
             "one": "%(count)s reply",
             "other": "%(count)s replies"

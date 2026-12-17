@@ -90,8 +90,11 @@ import { CHAT_EFFECTS } from "../../effects";
 import { CallView } from "../views/voip/CallView";
 import { BlapCallColumnHeader } from "../views/voip/BlapCallColumnHeader";
 import ThreadView from "./ThreadView";
-import ChevronLeftIcon from "@vector-im/compound-design-tokens/assets/web/icons/chevron-left";
-import { consumePendingBlapThreadFocus, setBlapCenteredThread } from "../../stores/BlapThreadFocus";
+import {
+    type BlapCenteredThreadTarget,
+    consumePendingBlapThreadFocus,
+    setBlapCenteredThread,
+} from "../../stores/BlapThreadFocus";
 import { UPDATE_EVENT } from "../../stores/AsyncStore";
 import { showToast as showNotificationsToast } from "../../toasts/DesktopNotificationsToast";
 import { WidgetLayoutStore } from "../../stores/widgets/WidgetLayoutStore";
@@ -242,6 +245,8 @@ export interface IRoomState {
     callScreenSharing?: boolean;
     // Blap: thread root currently focused in the MAIN pane (Discord-style page view).
     blapCenteredThreadEvent?: MatrixEvent;
+    // Blap: the reply to scroll to (and optionally highlight) in the centered thread.
+    blapCenteredThreadTarget?: BlapCenteredThreadTarget;
     canPeek: boolean;
     canSelfRedact: boolean;
     showApps: boolean;
@@ -1085,6 +1090,13 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         if (store.currentCardForRoom(roomId).phase === null) store.hide(roomId);
     }
 
+    // Blap: the centered thread's target reply belongs to that thread only.
+    private blapCenteredTargetFor(rootEvent?: MatrixEvent): BlapCenteredThreadTarget | undefined {
+        const target = this.state.blapCenteredThreadTarget;
+        if (!rootEvent || !target) return undefined;
+        return target.initialEvent.threadRootId === rootEvent.getId() ? target : undefined;
+    }
+
     private updateBlapCenteredThread(roomId?: string | null): MatrixEvent | undefined {
         const pendingFocus = consumePendingBlapThreadFocus(roomId);
         if (pendingFocus) {
@@ -1099,11 +1111,27 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
     }
 
     // Blap: leave the focused main-pane thread view, back to the channel timeline.
-    private onBlapUncenterThread = (): void => {
+    // `viewEventId` then shows that event (the thread root, for "View in room")
+    // highlighted in the channel.
+    private onBlapUncenterThread = (viewEventId?: string): void => {
+        const roomId = this.blapCenteredThread?.getRoomId() ?? this.state.roomId;
         this.blapCenteredThread = undefined;
         setBlapCenteredThread(null);
-        this.setState({ blapCenteredThreadEvent: undefined });
+        this.setState({ blapCenteredThreadEvent: undefined, blapCenteredThreadTarget: undefined }, () => {
+            if (!viewEventId || !roomId) return;
+            // Dispatched once the thread view has unmounted: its own unmount resets the
+            // room's linked event, which would otherwise undo this one.
+            defaultDispatcher.dispatch<ViewRoomPayload>({
+                action: Action.ViewRoom,
+                room_id: roomId,
+                event_id: viewEventId,
+                highlighted: true,
+                metricsTrigger: undefined, // room doesn't change
+            });
+        });
     };
+
+    private onBlapCloseCenteredThread = (): void => this.onBlapUncenterThread();
 
     private onBlapScreenShareStorage = (e: StorageEvent): void => {
         const roomId = this.state.roomId;
@@ -1320,13 +1348,25 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                 if (!rootEvent) break;
                 this.blapCenteredThread = rootEvent;
                 setBlapCenteredThread(rootEvent.getRoomId() ?? null, rootEvent.getId());
-                this.setState({ blapCenteredThreadEvent: rootEvent });
+                // A linked reply (permalink, notification) is scrolled to and highlighted,
+                // as the side panel does.
+                const initialEvent = payload.initialEvent as MatrixEvent | undefined;
+                this.setState({
+                    blapCenteredThreadEvent: rootEvent,
+                    blapCenteredThreadTarget: initialEvent
+                        ? {
+                              initialEvent,
+                              highlighted: payload.highlighted,
+                              scrollIntoView: payload.scrollIntoView,
+                          }
+                        : undefined,
+                });
                 // Close the sidebar's thread cards — the centered view replaces them.
                 RoomView.blapCloseSidebarThreadCards(rootEvent.getRoomId()!);
                 break;
             }
             case "blap_uncenter_thread":
-                this.onBlapUncenterThread();
+                this.onBlapUncenterThread(payload.event_id);
                 break;
             case "reply_to_event":
                 if (
@@ -2824,31 +2864,25 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             case MainSplitContentType.Timeline:
                 mainSplitContentClassName = "mx_MainSplit_timeline";
                 // Blap: a thread can take over the main pane (Discord's focused
-                // thread view). The channel timeline comes back via the back bar,
+                // thread view). The channel timeline comes back via the header's back button,
                 // Escape, or opening another room.
                 if (this.state.blapCenteredThreadEvent?.getRoomId() === this.state.room.roomId) {
                     mainSplitContentClassName = "mx_MainSplit_timeline mx_BlapCenteredThread";
+                    const target = this.blapCenteredTargetFor(this.state.blapCenteredThreadEvent);
+                    // The thread view draws the one header (back, title, options).
                     mainSplitBody = (
-                        <>
-                            <AccessibleButton
-                                className="mx_BlapCenteredThread_back"
-                                onClick={this.onBlapUncenterThread}
-                            >
-                                <ChevronLeftIcon width="18" height="18" />
-                                <span>
-                                    Back to <b>#{this.state.room.name}</b>
-                                </span>
-                            </AccessibleButton>
-                            <ThreadView
-                                room={this.state.room}
-                                mxEvent={this.state.blapCenteredThreadEvent}
-                                resizeNotifier={this.context.resizeNotifier}
-                                permalinkCreator={this.getPermalinkCreatorForRoom()}
-                                e2eStatus={this.state.e2eStatus}
-                                onClose={this.onBlapUncenterThread}
-                                blapCentered={true}
-                            />
-                        </>
+                        <ThreadView
+                            room={this.state.room}
+                            mxEvent={this.state.blapCenteredThreadEvent}
+                            resizeNotifier={this.context.resizeNotifier}
+                            permalinkCreator={this.getPermalinkCreatorForRoom()}
+                            e2eStatus={this.state.e2eStatus}
+                            onClose={this.onBlapCloseCenteredThread}
+                            blapCentered={true}
+                            initialEvent={target?.initialEvent}
+                            isInitialEventHighlighted={target?.highlighted}
+                            initialEventScrollIntoView={target?.scrollIntoView}
+                        />
                     );
                 } else {
                     mainSplitBody = timelineBody;
