@@ -32,6 +32,7 @@ const RoomListHeaderViewWrapperImpl = ({
     toggleMessagePreview,
     createSection,
     collapseOrExpandSections,
+    collapsePanel,
     closeSectionReleaseAnnouncement,
     ...rest
 }: RoomListHeaderProps): JSX.Element => {
@@ -47,6 +48,7 @@ const RoomListHeaderViewWrapperImpl = ({
         toggleMessagePreview,
         createSection,
         collapseOrExpandSections,
+        collapsePanel,
         closeSectionReleaseAnnouncement,
     });
     return <RoomListHeaderView vm={vm} />;
@@ -70,6 +72,7 @@ const meta = {
         toggleMessagePreview: fn(),
         createSection: fn(),
         collapseOrExpandSections: fn(),
+        collapsePanel: fn(),
         closeSectionReleaseAnnouncement: fn(),
     },
     parameters: {

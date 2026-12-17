@@ -7,7 +7,12 @@
 
 import React, { type JSX } from "react";
 import { IconButton, H1 } from "@vector-im/compound-web";
-import { CollapseAllIcon, ExpandAllIcon, ChatIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import {
+    CollapseAllIcon,
+    ExpandAllIcon,
+    ChatIcon,
+    SidebarIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { type ViewModel, useViewModel } from "../../core/viewmodel";
 import { Flex } from "../../core/utils/Flex";
@@ -121,6 +126,10 @@ export interface RoomListHeaderViewActions {
      */
     collapseOrExpandSections: () => void;
     /**
+     * Collapse the panel that holds the room list.
+     */
+    collapsePanel: () => void;
+    /**
      * Close the section release announcement
      */
     closeSectionReleaseAnnouncement: () => void;
@@ -200,6 +209,14 @@ export function RoomListHeaderView({ vm }: Readonly<RoomListHeaderViewProps>): J
                     ) : (
                         <ComposeMenuView vm={vm} />
                     )}
+                    <IconButton
+                        size="28px"
+                        style={{ padding: "4px" }}
+                        onClick={() => vm.collapsePanel()}
+                        tooltip={_t("room_list|collapse_panel")}
+                    >
+                        <SidebarIcon color="var(--cpd-color-icon-secondary)" aria-hidden />
+                    </IconButton>
                 </Flex>
             </Flex>
         </Flex>

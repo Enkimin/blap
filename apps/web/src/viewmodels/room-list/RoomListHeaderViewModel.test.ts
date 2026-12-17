@@ -344,6 +344,15 @@ describe("RoomListHeaderViewModel", () => {
             expect(createSectionSpy).toHaveBeenCalled();
         });
 
+        it("should ask for the left panel to be collapsed when collapsePanel is called", () => {
+            const fireSpy = vi.spyOn(defaultDispatcher, "fire");
+            vm = new RoomListHeaderViewModel({ matrixClient, spaceStore: sdkContext.spaceStore });
+
+            vm.collapsePanel();
+
+            expect(fireSpy).toHaveBeenCalledWith(Action.CollapseLeftPanel);
+        });
+
         describe("collapseOrExpandSections", () => {
             it("should dispatch RoomListCollapseAllSections when collapseSections is not 'expand'", () => {
                 const fireSpy = vi.spyOn(defaultDispatcher, "fire");
