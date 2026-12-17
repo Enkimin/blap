@@ -68,6 +68,7 @@ import { type URLParams } from "./vector/url_utils.ts";
 import { type OnLoggedInPayload } from "./dispatcher/payloads/OnLoggedInPayload.ts";
 import { clearUploadedMediaCache } from "./utils/UploadedMediaCache";
 import { CallStatusListener } from "./CallStatusListener.ts";
+import { KeyBackupFailingListener } from "./blap/KeyBackupFailingListener.ts";
 import { CallStore } from "./stores/CallStore.ts";
 import { ModuleApi } from "./modules/Api.ts";
 
@@ -1131,6 +1132,8 @@ async function startMatrixClient(
 
     // This needs to be started after crypto is set up
     DeviceListener.sharedInstance().start(client);
+    // Blap: tell the user when key backup uploads keep failing
+    KeyBackupFailingListener.sharedInstance().start(client);
 
     CallStatusListener.sharedInstance().start(CallStore.instance, client);
 
@@ -1268,6 +1271,7 @@ export function stopMatrixClient(unsetClient = true): void {
     IntegrationManagers.sharedInstance().stopWatching();
     Mjolnir.sharedInstance().stop();
     DeviceListener.sharedInstance().stop();
+    KeyBackupFailingListener.sharedInstance().stop();
     CallStatusListener.sharedInstance().stop();
     DMRoomMap.shared()?.stop();
     EventIndexPeg.stop();

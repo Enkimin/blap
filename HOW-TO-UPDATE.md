@@ -71,3 +71,37 @@ Extract the new tarball over your existing copy and run the `blap` executable â€
 
 ---
 _Replace `X.Y.Z` with the version from the [releases page](https://github.com/Enkimin/blap/releases)._
+
+---
+
+## For maintainers: updating matrix-js-sdk
+
+This part is for people building Blap, not for users.
+
+Blap patches matrix-js-sdk with `patches/matrix-js-sdk@45.1.0.patch` (listed under `patchedDependencies` in
+`pnpm-workspace.yaml`). The patch only touches the SDK's `src/` files, which is what Blap bundles and tests against;
+the prebuilt `lib/` files are left as published. It changes:
+
+- **Key backup upload** (`src/rust-crypto/backup.ts`): while uploads keep failing, the wait between passes grows
+  (1, 2, 4, 8, 16 seconds, then 1, 5 and 15 minutes, then hourly, Â±20%) instead of repeating every 16 seconds for
+  ever, and a `Retry-After` from the server is respected. After 5 failed passes in a row the new event
+  `CryptoEvent.KeyBackupUploadFailing` is emitted (and again when uploads recover), which the app shows as the
+  "Key backup is failing" toast. `CryptoApi.retryKeyBackupUpload()` is new too.
+- **Key download from backup** (`src/rust-crypto/PerSessionKeyBackupDownloader.ts`, two lines in `rust-crypto.ts`):
+  a session that is not in the backup yet, or could not be asked about, is asked for again later (30 seconds,
+  2 minutes, 10 minutes, 30 minutes four times, then every 2 hours) while a message is still waiting for it. A failed
+  backup version request is re-checked (30 seconds up to 10 minutes) instead of switching downloads off until
+  restart.
+- **`/sync`** (`src/sync.ts`): after more than 3 server errors (5xx) in a row the retry delay grows from 10 seconds
+  to 2 minutes. Connection errors are not affected.
+
+The patch is tied to the exact SDK version, so **it must be made again on every matrix-js-sdk bump**:
+
+1. Change the version in `apps/web/package.json`, and rename the entry in `pnpm-workspace.yaml` and the patch file
+   to the new version.
+2. Run `pnpm install`. If the patch no longer applies, run `pnpm patch matrix-js-sdk@<version>`, redo the changes
+   in the directory it prints (the old patch file shows what they are), then `pnpm patch-commit <directory>`.
+3. Run the tests that cover it:
+   `pnpm vitest run apps/web/src/blap/KeyBackupUploadBackoff.test.ts apps/web/src/blap/KeyBackupDownloadRetry.test.ts apps/web/src/blap/KeyBackupFailingListener.test.ts`
+
+These changes should be offered to matrix-js-sdk upstream; once a release contains them, delete the patch.

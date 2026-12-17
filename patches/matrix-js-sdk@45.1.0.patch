@@ -1,0 +1,821 @@
+diff --git a/src/client.ts b/src/client.ts
+index 646a15536704b5c2a9883eefc7b5f53a1378ae07..4c19ef73f1167d311f67ef18c4658ca786596118 100644
+--- a/src/client.ts
++++ b/src/client.ts
+@@ -2137,6 +2137,7 @@ export class MatrixClient extends TypedEventEmitter<EmittedEvents, ClientEventHa
+             CryptoEvent.UserTrustStatusChanged,
+             CryptoEvent.KeyBackupStatus,
+             CryptoEvent.KeyBackupSessionsRemaining,
++            CryptoEvent.KeyBackupUploadFailing,
+             CryptoEvent.KeyBackupFailed,
+             CryptoEvent.KeyBackupDecryptionKeyCached,
+             CryptoEvent.KeysChanged,
+diff --git a/src/crypto-api/CryptoEvent.ts b/src/crypto-api/CryptoEvent.ts
+index 218d25015c637ccddf9327cfba870bfa50efc6ca..88bbe24e72b93a77b376da79db9ad5ba31dae639 100644
+--- a/src/crypto-api/CryptoEvent.ts
++++ b/src/crypto-api/CryptoEvent.ts
+@@ -42,6 +42,17 @@ export enum CryptoEvent {
+      */
+     KeyBackupSessionsRemaining = "crypto.keyBackupSessionsRemaining",
+ 
++    /**
++     * Blap: fires when the upload of room keys to the key backup starts failing repeatedly
++     * (several consecutive failed passes of the upload loop), and again when it recovers.
++     *
++     * The payload is a {@link KeyBackupUploadFailingInfo}.
++     *
++     * Unlike {@link KeyBackupFailed}, the backup is still enabled: the keys stay pending and the
++     * upload is retried at long intervals (and on {@link CryptoApi.retryKeyBackupUpload}).
++     */
++    KeyBackupUploadFailing = "crypto.keyBackupUploadFailing",
++
+     /**
+      * Fires when a new valid backup decryption key is in cache.
+      * This will happen when a secret is received from another session, from secret storage,
+diff --git a/src/crypto-api/index.ts b/src/crypto-api/index.ts
+index 218e6e17b0d3981f9e74690b424c5f526d1aa2e0..5c8d5943ed03244fefa64962bd8ebfd2dafc0813 100644
+--- a/src/crypto-api/index.ts
++++ b/src/crypto-api/index.ts
+@@ -637,6 +637,13 @@ export interface CryptoApi {
+      */
+     checkKeyBackupAndEnable(): Promise<KeyBackupCheck | null>;
+ 
++    /**
++     * Blap: retry the upload of pending room keys to the key backup now, instead of waiting for the
++     * end of the current back-off delay. Intended for a manual "Retry now" action after
++     * {@link CryptoEvent.KeyBackupUploadFailing}. Does nothing if key backup is not enabled.
++     */
++    retryKeyBackupUpload(): void;
++
+     /**
+      * Creates a new key backup version.
+      *
+diff --git a/src/crypto-api/keybackup.ts b/src/crypto-api/keybackup.ts
+index a801b8ccc568d655694f73b0c9366df1a1f2fcaa..9064473bba2a4f70f589a1cc1ed34e244a209bdb 100644
+--- a/src/crypto-api/keybackup.ts
++++ b/src/crypto-api/keybackup.ts
+@@ -78,6 +78,20 @@ export interface KeyBackupCheck {
+     trustInfo: BackupTrustInfo;
+ }
+ 
++/**
++ * Blap: payload of {@link CryptoEvent.KeyBackupUploadFailing}.
++ */
++export interface KeyBackupUploadFailingInfo {
++    /** `true` when the upload entered the failing state, `false` when it left it. */
++    failing: boolean;
++    /** HTTP status of the last failed upload, if the server answered. */
++    httpStatus?: number;
++    /** Matrix `errcode` of the last failed upload, if the server sent one. */
++    errcode?: string;
++    /** Human-readable description of the last failure. */
++    message?: string;
++}
++
+ export interface Curve25519SessionData {
+     ciphertext: string;
+     ephemeral: string;
+diff --git a/src/rust-crypto/PerSessionKeyBackupDownloader.ts b/src/rust-crypto/PerSessionKeyBackupDownloader.ts
+index e4ae553130b9eb04eae63b5ff2aab42bddf588e0..f21df3ec9a2daf19c77a31f5df3ce3b2edae6474 100644
+--- a/src/rust-crypto/PerSessionKeyBackupDownloader.ts
++++ b/src/rust-crypto/PerSessionKeyBackupDownloader.ts
+@@ -28,6 +28,43 @@ import { type BackupDecryptor } from "../common-crypto/CryptoBackend.ts";
+ // The minimum time to wait between two retries in case of errors. To avoid hammering the server.
+ const KEY_BACKUP_BACKOFF = 5000; // ms
+ 
++/**
++ * Blap: delays before asking the backup again for a session it did not have (or that we could not ask about because
++ * of a network or server error), indexed by the number of attempts already made. The last value is used for every
++ * later attempt. Without this, a session was looked up once and never again, so a key that reached the backup a
++ * little later was only picked up after restarting the client.
++ */
++export const SESSION_RETRY_DELAYS_MS: readonly number[] = [
++    30 * 1000,
++    2 * 60 * 1000,
++    10 * 60 * 1000,
++    30 * 60 * 1000,
++    30 * 60 * 1000,
++    30 * 60 * 1000,
++    30 * 60 * 1000,
++    2 * 60 * 60 * 1000,
++];
++
++/** Blap: the most sessions we keep re-querying at once. The oldest one is given up on to make room. */
++export const MAX_SESSIONS_AWAITING_RETRY = 100;
++
++/**
++ * Blap: delays before re-checking the backup configuration after a transient failure (network error, 5xx, 429)
++ * of the backup version request. The last value is used for every later attempt.
++ */
++export const CONFIGURATION_RECHECK_DELAYS_MS: readonly number[] = [
++    30 * 1000,
++    60 * 1000,
++    2 * 60 * 1000,
++    5 * 60 * 1000,
++    10 * 60 * 1000,
++];
++
++/** Blap: apply +/-20% jitter to a delay, so that retries do not all land at the same moment. */
++function withJitter(ms: number): number {
++    return Math.round(ms * (0.8 + Math.random() * 0.4));
++}
++
+ /**
+  * Enumerates the different kind of errors that can occurs when downloading and importing a key from backup.
+  */
+@@ -57,6 +94,20 @@ class KeyDownloadRateLimitError extends Error {
+ /** Details of a megolm session whose key we are trying to fetch. */
+ type SessionInfo = { roomId: string; megolmSessionId: string };
+ 
++/** Blap: the key of a session in the retry map. */
++function retryKey(roomId: string, megolmSessionId: string): string {
++    return `${roomId}|${megolmSessionId}`;
++}
++
++/** Blap: a session we will ask the backup about again later. */
++type SessionRetryState = {
++    info: SessionInfo;
++    /** How many retries have been scheduled so far. */
++    attempts: number;
++    /** The pending timer, or null once it has fired and the session is back in the download queue. */
++    timer: ReturnType<typeof setTimeout> | null;
++};
++
+ /** Holds the current backup decryptor and version that should be used.
+  *
+  * This is intended to be used as an immutable object (a new instance should be created if the configuration changes),
+@@ -106,6 +157,21 @@ export class PerSessionKeyBackupDownloader {
+     /** The current server backup version check promise. To avoid doing a server call if one is in flight. */
+     private currentBackupVersionCheck: Promise<Configuration | null> | null = null;
+ 
++    /** Blap: sessions that were not found (or could not be queried), waiting to be queried again. Keyed by room and session. */
++    private sessionRetries: Map<string, SessionRetryState> = new Map();
++
++    /** Blap: tells us whether any event is still waiting for the given session. Set by the owner. */
++    private isSessionStillNeeded: ((roomId: string, megolmSessionId: string) => boolean) | null = null;
++
++    /**
++     * Blap: set while we wait to re-check the backup configuration after a transient failure of the backup version
++     * request. While it is set no download is attempted, but, unlike `hasConfigurationProblem`, it clears by itself.
++     */
++    private configurationRecheckTimer: ReturnType<typeof setTimeout> | null = null;
++
++    /** Blap: number of consecutive transient failures of the backup configuration check. */
++    private configurationRecheckAttempts = 0;
++
+     /**
+      * Creates a new instance of PerSessionKeyBackupDownloader.
+      *
+@@ -164,6 +230,14 @@ export class PerSessionKeyBackupDownloader {
+             return;
+         }
+ 
++        if (this.sessionRetries.get(retryKey(roomId, megolmSessionId))?.timer != null) {
++            // Blap: we asked already, and will ask again by ourselves.
++            this.logger.trace(
++                `Not checking key backup for session ${megolmSessionId} as a retry is already scheduled`,
++            );
++            return;
++        }
++
+         if (this.wasRequestedRecently(megolmSessionId)) {
+             // We already tried to download this session recently and it was not in backup, no need to try again.
+             this.logger.trace(
+@@ -183,8 +257,148 @@ export class PerSessionKeyBackupDownloader {
+         this.downloadKeysLoop();
+     }
+ 
++    /**
++     * Blap: register a function telling whether any event is still waiting for the key of a megolm session.
++     * A session no event is waiting for is no longer re-queried.
++     */
++    public setSessionStillNeededCheck(check: (roomId: string, megolmSessionId: string) => boolean): void {
++        this.isSessionStillNeeded = check;
++    }
++
++    /**
++     * Blap: called when a key for the given session has been received (from a device, or imported from backup):
++     * there is no need to ask the backup for it again.
++     */
++    public onRoomKeyReceived(roomId: string, megolmSessionId: string): void {
++        const key = retryKey(roomId, megolmSessionId);
++        const state = this.sessionRetries.get(key);
++        if (!state) return;
++        if (state.timer !== null) clearTimeout(state.timer);
++        this.sessionRetries.delete(key);
++        this.logger.info(
++            `Session ${megolmSessionId} received a key: cancelling backup retries (${state.attempts} scheduled so far)`,
++        );
++    }
++
++    /**
++     * Blap: ask the backup for this session again later, with a delay that grows with each attempt.
++     *
++     * @param request - the session.
++     * @param reason - why we could not get the key this time, for the log.
++     */
++    private scheduleSessionRetry(request: SessionInfo, reason: string): void {
++        if (this.stopped) return;
++
++        const key = retryKey(request.roomId, request.megolmSessionId);
++        let state = this.sessionRetries.get(key);
++        if (!state) {
++            if (this.sessionRetries.size >= MAX_SESSIONS_AWAITING_RETRY) {
++                // Maps iterate in insertion order: give up on the session we have been retrying for the longest.
++                const [oldestKey, oldest] = this.sessionRetries.entries().next().value!;
++                if (oldest.timer !== null) clearTimeout(oldest.timer);
++                this.sessionRetries.delete(oldestKey);
++                this.logger.info(
++                    `Giving up on backup retries for session ${oldest.info.megolmSessionId} after ${oldest.attempts} ` +
++                        `attempt(s): too many sessions are waiting (limit ${MAX_SESSIONS_AWAITING_RETRY})`,
++                );
++            }
++            state = { info: request, attempts: 0, timer: null };
++            this.sessionRetries.set(key, state);
++        }
++
++        if (state.timer !== null) clearTimeout(state.timer);
++        const delay = withJitter(
++            SESSION_RETRY_DELAYS_MS[Math.min(state.attempts, SESSION_RETRY_DELAYS_MS.length - 1)],
++        );
++        state.attempts++;
++        this.logger.info(
++            `Session ${request.megolmSessionId} ${reason}: scheduling backup retry #${state.attempts} in ${Math.round(delay / 1000)}s`,
++        );
++        state.timer = setTimeout(() => this.onSessionRetryTimer(key), delay);
++    }
++
++    /** Blap: a retry timer fired: put the session back in the download queue, if it is still wanted. */
++    private onSessionRetryTimer(key: string): void {
++        const state = this.sessionRetries.get(key);
++        if (!state) return;
++        state.timer = null;
++        if (this.stopped) return;
++
++        const { roomId, megolmSessionId } = state.info;
++        if (this.isSessionStillNeeded && !this.isSessionStillNeeded(roomId, megolmSessionId)) {
++            this.sessionRetries.delete(key);
++            this.logger.info(
++                `Giving up on backup retries for session ${megolmSessionId} after ${state.attempts} attempt(s): ` +
++                    `no undecrypted event is waiting for it any more`,
++            );
++            return;
++        }
++
++        this.logger.info(`Retrying key backup query for session ${megolmSessionId} (retry #${state.attempts})`);
++        if (!this.isAlreadyInQueue(roomId, megolmSessionId)) {
++            this.queuedRequests.push(state.info);
++        }
++        this.downloadKeysLoop();
++    }
++
++    /**
++     * Blap: the backup version request failed for a transient reason. Rather than disabling downloads until the
++     * next backup status event (in practice, often until restart), check again after a delay that grows from
++     * 30 seconds to 10 minutes.
++     */
++    private scheduleConfigurationRecheck(): void {
++        if (this.stopped || this.configurationRecheckTimer !== null) return;
++
++        const delay = withJitter(
++            CONFIGURATION_RECHECK_DELAYS_MS[
++                Math.min(this.configurationRecheckAttempts, CONFIGURATION_RECHECK_DELAYS_MS.length - 1)
++            ],
++        );
++        this.configurationRecheckAttempts++;
++        this.logger.info(
++            `Could not check the key backup on the server (transient error): scheduling re-check ` +
++                `#${this.configurationRecheckAttempts} in ${Math.round(delay / 1000)}s`,
++        );
++        this.configurationRecheckTimer = setTimeout(() => {
++            this.configurationRecheckTimer = null;
++            void this.recheckConfiguration();
++        }, delay);
++    }
++
++    private async recheckConfiguration(): Promise<void> {
++        if (this.stopped) return;
++        try {
++            // Force a new request to the server: the backup manager may be holding on to the failed result.
++            await this.backupManager.checkKeyBackupAndEnable(true);
++        } catch (e) {
++            this.logger.debug(`Backup: error while re-checking server version: ${e}`);
++        }
++        if (this.stopped) return;
++        const configuration = await this.getOrCreateBackupConfiguration();
++        if (configuration) {
++            this.logger.info(
++                `Key backup re-check succeeded: resuming downloads (${this.queuedRequests.length} session(s) queued)`,
++            );
++            this.downloadKeysLoop();
++        }
++    }
++
++    /** Blap: forget any pending configuration re-check. */
++    private cancelConfigurationRecheck(): void {
++        if (this.configurationRecheckTimer !== null) {
++            clearTimeout(this.configurationRecheckTimer);
++            this.configurationRecheckTimer = null;
++        }
++        this.configurationRecheckAttempts = 0;
++    }
++
+     public stop(): void {
+         this.stopped = true;
++        this.cancelConfigurationRecheck();
++        for (const state of this.sessionRetries.values()) {
++            if (state.timer !== null) clearTimeout(state.timer);
++        }
++        this.sessionRetries.clear();
+         this.backupManager.off(CryptoEvent.KeyBackupStatus, this.onBackupStatusChanged);
+         this.backupManager.off(CryptoEvent.KeyBackupFailed, this.onBackupStatusChanged);
+         this.backupManager.off(CryptoEvent.KeyBackupDecryptionKeyCached, this.onBackupStatusChanged);
+@@ -198,6 +412,7 @@ export class PerSessionKeyBackupDownloader {
+         // we want to force check configuration, so we clear the current one.
+         this.hasConfigurationProblem = false;
+         this.configuration = null;
++        this.cancelConfigurationRecheck();
+         this.getOrCreateBackupConfiguration().then((configuration) => {
+             if (configuration) {
+                 // restart the download loop if it was stopped
+@@ -297,13 +512,24 @@ export class PerSessionKeyBackupDownloader {
+                         return;
+                     }
+                     // We got the encrypted key from backup, let's try to decrypt and import it.
++                    const retryState = this.takeSessionRetry(request);
+                     try {
+                         await this.decryptAndImport(request, result, configuration);
++                        if (retryState) {
++                            this.logger.info(
++                                `Got the key for session ${request.megolmSessionId} from backup on retry #${retryState.attempts}`,
++                            );
++                        }
+                     } catch (e) {
+                         this.logger.error(
+                             `Error while decrypting and importing key backup for session ${request.megolmSessionId}`,
+                             e,
+                         );
++                        if (retryState) {
++                            this.logger.info(
++                                `Giving up on backup retries for session ${request.megolmSessionId}: the key in backup cannot be used`,
++                            );
++                        }
+                     }
+                     // now remove the request from the queue as we've processed it.
+                     this.queuedRequests.shift();
+@@ -314,8 +540,15 @@ export class PerSessionKeyBackupDownloader {
+                                 this.markAsNotFoundInBackup(request.megolmSessionId);
+                                 // continue for next one
+                                 this.queuedRequests.shift();
++                                // Blap: the key may reach the backup later (e.g. once another of our devices
++                                // uploads it), so ask again after a while.
++                                this.scheduleSessionRetry(request, "is not in backup");
+                                 break;
+                             case KeyDownloadErrorCode.NETWORK_ERROR:
++                                // Blap: this used to retry the same session every 5 seconds for ever, holding up
++                                // the sessions queued behind it. Move on, and come back to this one later.
++                                this.queuedRequests.shift();
++                                this.scheduleSessionRetry(request, "could not be requested from backup");
+                                 // We don't want to hammer if there is a problem, so wait a bit.
+                                 await sleep(KEY_BACKUP_BACKOFF);
+                                 break;
+@@ -401,6 +634,17 @@ export class PerSessionKeyBackupDownloader {
+         await this.backupManager.importBackedUpRoomKeys(keys, configuration.backupVersion);
+     }
+ 
++    /** Blap: remove and return the retry state of a session, if it has one. */
++    private takeSessionRetry(request: SessionInfo): SessionRetryState | undefined {
++        const key = retryKey(request.roomId, request.megolmSessionId);
++        const state = this.sessionRetries.get(key);
++        if (state) {
++            if (state.timer !== null) clearTimeout(state.timer);
++            this.sessionRetries.delete(key);
++        }
++        return state;
++    }
++
+     /**
+      * Gets the current backup configuration or create one if it doesn't exist.
+      *
+@@ -420,6 +664,12 @@ export class PerSessionKeyBackupDownloader {
+             return null;
+         }
+ 
++        // Blap: the last check failed for a transient reason and a re-check is scheduled: wait for it rather than
++        // sending a new request to the server for every undecryptable event.
++        if (this.configurationRecheckTimer !== null) {
++            return null;
++        }
++
+         // This method can be called rapidly by several emitted CryptoEvent, so we need to make sure that we don't
+         // query the server several times.
+         if (this.currentBackupVersionCheck != null) {
+@@ -441,9 +691,19 @@ export class PerSessionKeyBackupDownloader {
+             currentServerVersion = await this.backupManager.getServerBackupInfo();
+         } catch (e) {
+             this.logger.debug(`Backup: error while checking server version: ${e}`);
+-            this.hasConfigurationProblem = true;
++            // Blap: not a configuration problem: try again later instead of giving up until restart.
++            this.scheduleConfigurationRecheck();
++            return null;
++        }
++        if (currentServerVersion === undefined) {
++            // Blap: `undefined` (as opposed to `null`) means the backup manager's request to the server failed
++            // (network error, 5xx, rate limit...). That says nothing about the configuration, so don't latch
++            // `hasConfigurationProblem`: check again later.
++            this.scheduleConfigurationRecheck();
+             return null;
+         }
++        // Blap: we got an answer from the server, so the next transient failure starts from the shortest delay.
++        this.configurationRecheckAttempts = 0;
+         this.logger.debug(`Got current backup version from server: ${currentServerVersion?.version}`);
+ 
+         if (currentServerVersion?.algorithm != "m.megolm_backup.v1.curve25519-aes-sha2") {
+diff --git a/src/rust-crypto/backup.ts b/src/rust-crypto/backup.ts
+index 684c083daad4500dacf17678217f2827a5d0e25c..5ca7ec1d079a3223a5047f56359bc196bafeb540 100644
+--- a/src/rust-crypto/backup.ts
++++ b/src/rust-crypto/backup.ts
+@@ -26,10 +26,18 @@ import {
+     type KeyBackupRestoreOpts,
+     type KeyBackupRestoreResult,
+     type KeyBackupRoomSessions,
++    type KeyBackupUploadFailingInfo,
+     type NewKeyBackupInfo,
+ } from "../crypto-api/keybackup.ts";
+ import { type Logger } from "../logger.ts";
+-import { ClientPrefix, type IHttpOpts, MatrixError, type MatrixHttpApi, Method } from "../http-api/index.ts";
++import {
++    ClientPrefix,
++    HTTPError,
++    type IHttpOpts,
++    MatrixError,
++    type MatrixHttpApi,
++    Method,
++} from "../http-api/index.ts";
+ import { TypedEventEmitter } from "../models/typed-event-emitter.ts";
+ import { encodeUri } from "../utils.ts";
+ import { type OutgoingRequestProcessor } from "./OutgoingRequestProcessor.ts";
+@@ -46,6 +54,51 @@ import { type IMegolmSessionData } from "../@types/crypto.ts";
+ /** Authentification of the backup info, depends on algorithm */
+ type AuthData = KeyBackupInfo["auth_data"];
+ 
++/**
++ * Blap: delay before the next pass of the backup upload loop, indexed by (number of consecutive failed passes - 1).
++ * The last value is used for every later failure. Each pass is itself up to 5 HTTP attempts
++ * (see `OutgoingRequestProcessor.requestWithRetry`), so without the long tail a permanently failing request
++ * was resent every ~10 seconds for as long as the client was open.
++ */
++export const BACKUP_UPLOAD_RETRY_DELAYS_MS: readonly number[] = [
++    1000,
++    2000,
++    4000,
++    8000,
++    16000,
++    60 * 1000,
++    5 * 60 * 1000,
++    15 * 60 * 1000,
++    60 * 60 * 1000,
++];
++
++/** Blap: number of consecutive failed passes after which we report {@link CryptoEvent.KeyBackupUploadFailing}. */
++export const BACKUP_UPLOAD_FAILING_THRESHOLD = 5;
++
++/** Blap: the upper bound we accept for a server-supplied `Retry-After`. */
++const BACKUP_UPLOAD_MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1000;
++
++/** Blap: apply +/-20% jitter to a delay, so that clients do not retry in step with each other. */
++function withJitter(ms: number): number {
++    return Math.round(ms * (0.8 + Math.random() * 0.4));
++}
++
++/**
++ * Blap: the `Retry-After` the server sent with a 429 or 5xx response, in milliseconds (0 if none or invalid).
++ */
++function retryAfterMsFor(err: unknown): number {
++    if (!(err instanceof HTTPError)) return 0;
++    const status = err.httpStatus ?? 0;
++    if (status !== 429 && status < 500) return 0;
++    try {
++        const ms = err.getRetryAfterMs();
++        if (ms === null || !Number.isFinite(ms) || ms <= 0) return 0;
++        return Math.min(ms, BACKUP_UPLOAD_MAX_RETRY_AFTER_MS);
++    } catch {
++        return 0;
++    }
++}
++
+ /**
+  * Holds information of a created keybackup.
+  * Useful to get the generated private key material and save it securely somewhere.
+@@ -87,6 +140,15 @@ export class RustBackupManager extends TypedEventEmitter<RustBackupCryptoEvents,
+     /** whether {@link backupKeysLoop} is currently running */
+     private backupKeysLoopRunning = false;
+ 
++    /** Blap: number of consecutive failed passes of {@link backupKeysLoop}. Reset by a successful upload. */
++    private uploadFailureCount = 0;
++
++    /** Blap: whether we have told listeners that the upload is failing ({@link CryptoEvent.KeyBackupUploadFailing}). */
++    private uploadFailing = false;
++
++    /** Blap: ends the current back-off sleep of {@link backupKeysLoop} early, if it is sleeping. */
++    private wakeUploadBackoff: (() => void) | null = null;
++
+     /** The logger to use */
+     private readonly logger: Logger;
+ 
+@@ -107,6 +169,73 @@ export class RustBackupManager extends TypedEventEmitter<RustBackupCryptoEvents,
+      */
+     public stop(): void {
+         this.stopped = true;
++        // Blap: the back-off can be as long as an hour; don't leave its timer behind.
++        this.wakeUploadBackoff?.();
++    }
++
++    /**
++     * Blap: retry the backup upload now rather than at the end of the current back-off delay.
++     *
++     * The failure count is deliberately not reset: if the retry fails too, we go straight back to the long delays.
++     */
++    public retryUploadNow(): void {
++        if (this.stopped) return;
++        if (this.wakeUploadBackoff) {
++            this.logger.info("Retrying key backup upload now (manual retry)");
++            this.wakeUploadBackoff();
++        } else if (this.activeBackupVersion != null) {
++            this.backupKeysLoop();
++        }
++    }
++
++    /** Blap: sleep for the back-off delay, unless woken by {@link retryUploadNow} or {@link stop}. */
++    private uploadBackoffSleep(ms: number): Promise<void> {
++        return new Promise<void>((resolve) => {
++            const done = (): void => {
++                clearTimeout(timer);
++                this.wakeUploadBackoff = null;
++                resolve();
++            };
++            const timer = setTimeout(done, ms);
++            this.wakeUploadBackoff = done;
++        });
++    }
++
++    /**
++     * Blap: record whether the backup upload is failing, and tell listeners when that changes.
++     *
++     * @param failing - the new state.
++     * @param err - the error of the last failed upload, when entering the failing state.
++     */
++    private setUploadFailing(failing: boolean, err?: unknown): void {
++        if (this.uploadFailing === failing) return;
++        this.uploadFailing = failing;
++
++        if (!failing) {
++            this.logger.info("Key backup upload is no longer failing");
++            this.emit(CryptoEvent.KeyBackupUploadFailing, { failing: false });
++            return;
++        }
++
++        const info: KeyBackupUploadFailingInfo = { failing: true };
++        let serverSaid = "no response from the server";
++        if (err instanceof HTTPError) {
++            info.httpStatus = err.httpStatus;
++            serverSaid = `HTTP ${err.httpStatus}`;
++            if (err instanceof MatrixError) {
++                info.errcode = err.errcode;
++                serverSaid += ` ${JSON.stringify(err.data)}`;
++            }
++        }
++        if (err instanceof Error) info.message = err.message;
++        else if (err !== undefined) info.message = String(err);
++
++        this.logger.error(
++            `Key backup upload is failing: ${this.uploadFailureCount} consecutive failed passes for backup version ` +
++                `${this.activeBackupVersion}. Server said: ${serverSaid} (${info.message}). The keys stay pending; ` +
++                `retrying at long intervals (1 min, 5 min, 15 min, then hourly).`,
++        );
++        this.emit(CryptoEvent.KeyBackupUploadFailing, info);
+     }
+ 
+     /**
+@@ -444,8 +573,6 @@ export class RustBackupManager extends TypedEventEmitter<RustBackupCryptoEvents,
+         await sleep(delay);
+ 
+         try {
+-            // number of consecutive network failures for exponential backoff
+-            let numFailures = 0;
+             // The number of keys left to back up. (Populated lazily: see more comments below.)
+             let remainingToUploadCount: number | null = null;
+             // To avoid computing the key when only a few keys were added (after a sync for example),
+@@ -461,6 +588,8 @@ export class RustBackupManager extends TypedEventEmitter<RustBackupCryptoEvents,
+                         logger.debug("Got keys to back up from crypto-sdk");
+                     } else {
+                         logger.debug(`No more keys to back up: ending loop for version ${this.activeBackupVersion}.`);
++                        this.uploadFailureCount = 0;
++                        this.setUploadFailing(false);
+                         this.emit(CryptoEvent.KeyBackupSessionsRemaining, 0);
+                         return;
+                     }
+@@ -476,12 +605,15 @@ export class RustBackupManager extends TypedEventEmitter<RustBackupCryptoEvents,
+ 
+                 if (!this.activeBackupVersion) {
+                     logger.debug(`Backup no longer active: ending loop.`);
++                    this.uploadFailureCount = 0;
++                    this.setUploadFailing(false);
+                     return;
+                 }
+ 
+                 try {
+                     await this.outgoingRequestProcessor.makeOutgoingRequest(request);
+-                    numFailures = 0;
++                    this.uploadFailureCount = 0;
++                    this.setUploadFailing(false);
+                     if (this.stopped) break;
+ 
+                     // Key count performance (`olmMachine.roomKeyCounts()`) can be pretty bad on some configurations.
+@@ -513,12 +645,15 @@ export class RustBackupManager extends TypedEventEmitter<RustBackupCryptoEvents,
+                         remainingToUploadCount = Math.max(remainingToUploadCount - keysCountInBatch, 0);
+                     }
+                 } catch (err) {
+-                    numFailures++;
++                    if (this.stopped) break;
++                    const numFailures = ++this.uploadFailureCount;
+                     logger.error("Error processing backup request for rust crypto-sdk", err);
+                     if (err instanceof MatrixError) {
+                         const errCode = err.data.errcode;
+                         if (errCode == "M_NOT_FOUND" || errCode == "M_WRONG_ROOM_KEYS_VERSION") {
+                             logger.debug(`Failed to upload keys to current version: ${errCode}.`);
++                            this.uploadFailureCount = 0;
++                            this.setUploadFailing(false);
+                             try {
+                                 await this.disableKeyBackup();
+                             } catch (error) {
+@@ -530,26 +665,24 @@ export class RustBackupManager extends TypedEventEmitter<RustBackupCryptoEvents,
+                             this.backupKeysLoopRunning = false;
+                             this.checkKeyBackupAndEnable(true);
+                             return;
+-                        } else if (err.isRateLimitError()) {
+-                            // wait for that and then continue?
+-                            try {
+-                                const waitTime = err.getRetryAfterMs();
+-                                if (waitTime && waitTime > 0) {
+-                                    logger.debug(`Sleeping ${waitTime}ms after ratelimit`);
+-                                    await sleep(waitTime);
+-                                    continue;
+-                                }
+-                            } catch (error) {
+-                                logger.warn("An error occurred while retrieving a rate-limit retry delay", error);
+-                            } // else go to the normal backoff
+                         }
+                     }
+ 
+-                    // Some other errors (mx, network, or CORS or invalid urls?) anyhow backoff
+-                    // exponential backoff if we have failures
+-                    const waitTime = 1000 * Math.pow(2, Math.min(numFailures - 1, 4));
+-                    logger.debug(`Sleeping ${waitTime}ms after failure #${numFailures}`);
+-                    await sleep(waitTime);
++                    // Blap: some other error (matrix error, rate limit, network, CORS, invalid url...).
++                    // Back off, and keep growing the delay for as long as the failures continue: a request that
++                    // fails the same way every time (e.g. a permanent 500) must not be resent every few seconds
++                    // forever. The keys are not dropped: the rust-sdk keeps the request pending.
++                    const backoff =
++                        BACKUP_UPLOAD_RETRY_DELAYS_MS[Math.min(numFailures, BACKUP_UPLOAD_RETRY_DELAYS_MS.length) - 1];
++                    // A `Retry-After` from the server (on 429 or 5xx) is a minimum.
++                    const waitTime = Math.max(withJitter(backoff), retryAfterMsFor(err));
++
++                    if (numFailures >= BACKUP_UPLOAD_FAILING_THRESHOLD) {
++                        this.setUploadFailing(true, err);
++                    }
++
++                    logger.warn(`Backup upload failed (failure #${numFailures}): next attempt in ${waitTime}ms`);
++                    await this.uploadBackoffSleep(waitTime);
+                 }
+                 isFirstIteration = false;
+             }
+@@ -1002,12 +1135,14 @@ function countKeysInBackup(keyBackup: KeyBackup): number {
+ export type RustBackupCryptoEvents =
+     | CryptoEvent.KeyBackupStatus
+     | CryptoEvent.KeyBackupSessionsRemaining
++    | CryptoEvent.KeyBackupUploadFailing
+     | CryptoEvent.KeyBackupFailed
+     | CryptoEvent.KeyBackupDecryptionKeyCached;
+ 
+ export type RustBackupCryptoEventMap = {
+     [CryptoEvent.KeyBackupStatus]: (enabled: boolean) => void;
+     [CryptoEvent.KeyBackupSessionsRemaining]: (remaining: number) => void;
++    [CryptoEvent.KeyBackupUploadFailing]: (info: KeyBackupUploadFailingInfo) => void;
+     [CryptoEvent.KeyBackupFailed]: (errCode: string) => void;
+     [CryptoEvent.KeyBackupDecryptionKeyCached]: (version: string) => void;
+ };
+diff --git a/src/rust-crypto/rust-crypto.ts b/src/rust-crypto/rust-crypto.ts
+index 3904a9d55cbed0c2cbadab2a30bfa1ed186694b7..d11ec0e58c08d3ce2492f6e5339311bdf1bf5236 100644
+--- a/src/rust-crypto/rust-crypto.ts
++++ b/src/rust-crypto/rust-crypto.ts
+@@ -200,11 +200,16 @@ export class RustCrypto extends TypedEventEmitter<RustCryptoEvents, CryptoEventH
+             secretStorage,
+         );
+         this.eventDecryptor = new EventDecryptor(this.logger, olmMachine, this.perSessionBackupDownloader);
++        // Blap: lets the downloader stop re-querying the backup for sessions no event is waiting for any more.
++        this.perSessionBackupDownloader.setSessionStillNeededCheck(
++            (roomId, sessionId) => this.eventDecryptor.getEventsPendingRoomKey(roomId, sessionId).length > 0,
++        );
+ 
+         // re-emit the events emitted by managers
+         this.reemitter.reEmit(this.backupManager, [
+             CryptoEvent.KeyBackupStatus,
+             CryptoEvent.KeyBackupSessionsRemaining,
++            CryptoEvent.KeyBackupUploadFailing,
+             CryptoEvent.KeyBackupFailed,
+             CryptoEvent.KeyBackupDecryptionKeyCached,
+         ]);
+@@ -1414,6 +1419,13 @@ export class RustCrypto extends TypedEventEmitter<RustCryptoEvents, CryptoEventH
+         return await this.backupManager.checkKeyBackupAndEnable(true);
+     }
+ 
++    /**
++     * Blap: implementation of {@link CryptoApi#retryKeyBackupUpload}.
++     */
++    public retryKeyBackupUpload(): void {
++        this.backupManager.retryUploadNow();
++    }
++
+     /**
+      * Implementation of {@link CryptoApi#deleteKeyBackupVersion}.
+      */
+@@ -2023,6 +2035,8 @@ export class RustCrypto extends TypedEventEmitter<RustCryptoEvents, CryptoEventH
+         this.logger.debug(
+             `Got update for session ${key.sessionId} from sender ${key.senderKey.toBase64()} in ${key.roomId.toString()}`,
+         );
++        // Blap: we have a key for this session now, so stop re-querying the backup for it.
++        this.perSessionBackupDownloader.onRoomKeyReceived(key.roomId.toString(), key.sessionId);
+         const pendingList = this.eventDecryptor.getEventsPendingRoomKey(key.roomId.toString(), key.sessionId);
+         if (pendingList.length === 0) return;
+ 
+diff --git a/src/sync.ts b/src/sync.ts
+index 91cb4f3216d836923e64843ef4b89b9cb9071ea2..416782aa885c5bf2b421e3ad8d092442348be0a9 100644
+--- a/src/sync.ts
++++ b/src/sync.ts
+@@ -72,6 +72,10 @@ import { KnownMembership } from "./@types/membership.ts";
+ // to determine the max time we're willing to wait.
+ const BUFFER_PERIOD_MS = 80 * 1000;
+ 
++// Blap: number of consecutive 5xx answers to /sync after which the retry delay starts to grow, and its cap.
++const SYNC_SERVER_ERROR_BACKOFF_AFTER = 3;
++const SYNC_SERVER_ERROR_BACKOFF_MAX_MS = 2 * 60 * 1000;
++
+ // Number of consecutive failed syncs that will lead to a syncState of ERROR as opposed
+ // to RECONNECTING. This is needed to inform the client of server issues when the
+ // keepAlive is successful but the server /sync fails.
+@@ -215,6 +219,9 @@ export class SyncApi {
+     private connectionReturnedResolvers?: PromiseWithResolvers<boolean>;
+     private notifEvents: MatrixEvent[] = []; // accumulator of sync events in the current sync response
+     private failedSyncCount = 0; // Number of consecutive failed /sync requests
++    // Blap: number of consecutive /sync requests the server answered with a 5xx. Unlike `failedSyncCount`
++    // this ignores connection errors, so it only grows while the server is reachable but broken.
++    private consecutiveSyncServerErrors = 0;
+     private storeIsInvalid = false; // flag set if the store needs to be cleared before we can start
+     private presence?: SetPresence;
+ 
+@@ -889,6 +896,7 @@ export class SyncApi {
+ 
+             // Reset after a successful sync
+             this.failedSyncCount = 0;
++            this.consecutiveSyncServerErrors = 0;
+ 
+             const syncEventData = {
+                 oldSyncToken: syncToken ?? undefined,
+@@ -1037,6 +1045,26 @@ export class SyncApi {
+         this.failedSyncCount++;
+         this.syncOpts.logger.debug("Number of consecutive failed sync requests:", this.failedSyncCount);
+ 
++        // Blap: when the server keeps answering /sync with a 5xx, the keep-alive poke (/versions) succeeds
++        // straight away and we used to retry /sync every 2-7 seconds for ever. After a few such responses in a
++        // row, wait longer before the poke: 10s, 20s, 40s, 80s, then 2 minutes (+/-20%). Connection errors
++        // (offline, laptop waking up) do not count, so reconnecting after those is as fast as before.
++        if (typeof err?.httpStatus === "number" && err.httpStatus >= 500) {
++            this.consecutiveSyncServerErrors++;
++        } else {
++            this.consecutiveSyncServerErrors = 0;
++        }
++        let keepAliveDelay: number | undefined;
++        if (this.consecutiveSyncServerErrors > SYNC_SERVER_ERROR_BACKOFF_AFTER) {
++            const exponent = this.consecutiveSyncServerErrors - SYNC_SERVER_ERROR_BACKOFF_AFTER;
++            const base = Math.min(SYNC_SERVER_ERROR_BACKOFF_MAX_MS, 5000 * Math.pow(2, Math.min(exponent, 10)));
++            keepAliveDelay = Math.round(base * (0.8 + Math.random() * 0.4));
++            this.syncOpts.logger.warn(
++                `/sync failed with a server error ${this.consecutiveSyncServerErrors} times in a row: ` +
++                    `waiting ${keepAliveDelay}ms before trying again`,
++            );
++        }
++
+         this.syncOpts.logger.debug("Starting keep-alive");
+         // Note that we do *not* mark the sync connection as
+         // lost yet: we only do this if a keepalive poke
+@@ -1045,7 +1073,7 @@ export class SyncApi {
+         // erroneous. We set the state to 'reconnecting'
+         // instead, so that clients can observe this state
+         // if they wish.
+-        const keepAlivePromise = this.startKeepAlives();
++        const keepAlivePromise = this.startKeepAlives(keepAliveDelay);
+ 
+         this.currentSyncRequest = undefined;
+         // Transition from RECONNECTING to ERROR after a given number of failed syncs
