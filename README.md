@@ -30,7 +30,8 @@ It works with any Matrix homeserver. No homeserver is hardcoded.
 - **A channel list that stays put**: joining a call no longer hides it. The button at the top of the
   list collapses it when you want the room, and the bar left at the edge brings it back.
 - **Threads in the channel list**: threads with unread messages nest under their channel, and
-  a thread can be opened as a full page in the main pane instead of the sidebar.
+  a thread can be opened as a full page in the main pane instead of the sidebar. Messages in a
+  thread look the same as in the channel.
 - **Themes**: 12 built-in skins, six dark and six light, two of them monospace.
 - **Clearer settings**: tabs grouped into You / App / Advanced, with plain labels and a
   one-line explanation on most options.
@@ -44,8 +45,15 @@ It works with any Matrix homeserver. No homeserver is hardcoded.
   only.
 - **Pending invites pinned**: invites sit at the top of the list so they can't be missed,
   whatever server you're looking at.
-- **Small things**: right-click a channel to mark it read or unread, add a caption when you
-  upload a file, see what's new in the update prompt, and browse a server's rooms with a
+- **A right-click menu that does things**: right-click a channel to mute it or change its
+  notifications, mark it read or unread, move it to one of your sections, invite someone, copy
+  its link, open its settings or leave. Muted channels are dimmed in the list.
+- **Captions you can change**: add a caption when you upload a file, and edit, add or remove
+  the caption on something you already sent.
+- **Fewer stuck "Unable to decrypt" messages**: when a message's key is missing, Blap keeps
+  checking your key backup for it instead of asking once, and it tells you if key backup stops
+  uploading.
+- **Small things**: see what's new in the update prompt, and browse a server's rooms with a
   count of ones added since you last looked.
 - **No telemetry**: PostHog and Sentry are never started, whatever the configuration says.
 
