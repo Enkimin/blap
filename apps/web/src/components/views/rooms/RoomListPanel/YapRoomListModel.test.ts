@@ -15,6 +15,9 @@ import DMRoomMap from "../../../../utils/DMRoomMap";
 import { DefaultTagID } from "../../../../stores/room-list-v3/skip-list/tag";
 import {
     applyManualOrder,
+    computeRoomDrop,
+    isValidRoomDropTarget,
+    nearestDropTarget,
     BUILTIN_LABELS,
     BUILTIN_SECTIONS,
     getCollapsed,
@@ -463,6 +466,157 @@ describe("YapRoomListModel", () => {
         });
     });
 
+    describe("isValidRoomDropTarget", () => {
+        it("lets a room into any user group", () => {
+            expect(isValidRoomDropTarget("g:abc", SECTION_CHANNELS)).toBe(true);
+            expect(isValidRoomDropTarget("g:abc", SECTION_DMS)).toBe(true);
+        });
+
+        it("lets a room into the built-in section it belongs to", () => {
+            expect(isValidRoomDropTarget(SECTION_VOICE, SECTION_VOICE)).toBe(true);
+        });
+
+        it.each([
+            [SECTION_VOICE, SECTION_CHANNELS],
+            [SECTION_DMS, SECTION_CHANNELS],
+            [SECTION_CHANNELS, SECTION_DMS],
+        ])("refuses the built-in section %s for a room that belongs to %s", (target, natural) => {
+            expect(isValidRoomDropTarget(target, natural)).toBe(false);
+        });
+    });
+
+    describe("computeRoomDrop", () => {
+        const order = ["!a", "!b", "!c", "!d"];
+
+        it("moves the room next to the row it is dropped on", () => {
+            expect(
+                computeRoomDrop({
+                    order,
+                    roomGroups: {},
+                    draggedId: "!a",
+                    naturalSection: SECTION_CHANNELS,
+                    targetSection: SECTION_CHANNELS,
+                    targetRoomId: "!c",
+                    after: true,
+                }),
+            ).toEqual({ order: ["!b", "!c", "!a", "!d"], roomGroups: {} });
+        });
+
+        it("puts the room into the group of the row it is dropped on", () => {
+            expect(
+                computeRoomDrop({
+                    order,
+                    roomGroups: { "!c": "g:one" },
+                    draggedId: "!a",
+                    naturalSection: SECTION_CHANNELS,
+                    targetSection: "g:one",
+                    targetRoomId: "!c",
+                    after: false,
+                }),
+            ).toEqual({ order: ["!b", "!a", "!c", "!d"], roomGroups: { "!a": "g:one", "!c": "g:one" } });
+        });
+
+        it("takes the room out of its group when dropped back into its own section", () => {
+            expect(
+                computeRoomDrop({
+                    order,
+                    roomGroups: { "!a": "g:one" },
+                    draggedId: "!a",
+                    naturalSection: SECTION_CHANNELS,
+                    targetSection: SECTION_CHANNELS,
+                    targetRoomId: "!d",
+                    after: true,
+                }),
+            ).toEqual({ order: ["!b", "!c", "!d", "!a"], roomGroups: {} });
+        });
+
+        it("lands at the end of the section when dropped on its header", () => {
+            expect(
+                computeRoomDrop({
+                    order,
+                    roomGroups: { "!b": "g:one", "!c": "g:one" },
+                    draggedId: "!d",
+                    naturalSection: SECTION_VOICE,
+                    targetSection: "g:one",
+                    sectionRoomIds: ["!b", "!c"],
+                }),
+            ).toEqual({
+                order: ["!a", "!b", "!c", "!d"],
+                roomGroups: { "!b": "g:one", "!c": "g:one", "!d": "g:one" },
+            });
+        });
+
+        it("keeps the order when dropped into an empty group", () => {
+            expect(
+                computeRoomDrop({
+                    order,
+                    roomGroups: {},
+                    draggedId: "!b",
+                    naturalSection: SECTION_CHANNELS,
+                    targetSection: "g:empty",
+                    sectionRoomIds: [],
+                }),
+            ).toEqual({ order, roomGroups: { "!b": "g:empty" } });
+        });
+
+        it("refuses a built-in section the room does not belong to and changes nothing", () => {
+            const roomGroups = { "!a": "g:one" };
+            expect(
+                computeRoomDrop({
+                    order,
+                    roomGroups,
+                    draggedId: "!a",
+                    naturalSection: SECTION_CHANNELS,
+                    targetSection: SECTION_VOICE,
+                    targetRoomId: "!c",
+                    after: true,
+                }),
+            ).toBeNull();
+            expect(roomGroups).toEqual({ "!a": "g:one" });
+            expect(order).toEqual(["!a", "!b", "!c", "!d"]);
+        });
+
+        it("refuses a drop of a room on itself", () => {
+            expect(
+                computeRoomDrop({
+                    order,
+                    roomGroups: {},
+                    draggedId: "!a",
+                    naturalSection: SECTION_CHANNELS,
+                    targetSection: SECTION_CHANNELS,
+                    targetRoomId: "!a",
+                }),
+            ).toBeNull();
+        });
+    });
+
+    describe("nearestDropTarget", () => {
+        const boxes = [
+            { id: "first", top: 0, bottom: 30 },
+            { id: "second", top: 31, bottom: 61 },
+            { id: "third", top: 120, bottom: 150 },
+        ];
+
+        it("returns nothing without candidates", () => {
+            expect(nearestDropTarget([], 10)).toBeNull();
+        });
+
+        it("picks the target under the pointer and the half it is in", () => {
+            expect(nearestDropTarget(boxes, 5)).toEqual({ id: "first", after: false });
+            expect(nearestDropTarget(boxes, 55)).toEqual({ id: "second", after: true });
+        });
+
+        it("picks the closest target for a pointer in a gap", () => {
+            expect(nearestDropTarget(boxes, 30.5)).toEqual({ id: "first", after: true });
+            expect(nearestDropTarget(boxes, 70)).toEqual({ id: "second", after: true });
+            expect(nearestDropTarget(boxes, 110)).toEqual({ id: "third", after: false });
+        });
+
+        it("picks the last target for a pointer below everything", () => {
+            expect(nearestDropTarget(boxes, 900)).toEqual({ id: "third", after: true });
+        });
+    });
+
     describe("threadLabel", () => {
         const mkThread = (body: unknown): Thread =>
             ({
@@ -487,6 +641,66 @@ describe("YapRoomListModel", () => {
             ["a thread whose first message is not loaded", null],
         ])("says Thread for %s", (_name, body) => {
             expect(threadLabel(mkThread(body))).toBe("Thread");
+        });
+
+        const mkThreadFrom = (content: Record<string, unknown>, type: string = EventType.RoomMessage): Thread =>
+            ({ rootEvent: new MatrixEvent({ type, content }) }) as unknown as Thread;
+
+        it("drops the quoted message of a reply", () => {
+            const thread = mkThreadFrom({
+                "msgtype": "m.text",
+                "body": "> <@bob:example.org> earlier message\n\nMy answer",
+                "m.relates_to": { "m.in_reply_to": { event_id: "$earlier" } },
+            });
+            expect(threadLabel(thread)).toBe("My answer");
+        });
+
+        it("strips markdown marks from a plain message", () => {
+            const thread = mkThreadFrom({
+                msgtype: "m.text",
+                body: "# Plan: **bold** and `code` with a [link](https://example.org), snake_case_name stays",
+            });
+            expect(threadLabel(thread)).toBe("Plan: bold and code with a link, snake_case_name stays");
+        });
+
+        it("uses the text of a formatted message, without tags, reply quote or spoilers", () => {
+            const thread = mkThreadFrom({
+                msgtype: "m.text",
+                body: "ignored",
+                format: "org.matrix.custom.html",
+                formatted_body:
+                    "<mx-reply><blockquote>earlier</blockquote></mx-reply>" +
+                    "<strong>Bold</strong> &amp; <em>plain</em><br/>next <span data-mx-spoiler>secret</span>",
+            });
+            expect(threadLabel(thread)).toBe("Bold & plain next");
+        });
+
+        it.each([
+            ["m.image", "Image"],
+            ["m.video", "Video"],
+            ["m.audio", "Audio"],
+            ["m.file", "File"],
+        ])("names the kind of a %s message without a caption", (msgtype, kind) => {
+            expect(threadLabel(mkThreadFrom({ msgtype, body: "holiday.bin" }))).toBe(kind);
+            expect(threadLabel(mkThreadFrom({ msgtype, body: "holiday.bin", filename: "holiday.bin" }))).toBe(kind);
+        });
+
+        it("uses the caption of a media message", () => {
+            const thread = mkThreadFrom({ msgtype: "m.image", body: "Look at **this**", filename: "holiday.jpg" });
+            expect(threadLabel(thread)).toBe("Look at this");
+        });
+
+        it("names a sticker", () => {
+            expect(threadLabel(mkThreadFrom({ body: "party parrot" }, EventType.Sticker))).toBe("Sticker");
+        });
+
+        it("says so when the first message cannot be decrypted", () => {
+            const undecrypted = mkThreadFrom({ algorithm: "m.megolm.v1.aes-sha2" }, EventType.RoomMessageEncrypted);
+            expect(threadLabel(undecrypted)).toBe("Encrypted message");
+
+            const failed = mkThreadFrom({ msgtype: "m.bad.encrypted", body: "** Unable to decrypt **" });
+            vi.spyOn(failed.rootEvent!, "isDecryptionFailure").mockReturnValue(true);
+            expect(threadLabel(failed)).toBe("Encrypted message");
         });
     });
 });

@@ -5,7 +5,7 @@ Supports per-space manual drag-and-drop ordering (stored device-locally),
 falling back to RoomListStoreV3's default sort for any unplaced room.
 Call presence via CallStore (read-only).
 */
-import React, { useEffect, useRef, useState, type JSX } from "react";
+import React, { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import {
     type Room,
     type Thread,
@@ -38,13 +38,11 @@ import ExploreIcon from "@vector-im/compound-design-tokens/assets/web/icons/expl
 import FavouriteIcon from "@vector-im/compound-design-tokens/assets/web/icons/favourite";
 import { DefaultTagID } from "../../../../stores/room-list-v3/skip-list/tag";
 import { tagRoom } from "../../../../utils/room/tagRoom";
-import { MarkAsReadIcon, MarkAsUnreadIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
-import { _t } from "../../../../languageHandler";
-import { clearRoomNotification, setMarkedUnreadState } from "../../../../utils/notifications";
-import IconizedContextMenu, {
-    IconizedContextMenuOption,
-    IconizedContextMenuOptionList,
-} from "../../context_menus/IconizedContextMenu";
+import ThreadsIcon from "@vector-im/compound-design-tokens/assets/web/icons/threads";
+import { clearRoomNotification } from "../../../../utils/notifications";
+import { RoomNotifState } from "../../../../RoomNotifs";
+import { useNotificationState } from "../../../../hooks/useRoomNotificationState";
+import { YapRoomRowMenu, YapSectionMenu } from "./YapRoomListMenus";
 import {
     BUILTIN_LABELS,
     BUILTIN_SECTIONS,
@@ -54,6 +52,7 @@ import {
     SECTION_VOICE,
     type SectionId,
     applyManualOrder,
+    computeRoomDrop,
     getCollapsed,
     getDmStarredOnly,
     getGroups,
@@ -63,7 +62,9 @@ import {
     getSeenRooms,
     isCustomSection,
     isFavourite,
+    isValidRoomDropTarget,
     markRoomsSeen,
+    nearestDropTarget,
     newGroupId,
     reorderIds,
     roomPlatform,
@@ -123,13 +124,29 @@ function viewRoom(roomId: string): void {
 
 type DropPos = "before" | "after" | null;
 
-function rowClasses(room: Room, activeRoomId: string | null, extra = "", dropPos: DropPos = null): string {
+/**
+ * Whether the room's notifications are muted. Follows the notification setting as
+ * it changes (from the right-click menu, room settings or another device), so the
+ * row dims at once.
+ */
+function useRoomMuted(room: Room): boolean {
+    return useNotificationState(room)[0] === RoomNotifState.Mute;
+}
+
+function rowClasses(
+    room: Room,
+    activeRoomId: string | null,
+    extra = "",
+    dropPos: DropPos = null,
+    muted = false,
+): string {
     const unread = RoomNotificationStateStore.instance.getRoomState(room).isUnread;
     return (
         "mx_YapRoomRow" +
         extra +
         (room.roomId === activeRoomId ? " mx_YapRoomRow_active" : "") +
         (unread ? " mx_YapRoomRow_unread" : "") +
+        (muted ? " mx_YapRoomRow_muted" : "") +
         (dropPos === "before" ? " mx_YapRoomRow_dropBefore" : "") +
         (dropPos === "after" ? " mx_YapRoomRow_dropAfter" : "")
     );
@@ -145,13 +162,33 @@ function RoomBadge({ room }: { room: Room }): JSX.Element | null {
     );
 }
 
-type DragProps = React.HTMLAttributes<HTMLDivElement> & { draggable?: boolean };
+type DragProps = React.HTMLAttributes<HTMLDivElement> & {
+    "draggable"?: boolean;
+    /** Marks a room row as a drop target: its room id. */
+    "data-yap-room"?: string;
+    /** On a room row: the section it is listed in. */
+    "data-yap-section"?: string;
+    /** Marks a section header as a drop target: its section id. */
+    "data-yap-header"?: string;
+};
+
+/** Where the dragged room or section would land right now; drives the drop indicator. */
+type DragOverState = {
+    /** the room row or the section it would land on */
+    id: string;
+    after: boolean;
+    target: "room" | "sectionReorder" | "sectionInto";
+};
+
+/** Everything in the list that a drag can be dropped on. */
+const DROP_TARGET_SELECTOR = "[data-yap-room],[data-yap-header],[data-yap-group-empty]";
 type RowProps = { room: Room; activeRoomId: string | null; drag: DragProps; dropPos: DropPos };
 
 function ChannelRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Element {
+    const muted = useRoomMuted(room);
     return (
         <div
-            className={rowClasses(room, activeRoomId, "", dropPos)}
+            className={rowClasses(room, activeRoomId, "", dropPos, muted)}
             role="treeitem"
             tabIndex={0}
             title={room.name}
@@ -183,10 +220,11 @@ function VoiceRoomMembers({ room }: { room: Room }): JSX.Element | null {
 }
 
 function VoiceRoomRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Element {
+    const muted = useRoomMuted(room);
     return (
         <div className="mx_YapVoiceRoom">
             <div
-                className={rowClasses(room, activeRoomId, " mx_YapRoomRow_voice", dropPos)}
+                className={rowClasses(room, activeRoomId, " mx_YapRoomRow_voice", dropPos, muted)}
                 role="treeitem"
                 tabIndex={0}
                 title={room.name}
@@ -204,9 +242,10 @@ function VoiceRoomRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Elem
 
 function DmRow({ room, activeRoomId, drag, dropPos }: RowProps): JSX.Element {
     const starred = isFavourite(room);
+    const muted = useRoomMuted(room);
     return (
         <div
-            className={rowClasses(room, activeRoomId, " mx_YapRoomRow_dm", dropPos)}
+            className={rowClasses(room, activeRoomId, " mx_YapRoomRow_dm", dropPos, muted)}
             role="treeitem"
             tabIndex={0}
             title={room.name}
@@ -276,10 +315,13 @@ function SectionHeader({
     editor,
     drag,
     extraClass = "",
+    onContextMenu,
 }: {
     label: string;
     collapsed: boolean;
     onToggle: () => void;
+    /** opens the header's right-click menu */
+    onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
     trailing?: React.ReactNode;
     /** hover-only controls (rename / delete for user groups) */
     actions?: React.ReactNode;
@@ -302,6 +344,7 @@ function SectionHeader({
             onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") onToggle();
             }}
+            onContextMenu={onContextMenu}
             {...drag}
         >
             <span className="mx_YapRoomList_header_chevron" aria-hidden="true">
@@ -352,7 +395,8 @@ function activeThreads(room: Room): Thread[] {
 }
 
 
-function ThreadRow({ room, thread }: { room: Room; thread: Thread }): JSX.Element {
+function ThreadRow({ room, thread, active }: { room: Room; thread: Thread; active: boolean }): JSX.Element {
+    const label = threadLabel(thread);
     const count = room.getThreadUnreadNotificationCount(thread.id, NotificationCountType.Total);
     const mention = room.getThreadUnreadNotificationCount(thread.id, NotificationCountType.Highlight) > 0;
     const onClick = (): void => {
@@ -369,16 +413,25 @@ function ThreadRow({ room, thread }: { room: Room; thread: Thread }): JSX.Elemen
     };
     return (
         <div
-            className="mx_YapRoomRow mx_YapThreadRow"
+            className={
+                "mx_YapRoomRow mx_YapThreadRow" +
+                (active ? " mx_YapRoomRow_active" : "") +
+                (count > 0 ? " mx_YapRoomRow_unread" : "")
+            }
             role="treeitem"
             tabIndex={0}
-            title={threadLabel(thread)}
+            aria-selected={active}
+            title={label}
             onClick={onClick}
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault(); // Space must not scroll the list
+                    onClick();
+                }
+            }}
         >
-            <span className="mx_YapThreadRow_glyph" aria-hidden="true">
-                ⤷
-            </span>
-            <span className="mx_YapRoomRow_name">{threadLabel(thread)}</span>
+            <ThreadsIcon className="mx_YapThreadRow_glyph" width="16" height="16" aria-hidden="true" />
+            <span className="mx_YapRoomRow_name">{label}</span>
             {count > 0 && (
                 <span className={"mx_YapRoomRow_badge" + (mention ? " mx_YapRoomRow_badge_mention" : "")}>{count}</span>
             )}
@@ -410,15 +463,62 @@ export function YapRoomList(): JSX.Element {
     const [, setTick] = useState(0);
     const dragId = useRef<string | null>(null);
     const dragSection = useRef<SectionId | null>(null);
-    const [dragActive, setDragActive] = useState(false);
-    const [dragOver, setDragOver] = useState<{
-        id: string;
-        after: boolean;
-        target: "room" | "sectionReorder" | "sectionInto";
-    } | null>(null);
+    /** The built-in section the dragged room belongs to by type. */
+    const dragNatural = useRef<SectionId | null>(null);
+    const dragStartTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    // Set while a drag is running; `natural` is the dragged room's built-in section (null for a section drag).
+    const [dragActive, setDragActive] = useState<{ natural: SectionId | null } | null>(null);
+    const [dragOver, setDragOver] = useState<DragOverState | null>(null);
+    // Mirror of dragOver, so a dragover that does not move the indicator sets no state.
+    const dragOverRef = useRef<DragOverState | null>(null);
     const [editing, setEditing] = useState<{ id: SectionId; value: string } | null>(null);
-    // Blap: right-click menu on a room row (mark as read / unread).
+    // Blap: right-click menus, on a room row and on a section header.
     const [rowMenu, setRowMenu] = useState<{ room: Room; left: number; top: number } | null>(null);
+    const [sectionMenu, setSectionMenu] = useState<{ id: SectionId; left: number; top: number } | null>(null);
+
+    const updateDragOver = (next: DragOverState | null): void => {
+        const prev = dragOverRef.current;
+        const same = prev && next && prev.id === next.id && prev.after === next.after && prev.target === next.target;
+        if (prev === next || same) return;
+        dragOverRef.current = next;
+        setDragOver(next);
+    };
+    const endDrag = useCallback((): void => {
+        if (dragStartTimer.current !== undefined) clearTimeout(dragStartTimer.current);
+        dragStartTimer.current = undefined;
+        dragId.current = null;
+        dragSection.current = null;
+        dragNatural.current = null;
+        dragOverRef.current = null;
+        setDragActive(null);
+        setDragOver(null);
+    }, []);
+    // The drag state changes what is rendered (empty sections get a header to drop
+    // on). Doing that inside dragstart moves the layout under the cursor, which can
+    // make Chromium cancel the drag — so it waits until the drag has really begun.
+    const beginDrag = (natural: SectionId | null): void => {
+        if (dragStartTimer.current !== undefined) clearTimeout(dragStartTimer.current);
+        dragStartTimer.current = setTimeout(() => {
+            dragStartTimer.current = undefined;
+            setDragActive({ natural });
+        }, 0);
+    };
+    // A drag can end without the dragged row hearing about it (dropped outside the
+    // list, cancelled with Escape), so also clear the drag state from the window.
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent): void => {
+            if (e.key === "Escape" && (dragId.current || dragSection.current)) endDrag();
+        };
+        window.addEventListener("dragend", endDrag);
+        window.addEventListener("drop", endDrag);
+        window.addEventListener("keydown", onKeyDown);
+        return () => {
+            window.removeEventListener("dragend", endDrag);
+            window.removeEventListener("drop", endDrag);
+            window.removeEventListener("keydown", onKeyDown);
+            if (dragStartTimer.current !== undefined) clearTimeout(dragStartTimer.current);
+        };
+    }, [endDrag]);
 
     useEffect(() => {
         const update = (): void => {
@@ -517,101 +617,140 @@ export function YapRoomList(): JSX.Element {
         setRoomGroups(spaceId, map);
     };
 
-    // Drag-and-drop manual ordering. Returns the draggable props for a room row.
-    // Drop position (before/after the target) is derived from the cursor's vertical
-    // position within the row, so a row can be dropped into the last slot.
-    const dropAfterForEvent = (e: React.DragEvent<HTMLDivElement>): boolean => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        return e.clientY > rect.top + rect.height / 2;
+    // ---- drag-and-drop manual ordering ----
+    // Rows and headers only start drags. Where a drag may land is worked out here,
+    // for the whole list: from the row, header or empty group under the cursor, or
+    // from the nearest row when the cursor is over a gap or over something that is
+    // not a target (thread rows, invites, voice members).
+    const resolveDrop = (e: React.DragEvent<HTMLDivElement>): { accept: boolean; over: DragOverState | null } => {
+        const refuse = { accept: false, over: null };
+        const hit = e.target instanceof Element ? e.target.closest<HTMLElement>(DROP_TARGET_SELECTOR) : null;
+        const nearest = (
+            candidates: HTMLElement[],
+            idOf: (el: HTMLElement) => string | undefined,
+        ): { el: HTMLElement; id: string; after: boolean } | null => {
+            const found = nearestDropTarget(
+                candidates.map((el, i) => {
+                    const rect = el.getBoundingClientRect();
+                    return { id: String(i), top: rect.top, bottom: rect.bottom };
+                }),
+                e.clientY,
+            );
+            const el = found ? candidates[Number(found.id)] : undefined;
+            const id = el ? idOf(el) : undefined;
+            return found && el && id !== undefined ? { el, id, after: found.after } : null;
+        };
+
+        const draggedSection = dragSection.current;
+        if (draggedSection) {
+            const headers = hit?.dataset.yapHeader
+                ? [hit]
+                : Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-yap-header]"));
+            const found = nearest(headers, (el) => el.dataset.yapHeader);
+            if (!found) return refuse;
+            if (found.id === draggedSection) return { accept: true, over: null };
+            return { accept: true, over: { id: found.id, after: found.after, target: "sectionReorder" } };
+        }
+
+        const dragged = dragId.current;
+        const natural = dragNatural.current;
+        if (!dragged || !natural) return refuse;
+        // On a header or an empty group: the room joins that section.
+        const into = hit?.dataset.yapHeader ?? hit?.dataset.yapGroupEmpty;
+        if (into !== undefined) {
+            if (!isValidRoomDropTarget(into, natural)) return refuse;
+            return { accept: true, over: { id: into, after: false, target: "sectionInto" } };
+        }
+        const rows = hit ? [hit] : Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-yap-room]"));
+        const found = nearest(rows, (el) => el.dataset.yapRoom);
+        // A built-in section only takes the rooms that belong to it; a drop there would snap back.
+        if (!found || !isValidRoomDropTarget(found.el.dataset.yapSection ?? "", natural)) return refuse;
+        if (found.id === dragged) return { accept: true, over: null };
+        return { accept: true, over: { id: found.id, after: found.after, target: "room" } };
     };
-    const endDrag = (): void => {
-        dragId.current = null;
-        dragSection.current = null;
-        setDragActive(false);
-        setDragOver(null);
-    };
-    const makeDrag = (roomId: string, sectionId: SectionId): DragProps => ({
-        draggable: true,
-        onDragStart: (e) => {
-            dragId.current = roomId;
-            setDragActive(true);
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", roomId); // required for Firefox to start the drag
-        },
-        onDragOver: (e) => {
+    const onListDragOver = (e: React.DragEvent<HTMLDivElement>): void => {
+        if (!dragId.current && !dragSection.current) return; // not one of our drags (e.g. a file)
+        const { accept, over } = resolveDrop(e);
+        if (accept) {
             e.preventDefault();
             e.dataTransfer.dropEffect = "move";
-            if (!dragId.current || dragId.current === roomId) return;
-            const after = dropAfterForEvent(e);
-            setDragOver((prev) =>
-                prev?.id === roomId && prev.after === after && prev.target === "room"
-                    ? prev
-                    : { id: roomId, after, target: "room" },
-            );
+        }
+        updateDragOver(over);
+    };
+    const onListDragLeave = (e: React.DragEvent<HTMLDivElement>): void => {
+        // dragleave also fires when moving between rows; only clear the indicator once
+        // the cursor is really outside the list.
+        const rect = e.currentTarget.getBoundingClientRect();
+        const outside =
+            e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+        if (outside) updateDragOver(null);
+    };
+    const onListDrop = (e: React.DragEvent<HTMLDivElement>): void => {
+        const draggedRoom = dragId.current;
+        const natural = dragNatural.current;
+        const draggedSection = dragSection.current;
+        if (!draggedRoom && !draggedSection) return;
+        e.preventDefault();
+        const { over } = resolveDrop(e);
+        endDrag();
+        if (!over || !spaceId) return;
+        if (over.target === "sectionReorder") {
+            if (!draggedSection) return;
+            setSectionOrder(spaceId, reorderIds(orderedSections, draggedSection, over.id, over.after));
+        } else {
+            if (!draggedRoom || !natural) return;
+            const targetRoom = over.target === "room" ? joined.find((r) => r.roomId === over.id) : undefined;
+            if (over.target === "room" && !targetRoom) return;
+            const targetSection = targetRoom ? sectionOf(targetRoom) : over.id;
+            const result = computeRoomDrop({
+                order: joinedOrderIds,
+                roomGroups: getRoomGroups(spaceId),
+                draggedId: draggedRoom,
+                naturalSection: natural,
+                targetSection,
+                targetRoomId: targetRoom?.roomId,
+                after: over.after,
+                sectionRoomIds: (roomsBySection.get(targetSection) ?? []).map((r) => r.roomId),
+            });
+            if (!result) return;
+            setRoomOrder(spaceId, result.order);
+            setRoomGroups(spaceId, result.roomGroups);
+        }
+        setTick((t) => t + 1);
+    };
+
+    /** The draggable props for a room row listed in `sectionId`. */
+    const makeDrag = (room: Room, sectionId: SectionId): DragProps => ({
+        "draggable": true,
+        "data-yap-room": room.roomId,
+        "data-yap-section": sectionId,
+        "onDragStart": (e) => {
+            dragId.current = room.roomId;
+            dragNatural.current = naturalSection(room);
+            dragSection.current = null;
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", room.roomId); // required for Firefox to start the drag
+            beginDrag(dragNatural.current);
         },
-        onDragEnd: endDrag,
-        onDrop: (e) => {
-            e.preventDefault();
-            const dragged = dragId.current;
-            const after = dropAfterForEvent(e);
-            endDrag();
-            if (!dragged || dragged === roomId || !spaceId) return;
-            setRoomOrder(spaceId, reorderIds(joinedOrderIds, dragged, roomId, after));
-            // Dropping between rows of a section also moves the room into that section.
-            assignRoom(dragged, sectionId);
-            setTick((t) => t + 1);
-        },
+        "onDragEnd": endDrag,
     });
 
     // Section headers: drag one onto another to reorder sections; drop a room on a
     // header to move the room into that section (it lands at the section's end).
     const makeSectionDrag = (sectionId: SectionId): DragProps => ({
-        draggable: true,
-        onDragStart: (e) => {
+        // Not while its name is being edited: a draggable parent breaks selecting text in the box.
+        "draggable": editing?.id !== sectionId,
+        "data-yap-header": sectionId,
+        "onDragStart": (e) => {
             e.stopPropagation();
             dragSection.current = sectionId;
-            setDragActive(true);
+            dragId.current = null;
+            dragNatural.current = null;
             e.dataTransfer.effectAllowed = "move";
             e.dataTransfer.setData("text/plain", sectionId);
+            beginDrag(null);
         },
-        onDragOver: (e) => {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = "move";
-            if (dragSection.current) {
-                if (dragSection.current === sectionId) return;
-                const after = dropAfterForEvent(e);
-                setDragOver((prev) =>
-                    prev?.id === sectionId && prev.after === after && prev.target === "sectionReorder"
-                        ? prev
-                        : { id: sectionId, after, target: "sectionReorder" },
-                );
-            } else if (dragId.current) {
-                setDragOver((prev) =>
-                    prev?.id === sectionId && prev.target === "sectionInto"
-                        ? prev
-                        : { id: sectionId, after: false, target: "sectionInto" },
-                );
-            }
-        },
-        onDragEnd: endDrag,
-        onDrop: (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const draggedSection = dragSection.current;
-            const draggedRoom = dragId.current;
-            const after = dropAfterForEvent(e);
-            endDrag();
-            if (!spaceId) return;
-            if (draggedSection && draggedSection !== sectionId) {
-                setSectionOrder(spaceId, reorderIds(orderedSections, draggedSection, sectionId, after));
-            } else if (draggedRoom) {
-                assignRoom(draggedRoom, sectionId);
-                const others = (roomsBySection.get(sectionId) ?? []).filter((r) => r.roomId !== draggedRoom);
-                const last = others[others.length - 1];
-                if (last) setRoomOrder(spaceId, reorderIds(joinedOrderIds, draggedRoom, last.roomId, true));
-            }
-            setTick((t) => t + 1);
-        },
+        "onDragEnd": endDrag,
     });
 
     // ---- user-created groups ----
@@ -702,7 +841,15 @@ export function YapRoomList(): JSX.Element {
     }, [spaceId]);
 
     return (
-        <div className="mx_YapRoomList" role="tree">
+        // The list itself only listens for drags, which are mouse-only; its rows take the focus.
+        // oxlint-disable-next-line jsx-a11y/interactive-supports-focus
+        <div
+            className="mx_YapRoomList"
+            role="tree"
+            onDragOver={onListDragOver}
+            onDragLeave={onListDragLeave}
+            onDrop={onListDrop}
+        >
             {activeSpaceRoom && (
                 <div className="mx_YapBrowseRooms" role="treeitem" tabIndex={0} onClick={onBrowse} title={newRoomLabel}>
                     <ExploreIcon className="mx_YapRoomRow_glyphSvg" width="18" height="18" />
@@ -727,12 +874,15 @@ export function YapRoomList(): JSX.Element {
                 const sectionRooms = roomsBySection.get(sectionId) ?? [];
                 const isDms = sectionId === SECTION_DMS;
                 // Built-in sections hide when empty — except while a drag is running
-                // and groups exist, so a room can always be dragged back out of a group.
+                // and groups exist, so a room can always be dragged back out of a group
+                // (into the one built-in section it belongs to).
                 const showHeader =
                     custom ||
                     sectionRooms.length > 0 ||
                     (isDms && (dmInvites.length > 0 || dmStarredOnly)) ||
-                    (dragActive && groups.length > 0);
+                    (!!dragActive &&
+                        groups.length > 0 &&
+                        (dragActive.natural === null || dragActive.natural === sectionId));
                 if (!showHeader) return null;
                 const isCollapsed = !!collapsed[sectionId];
                 const visibleRooms = isCollapsed ? visibleWhenCollapsed(sectionRooms, activeRoomId) : sectionRooms;
@@ -748,10 +898,11 @@ export function YapRoomList(): JSX.Element {
                     room,
                     activeRoomId,
                     drag: {
-                        ...makeDrag(room.roomId, sectionId),
+                        ...makeDrag(room, sectionId),
                         onContextMenu: (e) => {
                             e.preventDefault();
                             e.stopPropagation();
+                            setSectionMenu(null);
                             setRowMenu({ room, left: e.clientX, top: e.clientY });
                         },
                     },
@@ -769,6 +920,14 @@ export function YapRoomList(): JSX.Element {
                             collapsed={isCollapsed}
                             onToggle={() => toggleSection(sectionId)}
                             drag={makeSectionDrag(sectionId)}
+                            onContextMenu={(e) => {
+                                // The rename box keeps the normal text menu.
+                                if (e.target instanceof HTMLInputElement) return;
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setRowMenu(null);
+                                setSectionMenu({ id: sectionId, left: e.clientX, top: e.clientY });
+                            }}
                             extraClass={(custom ? " mx_YapRoomList_header_group" : "") + headerDrop}
                             editor={
                                 editing?.id === sectionId ? (
@@ -837,7 +996,17 @@ export function YapRoomList(): JSX.Element {
                         {/* Pending DM invites pin to the top of the section, collapse-proof. */}
                         {isDms && dmInvites.map((room) => <InviteRow key={room.roomId} room={room} />)}
                         {custom && sectionRooms.length === 0 && !isCollapsed && (
-                            <div className="mx_YapRoomList_groupEmpty">Drag channels or chats here</div>
+                            <div
+                                className={
+                                    "mx_YapRoomList_groupEmpty" +
+                                    (dragOver?.id === sectionId && dragOver.target === "sectionInto"
+                                        ? " mx_YapRoomList_groupEmpty_dropInto"
+                                        : "")
+                                }
+                                data-yap-group-empty={sectionId}
+                            >
+                                Drag channels or chats here
+                            </div>
                         )}
                         {visibleRooms.map((room) => {
                             const kind = naturalSection(room);
@@ -847,7 +1016,14 @@ export function YapRoomList(): JSX.Element {
                                 <React.Fragment key={room.roomId}>
                                     <ChannelRow {...rowProps(room)} />
                                     {!isCollapsed &&
-                                        activeThreads(room).map((t) => <ThreadRow key={t.id} room={room} thread={t} />)}
+                                        activeThreads(room).map((t) => (
+                                            <ThreadRow
+                                                key={t.id}
+                                                room={room}
+                                                thread={t}
+                                                active={room.roomId === activeRoomId && t.id === openThreadId(room)}
+                                            />
+                                        ))}
                                 </React.Fragment>
                             );
                         })}
@@ -873,38 +1049,42 @@ export function YapRoomList(): JSX.Element {
             )}
 
             {rowMenu && (
-                <IconizedContextMenu
+                <YapRoomRowMenu
+                    room={rowMenu.room}
                     left={rowMenu.left}
                     top={rowMenu.top}
+                    groups={groups}
+                    currentGroup={isCustomSection(sectionOf(rowMenu.room)) ? sectionOf(rowMenu.room) : undefined}
+                    onMoveToGroup={(groupId) => {
+                        // A built-in section id clears the assignment: the room goes back to where its type puts it.
+                        assignRoom(rowMenu.room.roomId, groupId ?? naturalSection(rowMenu.room));
+                        setTick((t) => t + 1);
+                    }}
                     onFinished={() => setRowMenu(null)}
-                    className="mx_YapRoomRowMenu"
-                    compact
-                >
-                    <IconizedContextMenuOptionList>
-                        {/* Always offered, whatever the badge says: this is the manual fix for a room
-                            that wrongly shows as unread. Sends a read receipt for the latest event
-                            and zeroes the local counters, thread counters included. */}
-                        <IconizedContextMenuOption
-                            label={_t("room|context_menu|mark_read")}
-                            icon={<MarkAsReadIcon />}
-                            onClick={() => {
-                                const { room } = rowMenu;
-                                setRowMenu(null);
-                                void clearRoomNotification(room, room.client);
-                            }}
-                        />
-                        <IconizedContextMenuOption
-                            label={_t("room|context_menu|mark_unread")}
-                            icon={<MarkAsUnreadIcon />}
-                            onClick={() => {
-                                const { room } = rowMenu;
-                                setRowMenu(null);
-                                void setMarkedUnreadState(room, room.client, true);
-                            }}
-                        />
-                    </IconizedContextMenuOptionList>
-                </IconizedContextMenu>
+                />
             )}
+            {sectionMenu &&
+                (() => {
+                    const { id } = sectionMenu;
+                    const group = groups.find((g) => g.id === id);
+                    const sectionRooms = roomsBySection.get(id) ?? [];
+                    return (
+                        <YapSectionMenu
+                            left={sectionMenu.left}
+                            top={sectionMenu.top}
+                            collapsed={!!collapsed[id]}
+                            onToggle={() => toggleSection(id)}
+                            onMarkAllRead={
+                                sectionRooms.length > 0
+                                    ? () => sectionRooms.forEach((r) => void clearRoomNotification(r, r.client))
+                                    : undefined
+                            }
+                            onRename={group ? () => setEditing({ id, value: group.name }) : undefined}
+                            onDelete={group ? () => deleteGroup(id) : undefined}
+                            onFinished={() => setSectionMenu(null)}
+                        />
+                    );
+                })()}
         </div>
     );
 }

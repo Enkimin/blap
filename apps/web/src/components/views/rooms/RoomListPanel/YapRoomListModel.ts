@@ -12,10 +12,12 @@ collapsed state, seen rooms), and the list arithmetic for drag-and-drop.
 
 Moved out of YapRoomList.tsx unchanged, so they can be tested on their own.
 */
-import { type Room, type Thread, EventType } from "matrix-js-sdk/src/matrix";
+import { type Room, type Thread, type MatrixEvent, EventType, MsgType } from "matrix-js-sdk/src/matrix";
 
 import DMRoomMap from "../../../../utils/DMRoomMap";
 import { DefaultTagID } from "../../../../stores/room-list-v3/skip-list/tag";
+import { _t } from "../../../../languageHandler";
+import { stripHTMLReply, stripPlainReply } from "../../../../utils/Reply";
 
 // ---- bridge platform detection (which network a DM/room comes from) ----
 export type Platform = "telegram" | "discord" | "instagram" | "messenger" | "whatsapp" | "signal" | "matrix";
@@ -203,8 +205,152 @@ export function reorderIds(ids: string[], draggedId: string, targetId: string, a
     return arr;
 }
 
-/** Matrix threads have no titles, so label them with the root message. */
+// ---- drag-and-drop: where a dragged room may land, and what a drop changes ----
+
+/**
+ * Whether a room may be dropped into a section. A room can go into any user group,
+ * or into the built-in section its type belongs to; any other built-in section
+ * cannot hold it, so a drop there would only snap back.
+ * @param targetSection - the section the room would be dropped into
+ * @param naturalSection - the built-in section the dragged room belongs to by type
+ */
+export function isValidRoomDropTarget(targetSection: SectionId, naturalSection: SectionId): boolean {
+    return isCustomSection(targetSection) || targetSection === naturalSection;
+}
+
+/** What {@link computeRoomDrop} needs to know about a drop. */
+export interface RoomDrop {
+    /** Room ids in their current list order. */
+    order: string[];
+    /** Which user group each room is in, by room id. */
+    roomGroups: Record<string, SectionId>;
+    /** The room being dragged. */
+    draggedId: string;
+    /** The built-in section the dragged room belongs to by type. */
+    naturalSection: SectionId;
+    /** The section the room is dropped into. */
+    targetSection: SectionId;
+    /** The row it is dropped on; leave out when dropped on a section header or an empty group. */
+    targetRoomId?: string;
+    /** Whether it lands after (rather than before) the target row. */
+    after?: boolean;
+    /** Room ids in the target section in list order, used to land at its end when there is no target row. */
+    sectionRoomIds?: string[];
+}
+
+/**
+ * Works out the new room order and group assignments for a room drop.
+ * @returns the new order and assignments, or null when the drop is not allowed or changes nothing
+ */
+export function computeRoomDrop(drop: RoomDrop): { order: string[]; roomGroups: Record<string, SectionId> } | null {
+    const { draggedId, targetSection, targetRoomId } = drop;
+    if (!isValidRoomDropTarget(targetSection, drop.naturalSection)) return null;
+    if (targetRoomId === draggedId) return null;
+
+    const roomGroups = { ...drop.roomGroups };
+    if (isCustomSection(targetSection)) roomGroups[draggedId] = targetSection;
+    else delete roomGroups[draggedId];
+
+    let order = drop.order;
+    if (targetRoomId !== undefined) {
+        order = reorderIds(order, draggedId, targetRoomId, !!drop.after);
+    } else {
+        // No target row: the room lands at the end of the section.
+        const others = (drop.sectionRoomIds ?? []).filter((id) => id !== draggedId);
+        const last = others[others.length - 1];
+        if (last !== undefined) order = reorderIds(order, draggedId, last, true);
+    }
+    return { order, roomGroups };
+}
+
+/** The vertical extent of something a drag can be dropped on. */
+export interface DropTargetBox {
+    id: string;
+    top: number;
+    bottom: number;
+}
+
+/**
+ * Finds the drop target closest to a pointer height, for drags that are over a gap
+ * or over something that is not itself a target.
+ * @param boxes - the candidate targets
+ * @param y - the pointer's vertical position, in the same coordinates as the boxes
+ * @returns the nearest target and whether the pointer is past its middle, or null without candidates
+ */
+export function nearestDropTarget(boxes: DropTargetBox[], y: number): { id: string; after: boolean } | null {
+    let best: DropTargetBox | null = null;
+    let bestDistance = Infinity;
+    for (const box of boxes) {
+        const distance = y < box.top ? box.top - y : y > box.bottom ? y - box.bottom : 0;
+        if (distance < bestDistance) {
+            best = box;
+            bestDistance = distance;
+        }
+    }
+    if (!best) return null;
+    return { id: best.id, after: y > (best.top + best.bottom) / 2 };
+}
+
+/** Turns message HTML into the text a reader would see, without the hidden parts. */
+function htmlToPlainText(html: string): string {
+    const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n"), "text/html");
+    // Spoilers must not leak into a preview.
+    doc.querySelectorAll("[data-mx-spoiler]").forEach((el) => el.remove());
+    return doc.documentElement.textContent ?? "";
+}
+
+/** Removes the common markdown marks from a plain-text message body. */
+function stripMarkdown(text: string): string {
+    return text
+        .replace(/```+[^\n]*\n?/g, "") // code fences
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1") // links and images keep their text
+        .replace(/^\s{0,3}(?:#{1,6}|>)\s+/gm, "") // headings and quotes
+        .replace(/(\*\*|__|~~|`)/g, "") // bold, strikethrough, inline code
+        .replace(/(^|\s)[*_]([^*_\s][^*_]*)[*_](?=\s|[.,!?;:]|$)/g, "$1$2"); // emphasis
+}
+
+/** The translated kind of a media message ("Image", "File", …), if it is one. */
+function mediaKindLabel(event: MatrixEvent): string | undefined {
+    if (event.getType() === EventType.Sticker) return _t("common|sticker");
+    switch (event.getContent().msgtype) {
+        case MsgType.Image:
+            return _t("event_preview|prefix|image");
+        case MsgType.Video:
+            return _t("event_preview|prefix|video");
+        case MsgType.Audio:
+            return _t("event_preview|prefix|audio");
+        case MsgType.File:
+            return _t("event_preview|prefix|file");
+    }
+    return undefined;
+}
+
+/**
+ * Matrix threads have no titles, so label them with a plain-text preview of the root
+ * message: the reply fallback and any markdown or HTML are stripped, a media message
+ * shows its caption or its kind, and a message that cannot be decrypted says so.
+ */
 export function threadLabel(thread: Thread): string {
-    const body = thread.rootEvent?.getContent()?.body as string | undefined;
-    return body?.replace(/\s+/g, " ").trim() || "Thread";
+    const root = thread.rootEvent;
+    if (!root) return _t("common|thread");
+    if (root.isDecryptionFailure() || root.getType() === EventType.RoomMessageEncrypted) {
+        return _t("threads|blap_encrypted_message");
+    }
+
+    const content = root.getContent();
+    const rawBody = typeof content.body === "string" ? content.body : "";
+    const kind = mediaKindLabel(root);
+    let text: string;
+    if (kind) {
+        // For media the body is a caption only when a separate, different filename is given.
+        const hasCaption = typeof content.filename === "string" && content.filename !== rawBody;
+        if (!hasCaption || !rawBody.trim()) return kind;
+        text = stripMarkdown(rawBody);
+    } else if (content.format === "org.matrix.custom.html" && typeof content.formatted_body === "string") {
+        text = htmlToPlainText(stripHTMLReply(content.formatted_body));
+    } else {
+        const isReply = !!root.getWireContent()["m.relates_to"]?.["m.in_reply_to"];
+        text = stripMarkdown(isReply ? stripPlainReply(rawBody) : rawBody);
+    }
+    return text.replace(/\s+/g, " ").trim() || _t("common|thread");
 }
