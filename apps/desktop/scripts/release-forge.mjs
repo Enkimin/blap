@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /*
- * Upload built desktop artifacts to a Gitea/Forgejo release (git.utn.lol is Gitea,
+ * Upload built desktop artifacts to a Gitea/Forgejo release (git.utn is Gitea,
  * Codeberg is Forgejo — same API) so electron-updater (generic provider) can find them.
  *
- * Run AFTER `pnpm run build` from apps/desktop. Defaults target git.utn.lol (the
+ * Run AFTER `pnpm run build` from apps/desktop. Defaults target git.utn (the
  * primary repo — Codeberg is a mirror only and no longer hosts releases):
  *   FORGE_TOKEN=xxxx node scripts/release-forge.mjs [tag]
  * Target a different forge (e.g. Codeberg) via env overrides:
@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 
 const OWNER = process.env.FORGE_OWNER ?? "enki";
 const REPO = process.env.FORGE_REPO ?? "blap";
-const API = process.env.FORGE_API ?? "https://git.utn.lol/api/v1";
+const API = process.env.FORGE_API ?? "https://git.utn/api/v1";
 
 const token = process.env.FORGE_TOKEN ?? process.env.CODEBERG_TOKEN;
 if (!token) {

@@ -1,6 +1,6 @@
 /*
  * Shared by release-apt.mjs and release-pacman.mjs: both keep a package repository as
- * the assets of a rolling prerelease, on git.utn.lol first and then on GitHub.
+ * the assets of a rolling prerelease, on git.utn first and then on GitHub.
  */
 import { statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -60,23 +60,23 @@ function forge({ name, api, uploadUrl, assetPath, webBase, authHeader, multipart
 }
 
 /**
- * The forges to publish to, git.utn.lol first. `--skip-gitea` / `--skip-github` drop one;
+ * The forges to publish to, git.utn first. `--skip-gitea` / `--skip-github` drop one;
  * tokens (FORGE_TOKEN, GITHUB_TOKEN) are only required when something will be written.
  */
 export function makeForges(flags) {
     const writing = !flags.has("--verify-only") && !flags.has("--build-only");
     const forges = [];
     if (!flags.has("--skip-gitea")) {
-        const api = process.env.FORGE_API ?? "https://git.utn.lol/api/v1";
+        const api = process.env.FORGE_API ?? "https://git.utn/api/v1";
         const repo = `${process.env.FORGE_OWNER ?? "enki"}/${process.env.FORGE_REPO ?? "blap"}`;
         if (!process.env.FORGE_TOKEN && writing) throw new Error("Set FORGE_TOKEN (or --skip-gitea).");
         forges.push(
             forge({
-                name: "git.utn.lol",
+                name: "git.utn",
                 api: `${api}/repos/${repo}`,
                 uploadUrl: (r, n) => `${api}/repos/${repo}/releases/${r.id}/assets?name=${encodeURIComponent(n)}`,
                 assetPath: (r, a) => `/releases/${r.id}/assets/${a.id}`,
-                webBase: `https://git.utn.lol/${repo}`,
+                webBase: `https://git.utn/${repo}`,
                 authHeader: `Authorization: token ${process.env.FORGE_TOKEN}`,
                 multipart: true,
             }),

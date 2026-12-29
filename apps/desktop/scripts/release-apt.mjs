@@ -6,7 +6,7 @@
  * The repository is a "flat" apt repo whose files are the assets of a rolling release
  * tagged `apt` (a prerelease, so it never becomes "latest" for the in-app updater):
  *   InRelease, Release, Release.gpg, Packages, Packages.gz, the .deb files and the
- *   public signing key. The same signed files go to git.utn.lol first, then GitHub.
+ *   public signing key. The same signed files go to git.utn first, then GitHub.
  * Users (and the .deb itself, see build/apt/blap.sources) point apt at:
  *   deb [signed-by=/usr/share/keyrings/blap-archive-keyring.gpg] https://github.com/Enkimin/blap/releases/download apt/
  * ("<download root> apt/" rather than "<release url> ./": Gitea answers 404 to the "/./" paths the
@@ -78,7 +78,7 @@ async function buildRepo() {
     await mkdir(repoDir, { recursive: true });
     await copyFile(debPath, join(repoDir, debName));
 
-    // Carry over the entries of the versions that stay in the repo. git.utn.lol is the
+    // Carry over the entries of the versions that stay in the repo. git.utn is the
     // source of truth; a first run finds nothing there and starts a fresh index.
     let previous = new Map();
     try {

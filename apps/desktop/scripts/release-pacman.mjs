@@ -5,7 +5,7 @@
  *
  * Like the apt repository (release-apt.mjs), the repository is the set of assets of a
  * rolling prerelease, here tagged `pacman`: blap.db, blap.files, their signatures, the
- * package with its signature, and the public signing key. git.utn.lol first, then GitHub.
+ * package with its signature, and the public signing key. git.utn first, then GitHub.
  * Users add to /etc/pacman.conf:
  *   [blap]
  *   Server = https://github.com/Enkimin/blap/releases/download/pacman

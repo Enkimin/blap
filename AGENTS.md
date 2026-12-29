@@ -195,5 +195,5 @@ Keep comments short and relevant.
 ## Pull requests
 
 - Blap: follow [CONTRIBUTING.md](./CONTRIBUTING.md). Work on a branch cut from `dev`, push it to Gitea
-  (git.utn.lol) and open the pull request into `dev` there, never on GitHub. Do not push to `dev` or
+  (git.utn) and open the pull request into `dev` there, never on GitHub. Do not push to `dev` or
   `main`, change version numbers, create tags or publish anything unless CONTRIBUTING.md says how.

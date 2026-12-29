@@ -6,7 +6,7 @@ around it.
 
 ## Where things live
 
-- **git.utn.lol (Gitea) is the real repository.** GitHub is a read-only mirror that is overwritten
+- **git.utn (Gitea) is the real repository.** GitHub is a read-only mirror that is overwritten
   from Gitea. Never push, merge or open a pull request on GitHub: it will be lost.
 - **`dev`** is where work lands. **`main`** is the last full release and only moves when a release
   is cut. Both are protected: you cannot push to them.
