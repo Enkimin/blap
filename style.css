@@ -1,0 +1,77 @@
+/* Blap's own palette (the app's default skin). */
+:root {
+    --rail: #101017;
+    --list: #1a1922;
+    --main: #201e29;
+    --raised: #2a2735;
+    --line: #34303f;
+    --ink: #ece9f5;
+    --ink-2: #b8b4c6;
+    --muted: #8b8799;
+    --accent: #7c66e0;
+    --accent-hover: #8b78e8;
+    --accent-2: #b16ae0;
+    --success: #46c08d;
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--main);
+    color: var(--ink);
+    font: 17px/1.6 "Hanken Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.top { background: var(--rail); border-bottom: 1px solid var(--line); }
+.top-inner, main { max-width: 46rem; margin: 0 auto; padding-inline: 1.25rem; }
+.top-inner { padding-block: 3rem 2.75rem; }
+main { padding-block: 0.5rem 4rem; }
+header.hero { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+header.hero img { width: 92px; height: 92px; border-radius: 22px; }
+h1 { font-size: 2.6rem; line-height: 1.05; margin: 0; letter-spacing: -0.02em; }
+h2 {
+    font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;
+    color: var(--muted); margin: 2.75rem 0 0.75rem;
+}
+h3 { font-size: 1.1rem; margin: 0 0 0.25rem; }
+p.lead { font-size: 1.2rem; color: var(--ink-2); margin: 0.3rem 0 0; }
+.top p.pitch { color: var(--ink-2); margin: 1.5rem 0 0; }
+a { color: #a798f0; }
+a:hover { color: var(--ink); }
+ul { padding-left: 1.2rem; margin: 0.5rem 0; }
+li { margin: 0.35rem 0; }
+code {
+    font-family: "JetBrains Mono", "Courier New", monospace; font-size: 0.85em;
+    background: var(--rail); border-radius: 6px; padding: 0.15em 0.4em;
+}
+pre {
+    background: var(--rail); border: 1px solid var(--line); border-radius: 10px;
+    padding: 0.8rem 1rem; margin: 0.75rem 0 0.25rem; overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: 0.8rem; line-height: 1.55; white-space: pre; }
+.card ul { color: var(--ink-2); }
+.buttons { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.75rem; }
+.button {
+    display: inline-block; padding: 0.7rem 1.3rem; border-radius: 12px; font-weight: 700;
+    text-decoration: none; background: var(--accent); color: #fff;
+}
+.button:hover { background: var(--accent-hover); color: #fff; }
+.button.quiet { background: var(--raised); color: var(--ink); }
+.button.quiet:hover { background: var(--line); color: var(--ink); }
+.card {
+    background: var(--list); border: 1px solid var(--line); border-radius: 16px;
+    padding: 1.1rem 1.25rem; margin-top: 0.75rem;
+}
+.card p { margin: 0.25rem 0 0; color: var(--ink-2); }
+.card.pick { border-color: var(--accent); }
+.tag {
+    display: inline-block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--success); margin-left: 0.5rem; vertical-align: middle;
+}
+.badge { display: inline-block; margin-top: 0.75rem; line-height: 0; }
+.badge img { height: 60px; width: auto; max-width: 100%; }
+footer {
+    margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 0.9rem;
+}
+footer a { color: inherit; margin-right: 1rem; }
+.back { display: inline-block; margin: 2rem 0 1rem; text-decoration: none; }

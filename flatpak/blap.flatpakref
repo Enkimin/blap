@@ -1,0 +1,9 @@
+[Flatpak Ref]
+Name=lol.utn.blap
+Branch=master
+IsRuntime=false
+Title=Blap
+Url=https://blap.utn.lol/flatpak/repo/
+Homepage=https://blap.utn.lol
+GPGKey=mDMEaw9g0xYJKwYBBAHaRw8BAQdAUJYB2YXrOg7uXFQQGQsoVsGzMFmpanjeXSyxk4431r60FEJsYXAgcGFja2FnZSBzaWduaW5niJAEExYKADgWIQS6LCXRFmJ8ZULOgVUf59MgDVaoJwUCaw9g0wIbAwULCQgHAgYVCgkICwIEFgIDAQIeAQIXgAAKCRAf59MgDVaoJyAQAP9A/s2FeFw1MUbAYIoQi4UQRrElQetofoqiuaaqeb+vDwEA4w5mrSyyIet6FpzaL7JCU69ustYLtihZkgHfCIOuUQI=
+RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo

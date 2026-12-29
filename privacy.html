@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Blap</title>
+<meta name="description" content="Blap is a cozy, Discord-style client for Matrix, for desktop and Android.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<a class="back" href="./">← Blap</a>
+<h1>Privacy</h1>
+<p class="lead">Blap is an app, not a service. The project does not run accounts for you and does not collect data about you.</p>
+<h2>What Blap does not do</h2>
+<ul>
+<li>No telemetry, analytics or crash reporting. They are not part of the Android build, and on desktop they are never started.</li>
+<li>No Blap account. You sign in to a Matrix homeserver that you choose.</li>
+<li>No Google services in the Android app.</li>
+</ul>
+<h2>Where your data goes</h2>
+<ul>
+<li><strong>Your homeserver.</strong> Messages, files, your profile and your contacts are handled by the Matrix homeserver you sign in to, under that server&rsquo;s own privacy policy. End-to-end encrypted rooms stay encrypted to the server.</li>
+<li><strong>Calls.</strong> Voice and video calls use the calling service your homeserver provides.</li>
+<li><strong>Update checks.</strong> Blap asks GitHub whether a newer version exists (on desktop, about once an hour) and downloads updates from GitHub. GitHub sees your IP address when that happens, as with any download.</li>
+<li><strong>Android notifications.</strong> By default, notifications arrive through a push server run by the Blap maintainer (<code>blappush.utn.lol</code>). It sees room and event identifiers and timing, never message content. You can switch to your own ntfy server or a UnifiedPush app under Settings → Notifications → Advanced → Push server.</li>
+</ul>
+<h2>Questions</h2>
+<p>Open an issue on <a href="https://github.com/Enkimin/blap/issues">GitHub</a>.</p>
+<footer>
+<a href="./">Blap</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Enkimin/blap">Source code</a>
+</footer>
+</main>
+</body>
+</html>
